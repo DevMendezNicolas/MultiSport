@@ -89,6 +89,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   const [quotedPrice, setQuotedPrice] = useState<number>(0)
   const [overridePrice, setOverridePrice] = useState<boolean>(false)
   const [customPrice, setCustomPrice] = useState<number>(0)
+  const [discountPercent, setDiscountPercent] = useState<number | null>(null)
   const [depositType, setDepositType] = useState<'100' | '50' | '0' | 'custom'>('100')
   const [depositAmount, setDepositAmount] = useState<number>(0)
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer' | 'card' | 'mercadopago'>('cash')
@@ -150,6 +151,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
       setNotes('')
       setIsRecurring(false)
       setOverridePrice(false)
+      setDiscountPercent(null)
       setMode('booking')
       setBlockReason('Mantenimiento')
     }
@@ -306,8 +308,8 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
     const activeDayBookings =
       blockStartDate === defaultDate
         ? (selectedCourt.bookings || []).filter(
-            (b) => b.status !== 'cancelled' && b.status !== 'expired'
-          )
+          (b) => b.status !== 'cancelled' && b.status !== 'expired'
+        )
         : []
 
     return QUARTER_HOUR_TIME_SLOTS.filter((t) => {
@@ -347,8 +349,8 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
     const activeDayBookings =
       blockStartDate === defaultDate
         ? (selectedCourt.bookings || []).filter(
-            (b) => b.status !== 'cancelled' && b.status !== 'expired'
-          )
+          (b) => b.status !== 'cancelled' && b.status !== 'expired'
+        )
         : []
 
     return QUARTER_HOUR_END_TIME_SLOTS.filter((t) => {
@@ -446,22 +448,35 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
           setQuotedPrice(data.price)
           if (!overridePrice) {
             setCustomPrice(data.price)
-            setDepositAmount((prev) => calculateDepositForPrice(data.price, depositType, prev))
+            const targetPrice = computeEffectivePrice(data.price, discountPercent)
+            setDepositAmount((prev) => calculateDepositForPrice(targetPrice, depositType, prev))
           }
         },
       }
     )
-  }, [mode, courtId, sportId, defaultDate, startTime, endTime, customDurationMinutes])
+  }, [mode, courtId, sportId, defaultDate, startTime, endTime, customDurationMinutes, discountPercent, overridePrice])
 
-  const effectivePrice = overridePrice ? customPrice : quotedPrice
+  // Helper para calcular precio con redondeo comercial a múltiplos de $100
+  const computeEffectivePrice = (base: number, discount: number | null): number => {
+    if (!discount || discount <= 0) return base
+    const discounted = base * (1 - discount / 100)
+    return Math.max(0, Math.round(discounted / 100) * 100)
+  }
+
+  const basePrice = overridePrice ? customPrice : quotedPrice
+  const effectivePrice = useMemo(
+    () => computeEffectivePrice(basePrice, discountPercent),
+    [basePrice, discountPercent]
+  )
   const isDepositExceedingTotal = mode === 'booking' && depositAmount > effectivePrice
 
-  // Selección de disciplina con inmediatez y desmarcado de tarifa manual
+  // Selección de disciplina con inmediatez y desmarcado de tarifa manual / descuentos
   const handleSelectSport = (sport: GridSportItem) => {
     setSportId(sport.sportId)
     setCustomDurationMinutes(sport.durationMinutes)
 
     setOverridePrice(false)
+    setDiscountPercent(null)
     setQuotedPrice(sport.basePrice)
     setCustomPrice(sport.basePrice)
     setDepositAmount(calculateDepositForPrice(sport.basePrice, depositType, depositAmount))
@@ -485,15 +500,25 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   // Toggle de modificación manual de tarifa
   const handleToggleOverridePrice = (checked: boolean) => {
     setOverridePrice(checked)
-    const targetPrice = checked ? customPrice : quotedPrice
-    setDepositAmount(calculateDepositForPrice(targetPrice, depositType, depositAmount))
+    const nextBase = checked ? customPrice : quotedPrice
+    const nextEffective = computeEffectivePrice(nextBase, discountPercent)
+    setDepositAmount(calculateDepositForPrice(nextEffective, depositType, depositAmount))
   }
 
-  // Cambio de precio personalizado
+  // Cambio de precio personalizado (deselecciona descuentos porcentuales según Q3)
   const handleCustomPriceChange = (val: number) => {
     const validVal = Math.max(0, val)
     setCustomPrice(validVal)
+    setDiscountPercent(null)
     setDepositAmount(calculateDepositForPrice(validVal, depositType, depositAmount))
+  }
+
+  // Toggle de descuento rápido porcentual (5%, 10%, 15%, 20%)
+  const handleToggleDiscount = (percent: number) => {
+    const nextDiscount = discountPercent === percent ? null : percent
+    setDiscountPercent(nextDiscount)
+    const nextEffective = computeEffectivePrice(basePrice, nextDiscount)
+    setDepositAmount((prev) => calculateDepositForPrice(nextEffective, depositType, prev))
   }
 
   // Cambio de modo de seña (100%, 50%, 0%, custom)
@@ -569,7 +594,10 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
       customerEmail: customerEmail.trim() || null,
       startTimeUtc: startDateTimeUtc,
       endTimeUtc: endDateTimeUtc,
-      customPrice: overridePrice ? customPrice : null,
+      customPrice:
+        overridePrice || (discountPercent !== null && discountPercent > 0)
+          ? effectivePrice
+          : null,
       depositAmount,
       paymentMethod: depositAmount > 0 ? paymentMethod : null,
       isRecurring,
@@ -593,7 +621,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
               <h2 className="text-lg font-headline font-bold text-[#F2F3F5] leading-tight">
                 {mode === 'booking' ? 'Nueva Reserva de Cancha' : 'Nuevo Bloqueo Operativo'}
               </h2>
-              <p className="text-xs font-mono font-medium text-[#9497A1] mt-0.5">
+              <p className="text-md font-mono font-medium text-[#9497A1] mt-0.5">
                 {mode === 'booking'
                   ? `${defaultDate} · ${startTime} a ${endTime} hs`
                   : `${blockStartDate} ${blockStartTime} a ${blockEndDate} ${blockEndTime} hs`}
@@ -652,16 +680,9 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
 
             {mode === 'booking' && selectedCourt && (
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider">
-                    Disciplina Deportiva
-                  </label>
-                  {maxAvailableMinutes && (
-                    <span className="text-[11px] font-mono text-[#D46211] font-bold bg-[#D46211]/10 border border-[#D46211]/30 px-2 py-0.5 rounded-md">
-                      Máx. {maxAvailableMinutes}m libres
-                    </span>
-                  )}
-                </div>
+                <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  Disciplina Deportiva
+                </label>
                 {availableSports.length === 0 ? (
                   <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-900/40 text-xs text-amber-300 font-medium">
                     No hay disciplinas configuradas en esta cancha que entren en el tiempo disponible ({maxAvailableMinutes} min).
@@ -882,7 +903,10 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                         type="text"
                         required
                         value={customerName}
-                        onChange={(e) => setCustomerName(e.target.value)}
+                        onChange={(e) => {
+                          const sanitized = e.target.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s'-]/g, '')
+                          setCustomerName(sanitized)
+                        }}
                         placeholder="Juan Pérez"
                         className="w-full text-base sm:text-sm pl-9 pr-3 py-2 rounded-xl border border-[#31343E] bg-[#22242B] text-[#F2F3F5] focus:border-[#327357] focus:ring-1 focus:ring-[#327357] outline-hidden placeholder:text-[#6C707E]"
                       />
@@ -898,7 +922,13 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                         type="tel"
                         required
                         value={customerPhone}
-                        onChange={(e) => setCustomerPhone(e.target.value)}
+                        onChange={(e) => {
+                          const raw = e.target.value
+                          const startsWithPlus = raw.startsWith('+')
+                          const digitsOnly = raw.replace(/\D/g, '')
+                          const sanitized = startsWithPlus ? `+${digitsOnly}` : digitsOnly
+                          setCustomerPhone(sanitized)
+                        }}
                         placeholder="11 3456-7890"
                         className="w-full text-base sm:text-sm font-mono pl-9 pr-3 py-2 rounded-xl border border-[#31343E] bg-[#22242B] text-[#F2F3F5] focus:border-[#327357] focus:ring-1 focus:ring-[#327357] outline-hidden placeholder:text-[#6C707E]"
                       />
@@ -915,7 +945,10 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                     <input
                       type="email"
                       value={customerEmail}
-                      onChange={(e) => setCustomerEmail(e.target.value)}
+                      onChange={(e) => {
+                        const sanitized = e.target.value.replace(/[^a-zA-Z0-9@._+-]/g, '')
+                        setCustomerEmail(sanitized)
+                      }}
                       placeholder="juan@ejemplo.com"
                       className="w-full text-base sm:text-sm pl-9 pr-3 py-2 rounded-xl border border-[#31343E] bg-[#22242B] text-[#F2F3F5] focus:border-[#327357] focus:ring-1 focus:ring-[#327357] outline-hidden placeholder:text-[#6C707E]"
                     />
@@ -927,12 +960,14 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
               <div className="space-y-4 pt-3 border-t border-[#31343E]">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-sm font-bold text-[#F2F3F5]">
+                    <span className="text-md font-bold text-[#F2F3F5]">
                       Precio del Turno
                     </span>
-                    <span className="text-xs font-mono font-semibold text-[#9497A1] block mt-0.5">
-                      Tarifa sugerida: ${quotedPrice.toLocaleString('es-AR')}
-                    </span>
+                    {discountPercent && (
+                      <span className="text-xs font-mono font-bold text-[#4ADE80] block mt-0.5">
+                        -{discountPercent}% aplicado (Base: ${basePrice.toLocaleString('es-AR')})
+                      </span>
+                    )}
                   </div>
                   <div className="text-right">
                     <span className="text-2xl font-black font-mono text-[#327357]">
@@ -941,15 +976,15 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <input
                     type="checkbox"
                     id="overridePrice"
                     checked={overridePrice}
                     onChange={(e) => handleToggleOverridePrice(e.target.checked)}
-                    className="h-4 w-4 text-[#327357] rounded border-[#31343E] bg-[#22242B] focus:ring-[#327357] cursor-pointer"
+                    className="h-5 w-5 text-[#327357] rounded border-[#31343E] bg-[#22242B] focus:ring-[#327357] cursor-pointer"
                   />
-                  <label htmlFor="overridePrice" className="text-xs font-semibold text-[#9497A1] hover:text-[#F2F3F5] cursor-pointer">
+                  <label htmlFor="overridePrice" className="text-sm font-semibold text-[#9497A1] hover:text-[#F2F3F5] cursor-pointer">
                     Modificar tarifa manualmente para este turno
                   </label>
                 </div>
@@ -966,13 +1001,48 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                   </div>
                 )}
 
-                {/* Seña / Anticipo Inicial */}
+                {/* Descuentos Rápidos */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider">
+                      Descuento Rápido
+                    </label>
+                    {discountPercent && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleDiscount(discountPercent)}
+                        className="text-[11px] font-mono font-bold text-[#D46211] hover:underline cursor-pointer"
+                      >
+                        Quitar descuento
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {[5, 10, 15, 20].map((percent) => (
+                      <button
+                        key={percent}
+                        type="button"
+                        onClick={() => handleToggleDiscount(percent)}
+                        className={cn(
+                          'py-2 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer text-center',
+                          discountPercent === percent
+                            ? 'border-[#327357] bg-[#327357]/20 text-[#4ADE80] ring-1 ring-[#327357]'
+                            : 'border-[#31343E] bg-[#22242B] hover:bg-[#111215] text-[#9497A1] hover:text-[#F2F3F5]'
+                        )}
+                      >
+                        -{percent}%
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Seña / Anticipo Inicial */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider">
                       Seña o Pago Registrado al Reservar
                     </label>
-                    <span className="text-sm font-mono font-black text-[#F2F3F5]">
+                    <span className="text-md font-mono font-black text-[#F2F3F5]">
                       ${depositAmount.toLocaleString('es-AR')}
                     </span>
                   </div>
