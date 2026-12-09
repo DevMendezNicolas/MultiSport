@@ -10,6 +10,11 @@ import { DashboardOverview } from '@/features/admin'
 import { CourtsManagementPage, EditCourtPage } from '@/features/courts'
 import { BookingsManagementPage } from '@/features/bookings'
 import { ComplexSettingsPage } from '@/features/complex'
+import {
+  CreateTournamentPage,
+  TournamentDetailPage,
+  TournamentsListPage,
+} from '@/features/tournaments'
 
 function App() {
   return (
@@ -31,7 +36,9 @@ function App() {
                 <Route path="bookings" element={<BookingsManagementPage />} />
                 <Route path="courts" element={<CourtsManagementPage />} />
                 <Route path="courts/:id/edit" element={<EditCourtPage />} />
-                <Route path="tournaments" element={<DashboardOverview />} />
+                <Route path="tournaments" element={<TournamentsListPage />} />
+                <Route path="tournaments/new" element={<CreateTournamentPage />} />
+                <Route path="tournaments/:id" element={<TournamentDetailPage />} />
                 <Route path="finances" element={<DashboardOverview />} />
                 <Route path="settings" element={<ComplexSettingsPage />} />
               </Route>

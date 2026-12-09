@@ -42,7 +42,7 @@ public interface IBookingService
         RecordPaymentRequest request,
         CancellationToken ct);
 
-    Task<Results<NoContent, NotFound, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBookingAsync(
+    Task<Results<NoContent, NotFound, BadRequest<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBookingAsync(
         Guid bookingId,
         Guid complexId,
         Guid userId,

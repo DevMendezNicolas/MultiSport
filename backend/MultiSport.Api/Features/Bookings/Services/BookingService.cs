@@ -446,6 +446,16 @@ public sealed class BookingService : IBookingService
             });
         }
 
+        if (booking.TournamentMatchId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Operación reservada al módulo de torneos",
+                Detail = "Los cobros de partidos de torneo deben registrarse desde la caja del torneo para mantener desglosada la cuenta corriente por equipo."
+            });
+        }
+
         var newDepositAmount = booking.DepositAmount + request.Amount;
         var newStatus = newDepositAmount >= booking.TotalPrice ? "confirmed" : booking.Status;
 
@@ -480,7 +490,7 @@ public sealed class BookingService : IBookingService
         ));
     }
 
-    public async Task<Results<NoContent, NotFound, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBookingAsync(
+    public async Task<Results<NoContent, NotFound, BadRequest<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBookingAsync(
         Guid bookingId,
         Guid complexId,
         Guid userId,
@@ -491,6 +501,16 @@ public sealed class BookingService : IBookingService
         if (booking is null)
         {
             return TypedResults.NotFound();
+        }
+
+        if (booking.TournamentMatchId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Cancelación no permitida desde el calendario",
+                Detail = "Los partidos de torneo no pueden cancelarse desde la grilla diaria. Desasigná la cancha o gestioná el partido desde el fixture del torneo."
+            });
         }
 
         if (booking.Status == "cancelled")
@@ -553,6 +573,16 @@ public sealed class BookingService : IBookingService
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Reserva cancelada",
                 Detail = "No se puede reprogramar una reserva cancelada."
+            });
+        }
+
+        if (booking.Status == "completed")
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Reserva finalizada",
+                Detail = "No se puede reprogramar una reserva o partido que ya finalizó."
             });
         }
 

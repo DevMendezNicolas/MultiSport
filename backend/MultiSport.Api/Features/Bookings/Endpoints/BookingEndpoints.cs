@@ -55,6 +55,7 @@ public static class BookingEndpoints
              .ProducesValidationProblem()
              .Produces(StatusCodes.Status401Unauthorized)
              .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
              .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id:guid}/payments", RecordPayment)
@@ -73,6 +74,7 @@ public static class BookingEndpoints
              .ProducesValidationProblem()
              .Produces(StatusCodes.Status401Unauthorized)
              .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
              .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id:guid}/reschedule", RescheduleBooking)
@@ -82,6 +84,7 @@ public static class BookingEndpoints
              .ProducesValidationProblem()
              .Produces(StatusCodes.Status401Unauthorized)
              .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
              .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/quote", GetPriceQuote)
@@ -265,7 +268,7 @@ public static class BookingEndpoints
         };
     }
 
-    private static async Task<Results<NoContent, ValidationProblem, NotFound, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBooking(
+    private static async Task<Results<NoContent, ValidationProblem, NotFound, BadRequest<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBooking(
         Guid id,
         [FromBody] CancelBookingRequest request,
         IValidator<CancelBookingRequest> validator,
@@ -293,6 +296,7 @@ public static class BookingEndpoints
         {
             NoContent noContent => noContent,
             NotFound notFound => notFound,
+            BadRequest<ProblemDetails> badRequest => badRequest,
             Conflict<ProblemDetails> conflict => conflict,
             UnauthorizedHttpResult unauthorized => unauthorized,
             _ => throw new InvalidOperationException("Respuesta inesperada del servicio de reservas.")

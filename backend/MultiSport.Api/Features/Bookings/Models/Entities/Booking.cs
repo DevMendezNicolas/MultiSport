@@ -18,6 +18,7 @@ public class Booking
     public DateTimeOffset? ExpiresAtUtc { get; set; }
     public bool IsRecurring { get; set; }
     public Guid? RecurringGroupId { get; set; }
+    public Guid? TournamentMatchId { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }

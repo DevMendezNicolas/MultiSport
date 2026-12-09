@@ -21,7 +21,10 @@ public record BookingResponse(
     Guid? RecurringGroupId,
     string? Notes,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<PaymentResponse> Payments
+    IReadOnlyList<PaymentResponse> Payments,
+    Guid? TournamentMatchId = null,
+    Guid? TournamentId = null,
+    string? TournamentName = null
 );
 
 public record PaymentResponse
@@ -169,6 +172,9 @@ public record GridBookingItem
     public string Status { get; init; } = string.Empty;
     public bool IsRecurring { get; init; }
     public string? Notes { get; init; }
+    public Guid? TournamentMatchId { get; init; }
+    public Guid? TournamentId { get; init; }
+    public string? TournamentName { get; init; }
 
     public GridBookingItem() { }
 
@@ -185,7 +191,10 @@ public record GridBookingItem
         decimal DepositAmount,
         string Status,
         bool IsRecurring,
-        string? Notes)
+        string? Notes,
+        Guid? TournamentMatchId = null,
+        Guid? TournamentId = null,
+        string? TournamentName = null)
     {
         this.Id = Id;
         this.CourtId = CourtId;
@@ -200,6 +209,9 @@ public record GridBookingItem
         this.Status = Status;
         this.IsRecurring = IsRecurring;
         this.Notes = Notes;
+        this.TournamentMatchId = TournamentMatchId;
+        this.TournamentId = TournamentId;
+        this.TournamentName = TournamentName;
     }
 }
 

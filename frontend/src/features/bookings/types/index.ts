@@ -32,6 +32,9 @@ export interface BookingResponse {
   notes?: string | null
   createdAt: string
   payments: PaymentResponse[]
+  tournamentMatchId?: string | null
+  tournamentId?: string | null
+  tournamentName?: string | null
 }
 
 export interface CreateBookingRequest {
@@ -47,6 +50,9 @@ export interface CreateBookingRequest {
   paymentMethod?: string | null
   isRecurring: boolean
   notes?: string | null
+  tournamentMatchId?: string | null
+  tournamentId?: string | null
+  tournamentName?: string | null
 }
 
 export interface CreateBlockRequest {
@@ -126,6 +132,9 @@ export interface GridBookingItem {
   status: 'pending' | 'confirmed' | 'completed' | 'cancelled' | 'expired' | 'blocked'
   isRecurring: boolean
   notes?: string | null
+  tournamentMatchId?: string | null
+  tournamentId?: string | null
+  tournamentName?: string | null
 }
 
 export interface DailyGridCourtItem {

@@ -152,7 +152,7 @@ export const BookingsManagementPage: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col min-h-full bg-[#17181C] text-[#F2F3F5] p-4 sm:p-6 lg:p-8 space-y-6 select-none pb-24">
+    <div className="flex flex-col min-h-full bg-[#17181C] text-[#F2F3F5] space-y-6 select-none pb-16">
       {/* 1. Barra de Selección de Canchas & KPIs */}
       <CourtSelectorBar
         courts={allCourts}

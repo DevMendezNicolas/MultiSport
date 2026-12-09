@@ -834,7 +834,7 @@ export const EditCourtPage: React.FC = () => {
 
   if (isLoadingCourt || isLoadingSports) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6">
         <div className="h-10 bg-[#22242B] animate-pulse rounded-xl border border-[#31343E]" />
         <div className="h-32 bg-[#22242B] animate-pulse rounded-xl border border-[#31343E]" />
         <div className="h-64 bg-[#22242B] animate-pulse rounded-xl border border-[#31343E]" />
@@ -843,7 +843,7 @@ export const EditCourtPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-[#F2F3F5]">
+    <div className="max-w-7xl mx-auto pb-4 space-y-8 text-[#F2F3F5]">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#31343E] pb-5">
         <div>
           <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1">

@@ -21,6 +21,9 @@ using MultiSport.Api.Features.Courts.Endpoints;
 using MultiSport.Api.Features.Courts.Repositories;
 using MultiSport.Api.Features.Courts.Services;
 using MultiSport.Api.Features.System;
+using MultiSport.Api.Features.Tournaments.Endpoints;
+using MultiSport.Api.Features.Tournaments.Repositories;
+using MultiSport.Api.Features.Tournaments.Services;
 using MultiSport.Database.Migrations;
 using Serilog;
 
@@ -71,6 +74,8 @@ builder.Services.AddScoped<IBookingRepository, BookingRepository>();
 builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IComplexRepository, ComplexRepository>();
 builder.Services.AddScoped<IComplexService, ComplexService>();
+builder.Services.AddScoped<ITournamentRepository, TournamentRepository>();
+builder.Services.AddScoped<ITournamentService, TournamentService>();
 
 // Configuración de Autenticación con JWT Bearer
 var jwtSecret = builder.Configuration["Jwt:Secret"] 
@@ -247,5 +252,6 @@ apiV1.MapAuthEndpoints();
 apiV1.MapCourtsEndpoints();
 apiV1.MapBookingEndpoints();
 apiV1.MapComplexEndpoints();
+apiV1.MapTournamentsEndpoints();
 
 app.Run();

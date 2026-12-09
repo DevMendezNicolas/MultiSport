@@ -8,6 +8,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  Trophy,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -30,10 +31,10 @@ export const AdminLayout: React.FC = () => {
     }
   }
 
-  // Exactamente 3 opciones en el Sidebar según requerimiento
   const navLinks = [
     { to: '/admin', label: 'Panel General', icon: LayoutDashboard, end: true },
     { to: '/admin/courts', label: 'Canchas e Instalaciones', icon: Clock },
+    { to: '/admin/tournaments', label: 'Torneos', icon: Trophy },
     { to: '/admin/settings', label: 'Configuración', icon: Settings },
   ]
 
@@ -199,7 +200,7 @@ export const AdminLayout: React.FC = () => {
         )}
 
         {/* Área de Contenido Principal Full Canvas */}
-        <main className="flex-1 overflow-y-auto bg-[#17181C] text-[#F2F3F5]">
+        <main className="flex-1 overflow-y-auto bg-[#17181C] text-[#F2F3F5] p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

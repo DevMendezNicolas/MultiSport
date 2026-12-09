@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertCircle, Banknote, CheckCircle2, Phone, Repeat, Wrench } from 'lucide-react'
+import { AlertCircle, Banknote, CheckCircle2, Phone, Repeat, Trophy, Wrench } from 'lucide-react'
 import {
   TIMELINE_CONFIG,
   calculateSlotLayout,
@@ -36,7 +36,8 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
     )
 
   const isBlocked = booking.status === 'blocked'
-  const isDraggable = !clippedStart && !clippedEnd
+  const isTournamentMatch = Boolean(booking.tournamentMatchId)
+  const isDraggable = !clippedStart && !clippedEnd && booking.status !== 'completed'
   const totalPrice = booking.totalPrice || 0
   const deposit = booking.depositAmount || 0
   const balance = Math.max(0, totalPrice - deposit)
@@ -84,6 +85,11 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
     badgeBg = 'bg-[#22242B]'
     symbolIcon = <Wrench className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={2.5} />
     statusTooltip = 'Mantenimiento / Bloqueo Operativo'
+  } else if (isTournamentMatch) {
+    cardClasses = 'bg-[#164734] text-white border border-[#258653] shadow-md hover:border-white/40'
+    badgeBg = 'bg-[#258653]'
+    symbolIcon = <Trophy className="h-3.5 w-3.5 text-white" strokeWidth={2.25} />
+    statusTooltip = `Torneo: ${booking.tournamentName || 'Partido oficial'}`
   } else if (isPaidInFull) {
     cardClasses = 'bg-[#327357] text-white border border-[#3E8967] shadow-md hover:border-white/40'
     badgeBg = 'bg-[#23583E]'
@@ -160,7 +166,11 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
       {/* Línea Inferior: Disciplina Deportiva y Saldo financiero */}
       <div className="flex items-center justify-between text-xs pt-1 border-t border-black/15 text-white shrink-0">
         <span className="truncate text-[11px] font-semibold opacity-90">
-          {isBlocked ? 'Bloqueo Operativo' : booking.sportName || 'Turno'}
+          {isBlocked
+            ? 'Bloqueo Operativo'
+            : isTournamentMatch
+              ? booking.tournamentName || 'Torneo'
+              : booking.sportName || 'Turno'}
         </span>
         {!isBlocked && (
           <div className="flex items-center gap-1 font-mono font-bold text-xs shrink-0 pl-1">

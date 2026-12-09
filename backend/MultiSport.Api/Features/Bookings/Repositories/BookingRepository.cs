@@ -151,9 +151,14 @@ public sealed class BookingRepository : IBookingRepository
                 b.deposit_amount AS DepositAmount,
                 b.status AS Status,
                 b.is_recurring AS IsRecurring,
-                b.notes AS Notes
+                b.notes AS Notes,
+                b.tournament_match_id AS TournamentMatchId,
+                tm.tournament_id AS TournamentId,
+                t.name AS TournamentName
             FROM bookings b
             JOIN sports s ON s.id = b.sport_id
+            LEFT JOIN tournament_matches tm ON tm.id = b.tournament_match_id AND tm.deleted_at IS NULL
+            LEFT JOIN tournaments t ON t.id = tm.tournament_id AND t.deleted_at IS NULL
             WHERE b.complex_id = @ComplexId
               AND b.start_time_utc < @EndUtc
               AND b.end_time_utc > @StartUtc
@@ -239,10 +244,15 @@ public sealed class BookingRepository : IBookingRepository
                 b.is_recurring AS IsRecurring,
                 b.recurring_group_id AS RecurringGroupId,
                 b.notes AS Notes,
-                b.created_at AS CreatedAt
+                b.created_at AS CreatedAt,
+                b.tournament_match_id AS TournamentMatchId,
+                tm.tournament_id AS TournamentId,
+                t.name AS TournamentName
             FROM bookings b
             JOIN courts c ON c.id = b.court_id
             JOIN sports s ON s.id = b.sport_id
+            LEFT JOIN tournament_matches tm ON tm.id = b.tournament_match_id AND tm.deleted_at IS NULL
+            LEFT JOIN tournaments t ON t.id = tm.tournament_id AND t.deleted_at IS NULL
             WHERE b.id = @BookingId 
               AND b.complex_id = @ComplexId
               AND b.deleted_at IS NULL;";
@@ -281,7 +291,10 @@ public sealed class BookingRepository : IBookingRepository
             (Guid?)row.recurringgroupid,
             (string?)row.notes,
             (DateTimeOffset)row.createdat,
-            payments
+            payments,
+            (Guid?)row.tournamentmatchid,
+            (Guid?)row.tournamentid,
+            (string?)row.tournamentname
         );
     }
 
@@ -305,6 +318,7 @@ public sealed class BookingRepository : IBookingRepository
                 expires_at_utc AS ExpiresAtUtc,
                 is_recurring AS IsRecurring,
                 recurring_group_id AS RecurringGroupId,
+                tournament_match_id AS TournamentMatchId,
                 notes AS Notes,
                 created_at AS CreatedAt,
                 created_by AS CreatedBy,

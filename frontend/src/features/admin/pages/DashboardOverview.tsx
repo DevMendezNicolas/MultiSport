@@ -50,7 +50,6 @@ export const DashboardOverview: React.FC = () => {
       actionText: 'Organizar Torneos',
       image: athleteActionImg,
       imageAlt: 'Acción deportiva en cancha y torneos',
-      isUpcoming: true,
     },
     {
       to: '/admin/settings',
@@ -64,7 +63,7 @@ export const DashboardOverview: React.FC = () => {
   ]
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-8 pb-16 bg-[#17181C] text-[#F2F3F5]">
+    <div className="space-y-8 pb-8 bg-[#17181C] text-[#F2F3F5]">
       {/* Grilla Operativa de Canchas del Predio */}
       <section className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#31343E] pb-3">
