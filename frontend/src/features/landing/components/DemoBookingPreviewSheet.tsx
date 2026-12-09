@@ -38,8 +38,6 @@ export const DemoBookingPreviewSheet: React.FC<DemoBookingPreviewSheetProps> = (
   booking,
   newSlotParams,
 }) => {
-  if (!isOpen) return null
-
   // Calcular datos temporales de la reserva seleccionada si existe
   const bookingTimeInfo = React.useMemo(() => {
     if (!booking) return null
@@ -51,6 +49,8 @@ export const DemoBookingPreviewSheet: React.FC<DemoBookingPreviewSheetProps> = (
       endTimeStr: endParts.timeStr,
     }
   }, [booking])
+
+  if (!isOpen) return null
 
   const isBlocked = booking?.status === 'blocked'
   const totalPrice = booking?.totalPrice || 0
