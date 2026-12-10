@@ -152,6 +152,7 @@ export interface TournamentDetailResponse {
   stages: TournamentStageResponse[]
   groups: TournamentGroupResponse[]
   createdAt: string
+  allowedEventTypes?: MatchEventType[]
 }
 
 export interface CreateTournamentPlayerRequest {

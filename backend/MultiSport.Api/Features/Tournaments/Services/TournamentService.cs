@@ -1430,8 +1430,19 @@ public sealed class TournamentService : ITournamentService
 
         if (request.Events is { Count: > 0 })
         {
+            var allowedEventTypes = TournamentConstants.GetAllowedEventTypesForSport(tournament.SportName);
             foreach (var ev in request.Events)
             {
+                if (!TournamentConstants.IsEventTypeAllowedForSport(tournament.SportName, ev.EventType))
+                {
+                    var allowedDesc = allowedEventTypes.Count > 0
+                        ? $"Tipos permitidos para {tournament.SportName}: {string.Join(", ", allowedEventTypes)}."
+                        : $"El deporte {tournament.SportName} no tiene tipos de incidencias estadísticas habilitados.";
+                    return BadRequest(
+                        "Incidencia no válida para el deporte",
+                        $"El tipo de evento '{ev.EventType}' no está permitido para torneos de {tournament.SportName}. {allowedDesc}");
+                }
+
                 if (ev.TeamId != match.HomeTeamId && ev.TeamId != match.AwayTeamId)
                 {
                     return BadRequest("Evento inválido", "El equipo indicado en un evento no participa de este partido.");
@@ -1958,7 +1969,8 @@ public sealed class TournamentService : ITournamentService
             completedCount > 0,
             stages.Select(s => new TournamentStageResponse(s.Id, s.StageType, s.Name, s.StageOrder, s.Status, s.IsHomeAndAway)).ToList(),
             groups.Select(g => new TournamentGroupResponse(g.Id, g.StageId, g.Name, g.GroupOrder)).ToList(),
-            tournament.CreatedAt);
+            tournament.CreatedAt,
+            TournamentConstants.GetAllowedEventTypesForSport(tournament.SportName));
     }
 
     private async Task<IReadOnlyList<TournamentTeamResponse>> BuildTeamResponsesAsync(Tournament tournament, CancellationToken ct)

@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
-import { Calendar, Trash2 } from 'lucide-react'
+import React, { useMemo, useState } from 'react'
+import { Calendar, Clock, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Sheet, SheetBody, SheetFooter, SheetHeader } from '@/components/ui/sheet'
 import { NumericInput } from '@/components/ui/numeric-input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useDailyGrid } from '@/features/bookings/hooks/useBookings'
 import { extractTournamentError } from '../api/tournamentsApi'
 import {
   useScheduleTournamentMatch,
@@ -16,10 +17,13 @@ import type {
   TournamentMatchResponse,
 } from '../types'
 import {
+  addDaysToDateStr,
   complexLocalToUtcIso,
   DURATION_OPTIONS,
+  formatOperatingWindowsSummary,
+  getAvailableMatchStartTimes,
+  getComplexLocalDayOfWeek,
   getTodayComplexDate,
-  QUARTER_HOUR_START_OPTIONS,
   utcIsoToComplexLocalParts,
 } from '../utils/tournamentLabels'
 
@@ -55,6 +59,53 @@ const ScheduleMatchForm: React.FC<{
   const unscheduleMutation = useUnscheduleTournamentMatch(tournament.id)
   const isPending = scheduleMutation.isPending || unscheduleMutation.isPending
 
+  const selectedCourt = useMemo(
+    () => courts.find((c) => c.courtId === courtId) ?? null,
+    [courts, courtId]
+  )
+
+  const nextDateStr = useMemo(() => addDaysToDateStr(dateStr, 1), [dateStr])
+  const { data: todayGrid, isLoading: isLoadingTodayGrid } = useDailyGrid(dateStr)
+  const { data: nextDayGrid } = useDailyGrid(nextDateStr)
+
+  const occupiedBookings = useMemo(() => {
+    if (!courtId) return []
+    const todayCourt = todayGrid?.courts.find((c) => c.courtId === courtId)
+    const nextCourt = nextDayGrid?.courts.find((c) => c.courtId === courtId)
+    const combined = [...(todayCourt?.bookings ?? []), ...(nextCourt?.bookings ?? [])]
+    const seen = new Set<string>()
+    return combined.filter((b) => {
+      if (seen.has(b.id)) return false
+      seen.add(b.id)
+      return true
+    })
+  }, [courtId, todayGrid, nextDayGrid])
+
+  const selectedDayOfWeek = useMemo(() => getComplexLocalDayOfWeek(dateStr), [dateStr])
+
+  const operatingWindowsSummary = useMemo(
+    () =>
+      selectedCourt
+        ? formatOperatingWindowsSummary(selectedCourt.operatingWindows, selectedDayOfWeek)
+        : '',
+    [selectedCourt, selectedDayOfWeek]
+  )
+
+  const availableStartTimes = useMemo(() => {
+    if (!selectedCourt) return []
+    return getAvailableMatchStartTimes({
+      operatingWindows: selectedCourt.operatingWindows,
+      dateStr,
+      durationMinutes,
+      occupiedBookings,
+      excludeBookingId: match.bookingId,
+    })
+  }, [selectedCourt, dateStr, durationMinutes, occupiedBookings, match.bookingId])
+
+  const effectiveTimeStr = availableStartTimes.includes(timeStr)
+    ? timeStr
+    : (availableStartTimes[0] ?? '')
+
   const homeLabel = match.homeTeamName ?? match.homePlaceholder ?? 'A definir'
   const awayLabel = match.awayTeamName ?? match.awayPlaceholder ?? 'A definir'
 
@@ -65,13 +116,19 @@ const ScheduleMatchForm: React.FC<{
       setErrorMessage('No hay una cancha compatible seleccionada.')
       return
     }
+    if (!effectiveTimeStr) {
+      setErrorMessage(
+        'No hay horarios disponibles dentro del horario operativo de la cancha para la fecha y duración elegidas.'
+      )
+      return
+    }
 
     try {
       await scheduleMutation.mutateAsync({
         matchId: match.id,
         payload: {
           courtId,
-          startTimeUtc: complexLocalToUtcIso(dateStr, timeStr),
+          startTimeUtc: complexLocalToUtcIso(dateStr, effectiveTimeStr),
           durationMinutesOverride:
             durationMinutes !== tournament.matchDurationMinutes ? durationMinutes : null,
           matchFeePerTeamOverride: useCustomFee ? matchFeePerTeam : null,
@@ -159,18 +216,42 @@ const ScheduleMatchForm: React.FC<{
               <div>
                 <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Hora de inicio *</label>
                 <select
-                  value={timeStr}
+                  value={effectiveTimeStr}
+                  disabled={availableStartTimes.length === 0}
                   onChange={(e) => setTimeStr(e.target.value)}
-                  className="w-full text-base sm:text-sm font-mono rounded-xl border border-[#31343E] bg-[#22242B] px-3 py-2.5 text-[#F2F3F5] focus:border-[#258653] outline-hidden cursor-pointer"
+                  className="w-full text-base sm:text-sm font-mono rounded-xl border border-[#31343E] bg-[#22242B] px-3.5 py-2.5 text-[#F2F3F5] focus:border-[#258653] outline-hidden cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {QUARTER_HOUR_START_OPTIONS.map((t) => (
-                    <option key={t} value={t}>
-                      {t} hs
+                  {availableStartTimes.length === 0 ? (
+                    <option value="">
+                      {isLoadingTodayGrid ? 'Cargando horarios...' : 'Sin horarios disponibles'}
                     </option>
-                  ))}
+                  ) : (
+                    availableStartTimes.map((t) => (
+                      <option key={t} value={t}>
+                        {t} hs
+                      </option>
+                    ))
+                  )}
                 </select>
               </div>
             </div>
+
+            {selectedCourt && (
+              <div className="flex items-start gap-2 rounded-xl border border-[#31343E] bg-[#1D1F26] px-3.5 py-2.5 text-xs text-[#9497A1]">
+                <Clock className="h-4 w-4 text-[#258653] shrink-0 mt-0.5" strokeWidth={1.75} />
+                <div className="space-y-0.5">
+                  <p>
+                    <span className="font-semibold text-[#F2F3F5]">Horario operativo:</span>{' '}
+                    <span className="font-mono">{operatingWindowsSummary}</span>
+                  </p>
+                  {availableStartTimes.length === 0 && !isLoadingTodayGrid && (
+                    <p className="text-red-300 font-medium">
+                      No hay bloques continuos disponibles de {durationMinutes} min para esta cancha y fecha.
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
@@ -179,7 +260,7 @@ const ScheduleMatchForm: React.FC<{
               <select
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full text-base sm:text-sm font-mono rounded-xl border border-[#31343E] bg-[#22242B] px-3 py-2.5 text-[#F2F3F5] focus:border-[#258653] outline-hidden cursor-pointer"
+                className="w-full text-base sm:text-sm font-mono rounded-xl border border-[#31343E] bg-[#22242B] px-3.5 py-2.5 text-[#F2F3F5] focus:border-[#258653] outline-hidden cursor-pointer"
               >
                 {DURATION_OPTIONS.map((min) => (
                   <option key={min} value={min}>
@@ -267,7 +348,7 @@ const ScheduleMatchForm: React.FC<{
           </button>
           <button
             type="submit"
-            disabled={isPending || courts.length === 0}
+            disabled={isPending || courts.length === 0 || !effectiveTimeStr}
             className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
           >
             {isPending ? 'Guardando...' : match.bookingId ? 'Guardar horario' : 'Confirmar asignación'}

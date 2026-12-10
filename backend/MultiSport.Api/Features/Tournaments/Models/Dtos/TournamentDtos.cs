@@ -176,7 +176,8 @@ public sealed record TournamentDetailResponse(
     bool HasCompletedMatches,
     IReadOnlyList<TournamentStageResponse> Stages,
     IReadOnlyList<TournamentGroupResponse> Groups,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    IReadOnlyList<string>? AllowedEventTypes = null
 );
 
 public sealed record CreateTournamentPlayerRequest(

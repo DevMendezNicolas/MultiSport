@@ -1214,18 +1214,41 @@ public sealed class TournamentRepository : ITournamentRepository
 
         try
         {
-            const string lockCourtSql = @"
+            var courtsToLock = new List<Guid> { courtId };
+
+            if (existingBookingId.HasValue)
+            {
+                const string existingCourtSql = @"
+                    SELECT court_id FROM bookings
+                    WHERE id = @BookingId AND complex_id = @ComplexId AND deleted_at IS NULL;";
+
+                var existingCourtId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                    existingCourtSql,
+                    new { BookingId = existingBookingId.Value, ComplexId = complexId },
+                    tx,
+                    cancellationToken: ct));
+
+                if (existingCourtId.HasValue && existingCourtId.Value != courtId)
+                {
+                    courtsToLock.Add(existingCourtId.Value);
+                }
+            }
+
+            var orderedCourtIds = courtsToLock.Distinct().OrderBy(id => id).ToArray();
+
+            const string lockCourtsSql = @"
                 SELECT id FROM courts
-                WHERE id = @CourtId AND complex_id = @ComplexId AND is_active = TRUE AND deleted_at IS NULL
+                WHERE id = ANY(@CourtIds) AND complex_id = @ComplexId AND is_active = TRUE AND deleted_at IS NULL
+                ORDER BY id
                 FOR UPDATE;";
 
-            var lockedCourt = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
-                lockCourtSql,
-                new { CourtId = courtId, ComplexId = complexId },
+            var lockedCourts = (await connection.QueryAsync<Guid>(new CommandDefinition(
+                lockCourtsSql,
+                new { CourtIds = orderedCourtIds, ComplexId = complexId },
                 tx,
-                cancellationToken: ct));
+                cancellationToken: ct))).AsList();
 
-            if (!lockedCourt.HasValue)
+            if (!lockedCourts.Contains(courtId))
             {
                 await tx.RollbackAsync(ct);
                 return new MatchScheduleWriteResult(
@@ -1783,21 +1806,23 @@ public sealed class TournamentRepository : ITournamentRepository
             }
         }
 
+        if (operatingRules.Count == 0)
+        {
+            return new MatchScheduleWriteResult(
+                MatchScheduleWriteStatus.OutsideOperatingHours,
+                "La cancha seleccionada no tiene horarios operativos configurados para este deporte.");
+        }
+
         foreach (var slice in slices)
         {
-            if (operatingRules.Count > 0)
-            {
-                var dayIntervals = operatingRules
-                    .Where(r => r.DayOfWeek == slice.DayOfWeek)
-                    .Select(r => (Start: r.StartTime.ToTimeSpan(), End: ComplexTimeHelper.NormalizeEndTimeSpan(r.EndTime)));
+            var dayIntervals = ProjectOperatingRulesOntoLocalDay(operatingRules, slice.DayOfWeek);
 
-                if (!ComplexTimeHelper.IsSliceCoveredByContinuousIntervals(slice.SliceStart, slice.SliceEnd, dayIntervals))
-                {
-                    var dayName = ComplexTimeHelper.GetDayOfWeekName(slice.DayOfWeek);
-                    return new MatchScheduleWriteResult(
-                        MatchScheduleWriteStatus.OutsideOperatingHours,
-                        $"El horario solicitado el día {dayName} queda fuera de las franjas operativas configuradas para esta cancha y deporte.");
-                }
+            if (!ComplexTimeHelper.IsSliceCoveredByContinuousIntervals(slice.SliceStart, slice.SliceEnd, dayIntervals))
+            {
+                var dayName = ComplexTimeHelper.GetDayOfWeekName(slice.DayOfWeek);
+                return new MatchScheduleWriteResult(
+                    MatchScheduleWriteStatus.OutsideOperatingHours,
+                    $"El horario solicitado el día {dayName} queda fuera de las franjas operativas configuradas para esta cancha y deporte.");
             }
 
             foreach (var rule in recurringRules)
@@ -1822,6 +1847,39 @@ public sealed class TournamentRepository : ITournamentRepository
         }
 
         return null;
+    }
+
+    private static IEnumerable<(TimeSpan Start, TimeSpan End)> ProjectOperatingRulesOntoLocalDay(
+        IReadOnlyList<CourtOperatingWindowRow> operatingRules,
+        int targetDayOfWeek)
+    {
+        var previousDayOfWeek = (targetDayOfWeek + 6) % 7;
+
+        foreach (var rule in operatingRules)
+        {
+            var start = rule.StartTime.ToTimeSpan();
+            var end = rule.EndTime == TimeOnly.MinValue
+                ? ComplexTimeHelper.EndOfDayTimeSpan
+                : rule.EndTime.ToTimeSpan();
+
+            if (rule.DayOfWeek == targetDayOfWeek)
+            {
+                if (end > start)
+                {
+                    yield return (start, end);
+                }
+                else if (end < start)
+                {
+                    // Regla que cruza medianoche: cubre desde start hasta las 24:00 del día actual.
+                    yield return (start, ComplexTimeHelper.EndOfDayTimeSpan);
+                }
+            }
+            else if (rule.DayOfWeek == previousDayOfWeek && end < start && end > TimeSpan.Zero)
+            {
+                // Continuación de regla nocturna del día anterior: cubre desde las 00:00 hasta end.
+                yield return (TimeSpan.Zero, end);
+            }
+        }
     }
 
     private static async Task InsertStagesAndGroupsInternalAsync(

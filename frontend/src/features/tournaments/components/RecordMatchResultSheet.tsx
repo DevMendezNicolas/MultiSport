@@ -12,7 +12,7 @@ import type {
   TournamentStageType,
   TournamentTeamResponse,
 } from '../types'
-import { EVENT_TYPE_LABELS } from '../utils/tournamentLabels'
+import { EVENT_TYPE_LABELS, resolveAllowedEventTypes } from '../utils/tournamentLabels'
 
 interface EditableSetRow {
   localKey: string
@@ -109,8 +109,8 @@ const RecordMatchResultForm: React.FC<{
 
   const recordMutation = useRecordMatchResult(tournament.id)
 
-  const defaultEventType: MatchEventType =
-    tournament.sportName.toLowerCase().includes('basket') ? 'point' : 'goal'
+  const allowedEventTypes = resolveAllowedEventTypes(tournament)
+  const defaultEventType: MatchEventType | null = allowedEventTypes[0] ?? null
 
   const handleAddSet = () => {
     setSets((prev) => [
@@ -120,6 +120,10 @@ const RecordMatchResultForm: React.FC<{
   }
 
   const handleAddEvent = (teamId: string) => {
+    if (!defaultEventType) {
+      toast.error(`No hay incidencias estadísticas habilitadas para ${tournament.sportName}.`)
+      return
+    }
     const roster = teamId === match.homeTeamId ? homePlayers : awayPlayers
     if (roster.length === 0) {
       toast.error('El equipo no tiene jugadores habilitados cargados en su lista de buena fe.')
@@ -470,7 +474,7 @@ const RecordMatchResultForm: React.FC<{
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {match.homeTeamId && (
+              {match.homeTeamId && allowedEventTypes.length > 0 && (
                 <button
                   type="button"
                   onClick={() => handleAddEvent(match.homeTeamId!)}
@@ -480,7 +484,7 @@ const RecordMatchResultForm: React.FC<{
                   <span className="max-w-[110px] truncate">{homeTeam?.name ?? 'Local'}</span>
                 </button>
               )}
-              {match.awayTeamId && (
+              {match.awayTeamId && allowedEventTypes.length > 0 && (
                 <button
                   type="button"
                   onClick={() => handleAddEvent(match.awayTeamId!)}
@@ -495,19 +499,22 @@ const RecordMatchResultForm: React.FC<{
 
           {events.length === 0 ? (
             <p className="text-xs text-[#9497A1] bg-[#22242B]/60 border border-[#31343E] rounded-xl p-3">
-              Sin eventos individuales cargados para este partido.
+              {allowedEventTypes.length === 0
+                ? `Este deporte (${tournament.sportName}) no tiene incidencias estadísticas individuales configuradas.`
+                : 'Sin eventos individuales cargados para este partido.'}
             </p>
           ) : (
             <div className="space-y-2">
               {events.map((ev) => {
                 const roster = getRosterForTeam(ev.teamId)
                 const selectedPlayer = roster.find((p) => p.id === ev.playerId)
+                const isLegacyUnsupportedEvent = !allowedEventTypes.includes(ev.eventType)
                 return (
                   <div
                     key={ev.localKey}
                     className={cn(
                       'p-2.5 rounded-xl border grid grid-cols-1 sm:grid-cols-12 gap-2 items-center',
-                      selectedPlayer?.isSuspended
+                      selectedPlayer?.isSuspended || isLegacyUnsupportedEvent
                         ? 'bg-red-950/20 border-red-500/40'
                         : 'bg-[#22242B] border-[#31343E]'
                     )}
@@ -542,7 +549,12 @@ const RecordMatchResultForm: React.FC<{
                       }
                       className="sm:col-span-4 text-base sm:text-xs rounded-lg border border-[#31343E] bg-[#17181C] px-2.5 py-2 text-[#F2F3F5] outline-hidden"
                     >
-                      {(Object.keys(EVENT_TYPE_LABELS) as MatchEventType[]).map((key) => (
+                      {isLegacyUnsupportedEvent && (
+                        <option value={ev.eventType} disabled>
+                          {EVENT_TYPE_LABELS[ev.eventType]} (histórico no válido)
+                        </option>
+                      )}
+                      {allowedEventTypes.map((key) => (
                         <option key={key} value={key}>
                           {EVENT_TYPE_LABELS[key]}
                         </option>

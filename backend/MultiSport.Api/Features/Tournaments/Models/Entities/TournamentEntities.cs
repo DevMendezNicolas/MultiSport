@@ -32,6 +32,12 @@ public static class TournamentConstants
     public static readonly string[] ValidSuspensionStatuses =
         ["active", "served", "lifted"];
 
+    private static readonly string[] FootballAndHandballEventTypes =
+        ["goal", "own_goal", "yellow_card", "red_card"];
+
+    private static readonly string[] PointOnlyEventTypes =
+        ["point"];
+
     private static readonly HashSet<string> SetsSports = new(StringComparer.OrdinalIgnoreCase)
     {
         "Padel",
@@ -45,6 +51,69 @@ public static class TournamentConstants
 
     public static string InferScoringMode(string sportName) =>
         SetsSports.Contains(sportName.Trim()) ? "sets_games" : "goals_points";
+
+    public static IReadOnlyList<string> GetAllowedEventTypesForSport(string? sportName)
+    {
+        var normalized = NormalizeSportName(sportName);
+        if (string.IsNullOrEmpty(normalized))
+        {
+            return Array.Empty<string>();
+        }
+
+        if (normalized.Contains("futbol", StringComparison.Ordinal) ||
+            normalized.Contains("futsal", StringComparison.Ordinal) ||
+            normalized.Contains("football", StringComparison.Ordinal) ||
+            normalized.Contains("handball", StringComparison.Ordinal) ||
+            normalized.Contains("balonmano", StringComparison.Ordinal))
+        {
+            return FootballAndHandballEventTypes;
+        }
+
+        if (normalized.Contains("voley", StringComparison.Ordinal) ||
+            normalized.Contains("volley", StringComparison.Ordinal) ||
+            normalized.Contains("voleibol", StringComparison.Ordinal) ||
+            normalized.Contains("basket", StringComparison.Ordinal) ||
+            normalized.Contains("basquet", StringComparison.Ordinal) ||
+            normalized.Contains("baloncesto", StringComparison.Ordinal) ||
+            normalized.Contains("padel", StringComparison.Ordinal) ||
+            normalized.Contains("tenis", StringComparison.Ordinal) ||
+            normalized.Contains("tennis", StringComparison.Ordinal))
+        {
+            return PointOnlyEventTypes;
+        }
+
+        // Para deportes sin reglas estadísticas definidas explícitamente no se reutilizan las de fútbol.
+        return Array.Empty<string>();
+    }
+
+    public static bool IsEventTypeAllowedForSport(string? sportName, string? eventType)
+    {
+        if (string.IsNullOrWhiteSpace(eventType))
+        {
+            return false;
+        }
+
+        var allowed = GetAllowedEventTypesForSport(sportName);
+        return allowed.Contains(eventType.Trim(), StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static string NormalizeSportName(string? sportName)
+    {
+        if (string.IsNullOrWhiteSpace(sportName))
+        {
+            return string.Empty;
+        }
+
+        return sportName
+            .Trim()
+            .ToLowerInvariant()
+            .Replace('á', 'a')
+            .Replace('é', 'e')
+            .Replace('í', 'i')
+            .Replace('ó', 'o')
+            .Replace('ú', 'u')
+            .Replace('ü', 'u');
+    }
 }
 
 public class Tournament
