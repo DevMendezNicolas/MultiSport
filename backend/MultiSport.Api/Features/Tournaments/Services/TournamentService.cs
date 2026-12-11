@@ -239,6 +239,74 @@ public sealed class TournamentService : ITournamentService
         return TypedResults.Ok(teams);
     }
 
+    public async Task<Results<Ok<IReadOnlyList<CatalogTeamSummaryResponse>>, NotFound>> GetReusableTeamsAsync(
+        Guid tournamentId,
+        Guid complexId,
+        string? search,
+        CancellationToken ct)
+    {
+        var tournament = await _repository.GetTournamentByIdAsync(tournamentId, complexId, ct);
+        if (tournament is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var teams = await _repository.SearchCatalogTeamsAsync(complexId, tournament.SportId, search, tournamentId, ct);
+        return TypedResults.Ok(teams);
+    }
+
+    public async Task<Results<Ok<CatalogTeamDetailResponse>, NotFound>> GetCatalogTeamDetailAsync(
+        Guid masterTeamId,
+        Guid complexId,
+        CancellationToken ct)
+    {
+        var team = await _repository.GetMasterTeamByIdAsync(masterTeamId, complexId, ct);
+        if (team is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var roster = await _repository.GetHabitualRosterByMasterTeamIdAsync(masterTeamId, complexId, ct);
+        var tournamentsCount = await _repository.GetTournamentsPlayedCountByMasterTeamIdAsync(masterTeamId, ct);
+
+        return TypedResults.Ok(new CatalogTeamDetailResponse(
+            team.Id,
+            team.SportId,
+            team.SportName,
+            team.Name,
+            team.DefaultCaptainName,
+            team.DefaultCaptainPhone,
+            team.DefaultCaptainEmail,
+            team.Notes,
+            team.IsActive,
+            roster.Select(r => new CatalogTeamPlayerResponse(
+                r.PlayerId,
+                r.FullName,
+                r.DocumentNumber,
+                r.Phone,
+                r.DefaultJerseyNumber,
+                r.IsCaptain)).ToList(),
+            tournamentsCount));
+    }
+
+    public async Task<Results<Ok<PlayerLookupResponse>, BadRequest<ProblemDetails>>> LookupPlayerByDniAsync(
+        Guid complexId,
+        string documentNumber,
+        Guid? tournamentId,
+        CancellationToken ct)
+    {
+        var normalized = TournamentConstants.NormalizeDni(documentNumber);
+        if (!TournamentConstants.IsValidStrictDni(normalized))
+        {
+            return BadRequest(
+                "DNI inválido",
+                "El DNI debe contener exactamente 8 dígitos numéricos (sin letras, puntos ni espacios).");
+        }
+
+        var lookup = await _repository.LookupPlayerByDniAsync(complexId, normalized, tournamentId, ct);
+        return TypedResults.Ok(lookup);
+    }
+
     public async Task<Results<Created<TournamentTeamResponse>, NotFound, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> CreateTeamAsync(
         Guid tournamentId,
         Guid complexId,
@@ -273,10 +341,65 @@ public sealed class TournamentService : ITournamentService
         }
 
         var now = DateTimeOffset.UtcNow;
+        MasterTeam? newMasterTeam = null;
+        Guid masterTeamId;
+
+        if (request.MasterTeamId.HasValue)
+        {
+            var existingMaster = await _repository.GetMasterTeamByIdAsync(request.MasterTeamId.Value, complexId, ct);
+            if (existingMaster is null || !existingMaster.IsActive)
+            {
+                return BadRequest("Equipo no disponible", "El equipo seleccionado no existe o no se encuentra activo en este complejo.");
+            }
+
+            if (existingMaster.SportId != tournament.SportId)
+            {
+                return BadRequest(
+                    "Deporte incompatible",
+                    $"El equipo '{existingMaster.Name}' pertenece a {existingMaster.SportName} y no puede inscribirse en un torneo de {tournament.SportName}.");
+            }
+
+            masterTeamId = existingMaster.Id;
+        }
+        else
+        {
+            masterTeamId = Guid.NewGuid();
+            newMasterTeam = new MasterTeam
+            {
+                Id = masterTeamId,
+                ComplexId = complexId,
+                SportId = tournament.SportId,
+                Name = request.Name.Trim(),
+                DefaultCaptainName = request.CaptainName.Trim(),
+                DefaultCaptainPhone = request.CaptainPhone.Trim(),
+                DefaultCaptainEmail = string.IsNullOrWhiteSpace(request.CaptainEmail) ? null : request.CaptainEmail.Trim(),
+                Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+                IsActive = true,
+                CreatedAt = now,
+                CreatedBy = userId,
+                UpdatedAt = now,
+                UpdatedBy = userId
+            };
+        }
+
+        var requestedPlayerIds = request.Players
+            .Where(p => p.PlayerId.HasValue)
+            .Select(p => p.PlayerId!.Value)
+            .Distinct()
+            .ToList();
+        var masterPlayersMap = (await _repository.GetMasterPlayersByIdsAsync(complexId, requestedPlayerIds, ct))
+            .ToDictionary(p => p.Id);
+
+        if (masterPlayersMap.Count != requestedPlayerIds.Count)
+        {
+            return BadRequest("Jugador inválido", "Uno o más jugadores seleccionados no pertenecen a este complejo.");
+        }
+
         var team = new TournamentTeam
         {
             Id = Guid.NewGuid(),
             TournamentId = tournamentId,
+            MasterTeamId = masterTeamId,
             GroupId = request.GroupId,
             Name = request.Name.Trim(),
             CaptainName = request.CaptainName.Trim(),
@@ -292,33 +415,53 @@ public sealed class TournamentService : ITournamentService
             UpdatedBy = userId
         };
 
-        var players = request.Players.Select(p => new TournamentPlayer
+        var players = new List<TournamentPlayer>(request.Players.Count);
+        foreach (var p in request.Players)
         {
-            Id = Guid.NewGuid(),
-            TournamentId = tournamentId,
-            TeamId = team.Id,
-            FullName = p.FullName.Trim(),
-            DocumentNumber = NormalizeDocument(p.DocumentNumber),
-            Phone = string.IsNullOrWhiteSpace(p.Phone) ? null : p.Phone.Trim(),
-            JerseyNumber = p.JerseyNumber,
-            IsCaptain = p.IsCaptain,
-            IsActive = true,
-            CreatedAt = now,
-            CreatedBy = userId,
-            UpdatedAt = now,
-            UpdatedBy = userId
-        }).ToList();
+            var normalizedDoc = TournamentConstants.NormalizeDni(p.DocumentNumber);
+            if (p.PlayerId.HasValue && masterPlayersMap.TryGetValue(p.PlayerId.Value, out var mp))
+            {
+                // Si se reutiliza un jugador existente sin cambiar su DNI, se preserva incluso si es documento legacy.
+                if (!string.Equals(normalizedDoc, TournamentConstants.NormalizeDni(mp.DocumentNumber), StringComparison.OrdinalIgnoreCase) &&
+                    !TournamentConstants.IsValidStrictDni(normalizedDoc))
+                {
+                    return BadRequest("DNI inválido", "El DNI debe contener exactamente 8 dígitos numéricos (sin letras, puntos ni espacios).");
+                }
+            }
+            else if (!TournamentConstants.IsValidStrictDni(normalizedDoc))
+            {
+                return BadRequest("DNI inválido", "El DNI debe contener exactamente 8 dígitos numéricos (sin letras, puntos ni espacios).");
+            }
+
+            players.Add(new TournamentPlayer
+            {
+                Id = Guid.NewGuid(),
+                TournamentId = tournamentId,
+                TeamId = team.Id,
+                PlayerId = p.PlayerId ?? Guid.Empty,
+                FullName = p.FullName.Trim(),
+                DocumentNumber = normalizedDoc,
+                Phone = string.IsNullOrWhiteSpace(p.Phone) ? null : p.Phone.Trim(),
+                JerseyNumber = p.JerseyNumber,
+                IsCaptain = p.IsCaptain,
+                IsActive = true,
+                CreatedAt = now,
+                CreatedBy = userId,
+                UpdatedAt = now,
+                UpdatedBy = userId
+            });
+        }
 
         try
         {
-            await _repository.CreateTeamWithPlayersAsync(team, players, ct);
+            await _repository.CreateTeamWithPlayersAsync(complexId, newMasterTeam, team, players, ct);
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")
         {
             return MapUniqueConstraintConflict(ex);
         }
 
-        _logger.LogInformation("Equipo inscripto en torneo. TournamentId: {TournamentId}, TeamId: {TeamId}, PlayersCount: {PlayersCount}", tournamentId, team.Id, players.Count);
+        _logger.LogInformation("Equipo inscripto en torneo. TournamentId: {TournamentId}, TeamId: {TeamId}, MasterTeamId: {MasterTeamId}, PlayersCount: {PlayersCount}", tournamentId, team.Id, masterTeamId, players.Count);
         var allTeams = await BuildTeamResponsesAsync(tournament, ct);
         var created = allTeams.First(t => t.Id == team.Id);
         return TypedResults.Created($"/api/v1/tournaments/{tournamentId}/teams/{team.Id}", created);
@@ -377,13 +520,38 @@ public sealed class TournamentService : ITournamentService
         var toUpdate = new List<TournamentPlayer>();
         var keptIds = new HashSet<Guid>();
 
+        var requestedMasterPlayerIds = request.Players
+            .Where(p => p.PlayerId.HasValue)
+            .Select(p => p.PlayerId!.Value)
+            .Distinct()
+            .ToList();
+        var masterPlayersMap = (await _repository.GetMasterPlayersByIdsAsync(complexId, requestedMasterPlayerIds, ct))
+            .ToDictionary(p => p.Id);
+
+        if (masterPlayersMap.Count != requestedMasterPlayerIds.Count)
+        {
+            return BadRequest("Jugador inválido", "Uno o más jugadores seleccionados no pertenecen a este complejo.");
+        }
+
         foreach (var input in request.Players)
         {
+            var normalizedDoc = TournamentConstants.NormalizeDni(input.DocumentNumber);
             if (input.Id.HasValue && existingById.TryGetValue(input.Id.Value, out var existing))
             {
+                var docChanged = !string.Equals(
+                    normalizedDoc,
+                    TournamentConstants.NormalizeDni(existing.DocumentNumber),
+                    StringComparison.OrdinalIgnoreCase);
+
+                if (docChanged && !TournamentConstants.IsValidStrictDni(normalizedDoc))
+                {
+                    return BadRequest("DNI inválido", "Al modificar el DNI, debe contener exactamente 8 dígitos numéricos (sin letras, puntos ni espacios).");
+                }
+
                 keptIds.Add(existing.Id);
                 existing.FullName = input.FullName.Trim();
-                existing.DocumentNumber = NormalizeDocument(input.DocumentNumber);
+                existing.DocumentNumber = normalizedDoc;
+                existing.PlayerId = docChanged ? (input.PlayerId ?? Guid.Empty) : existing.PlayerId;
                 existing.Phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim();
                 existing.JerseyNumber = input.JerseyNumber;
                 existing.IsCaptain = input.IsCaptain;
@@ -394,13 +562,19 @@ public sealed class TournamentService : ITournamentService
             }
             else
             {
+                if (!input.PlayerId.HasValue && !TournamentConstants.IsValidStrictDni(normalizedDoc))
+                {
+                    return BadRequest("DNI inválido", "El DNI debe contener exactamente 8 dígitos numéricos (sin letras, puntos ni espacios).");
+                }
+
                 toInsert.Add(new TournamentPlayer
                 {
                     Id = Guid.NewGuid(),
                     TournamentId = tournamentId,
                     TeamId = teamId,
+                    PlayerId = input.PlayerId ?? Guid.Empty,
                     FullName = input.FullName.Trim(),
-                    DocumentNumber = NormalizeDocument(input.DocumentNumber),
+                    DocumentNumber = normalizedDoc,
                     Phone = string.IsNullOrWhiteSpace(input.Phone) ? null : input.Phone.Trim(),
                     JerseyNumber = input.JerseyNumber,
                     IsCaptain = input.IsCaptain,
@@ -417,7 +591,7 @@ public sealed class TournamentService : ITournamentService
 
         try
         {
-            await _repository.UpdateTeamWithPlayersAsync(team, toInsert, toUpdate, toSoftDelete, userId, now, ct);
+            await _repository.UpdateTeamWithPlayersAsync(complexId, team, toInsert, toUpdate, toSoftDelete, userId, now, ct);
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")
         {
@@ -460,10 +634,65 @@ public sealed class TournamentService : ITournamentService
         }
 
         var now = DateTimeOffset.UtcNow;
+        MasterTeam? newMasterTeam = null;
+        Guid masterTeamId;
+
+        if (request.MasterTeamId.HasValue)
+        {
+            var existingMaster = await _repository.GetMasterTeamByIdAsync(request.MasterTeamId.Value, complexId, ct);
+            if (existingMaster is null || !existingMaster.IsActive)
+            {
+                return BadRequest("Equipo no disponible", "El equipo seleccionado no existe o no se encuentra activo en este complejo.");
+            }
+
+            if (existingMaster.SportId != tournament.SportId)
+            {
+                return BadRequest(
+                    "Deporte incompatible",
+                    $"El equipo '{existingMaster.Name}' pertenece a {existingMaster.SportName} y no puede inscribirse en un torneo de {tournament.SportName}.");
+            }
+
+            masterTeamId = existingMaster.Id;
+        }
+        else
+        {
+            masterTeamId = Guid.NewGuid();
+            newMasterTeam = new MasterTeam
+            {
+                Id = masterTeamId,
+                ComplexId = complexId,
+                SportId = tournament.SportId,
+                Name = request.Name.Trim(),
+                DefaultCaptainName = request.CaptainName.Trim(),
+                DefaultCaptainPhone = request.CaptainPhone.Trim(),
+                DefaultCaptainEmail = string.IsNullOrWhiteSpace(request.CaptainEmail) ? null : request.CaptainEmail.Trim(),
+                Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
+                IsActive = true,
+                CreatedAt = now,
+                CreatedBy = userId,
+                UpdatedAt = now,
+                UpdatedBy = userId
+            };
+        }
+
+        var replacePlayerIds = request.Players
+            .Where(p => p.PlayerId.HasValue)
+            .Select(p => p.PlayerId!.Value)
+            .Distinct()
+            .ToList();
+        var replaceMasterPlayersMap = (await _repository.GetMasterPlayersByIdsAsync(complexId, replacePlayerIds, ct))
+            .ToDictionary(p => p.Id);
+
+        if (replaceMasterPlayersMap.Count != replacePlayerIds.Count)
+        {
+            return BadRequest("Jugador inválido", "Uno o más jugadores seleccionados no pertenecen a este complejo.");
+        }
+
         var newTeam = new TournamentTeam
         {
             Id = Guid.NewGuid(),
             TournamentId = tournamentId,
+            MasterTeamId = masterTeamId,
             GroupId = oldTeam.GroupId,
             Name = request.Name.Trim(),
             CaptainName = request.CaptainName.Trim(),
@@ -479,26 +708,37 @@ public sealed class TournamentService : ITournamentService
             UpdatedBy = userId
         };
 
-        var newPlayers = request.Players.Select(p => new TournamentPlayer
+        var newPlayers = new List<TournamentPlayer>(request.Players.Count);
+        foreach (var p in request.Players)
         {
-            Id = Guid.NewGuid(),
-            TournamentId = tournamentId,
-            TeamId = newTeam.Id,
-            FullName = p.FullName.Trim(),
-            DocumentNumber = NormalizeDocument(p.DocumentNumber),
-            Phone = string.IsNullOrWhiteSpace(p.Phone) ? null : p.Phone.Trim(),
-            JerseyNumber = p.JerseyNumber,
-            IsCaptain = p.IsCaptain,
-            IsActive = true,
-            CreatedAt = now,
-            CreatedBy = userId,
-            UpdatedAt = now,
-            UpdatedBy = userId
-        }).ToList();
+            var normalizedDoc = TournamentConstants.NormalizeDni(p.DocumentNumber);
+            if (!p.PlayerId.HasValue && !TournamentConstants.IsValidStrictDni(normalizedDoc))
+            {
+                return BadRequest("DNI inválido", "El DNI debe contener exactamente 8 dígitos numéricos (sin letras, puntos ni espacios).");
+            }
+
+            newPlayers.Add(new TournamentPlayer
+            {
+                Id = Guid.NewGuid(),
+                TournamentId = tournamentId,
+                TeamId = newTeam.Id,
+                PlayerId = p.PlayerId ?? Guid.Empty,
+                FullName = p.FullName.Trim(),
+                DocumentNumber = normalizedDoc,
+                Phone = string.IsNullOrWhiteSpace(p.Phone) ? null : p.Phone.Trim(),
+                JerseyNumber = p.JerseyNumber,
+                IsCaptain = p.IsCaptain,
+                IsActive = true,
+                CreatedAt = now,
+                CreatedBy = userId,
+                UpdatedAt = now,
+                UpdatedBy = userId
+            });
+        }
 
         try
         {
-            await _repository.ReplaceTeamAsync(oldTeam.Id, newTeam, newPlayers, userId, now, ct);
+            await _repository.ReplaceTeamAsync(complexId, oldTeam.Id, newMasterTeam, newTeam, newPlayers, userId, now, ct);
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")
         {
@@ -2019,7 +2259,8 @@ public sealed class TournamentService : ITournamentService
                     p.JerseyNumber,
                     p.IsCaptain,
                     p.IsActive,
-                    suspendedPlayerIds.Contains(p.Id)))
+                    suspendedPlayerIds.Contains(p.Id),
+                    p.PlayerId))
                 .ToList();
 
             result.Add(new TournamentTeamResponse(
@@ -2041,7 +2282,8 @@ public sealed class TournamentService : ITournamentService
                 team.Status,
                 team.ReplacedByTeamId,
                 team.Notes,
-                teamPlayers));
+                teamPlayers,
+                team.MasterTeamId));
         }
 
         return result;
@@ -2382,11 +2624,19 @@ public sealed class TournamentService : ITournamentService
 
     private static Conflict<ProblemDetails> MapUniqueConstraintConflict(PostgresException ex)
     {
-        if (string.Equals(ex.ConstraintName, "udx_tournament_players_dni_tournament", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(ex.ConstraintName, "udx_tournament_players_dni_tournament", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(ex.ConstraintName, "udx_tournament_players_player_tournament", StringComparison.OrdinalIgnoreCase))
         {
             return Conflict(
                 "Jugador ya inscripto en el torneo",
-                "Uno de los documentos (DNI) ingresados ya se encuentra registrado en otro equipo activo de este mismo torneo.");
+                "Uno de los jugadores (DNI) ingresados ya se encuentra registrado en otro equipo activo de este mismo torneo.");
+        }
+
+        if (string.Equals(ex.ConstraintName, "udx_tournament_teams_master_active", StringComparison.OrdinalIgnoreCase))
+        {
+            return Conflict(
+                "Equipo ya inscripto en el torneo",
+                "El equipo seleccionado ya se encuentra registrado en este torneo.");
         }
 
         if (string.Equals(ex.ConstraintName, "udx_tournament_teams_name_active", StringComparison.OrdinalIgnoreCase))
@@ -2394,6 +2644,20 @@ public sealed class TournamentService : ITournamentService
             return Conflict(
                 "Nombre de equipo duplicado",
                 "Ya existe un equipo registrado con ese mismo nombre en este torneo.");
+        }
+
+        if (string.Equals(ex.ConstraintName, "uq_teams_complex_sport_name", StringComparison.OrdinalIgnoreCase))
+        {
+            return Conflict(
+                "Equipo ya existente en el catálogo",
+                "Ya existe un equipo activo con ese nombre para este deporte en tu complejo. Utilizá la opción 'Reutilizar equipo existente' para inscribirlo.");
+        }
+
+        if (string.Equals(ex.ConstraintName, "uq_players_complex_dni", StringComparison.OrdinalIgnoreCase))
+        {
+            return Conflict(
+                "DNI ya registrado",
+                "El DNI ingresado ya pertenece a un jugador existente en tu complejo.");
         }
 
         return Conflict("Registro duplicado", "Ya existe un registro con los mismos datos únicos en este torneo.");

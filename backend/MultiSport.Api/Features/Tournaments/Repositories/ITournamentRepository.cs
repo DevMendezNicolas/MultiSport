@@ -31,6 +31,19 @@ public interface ITournamentRepository
     Task<IReadOnlyList<ActiveRecurringRuleRow>> GetActiveRecurringRulesForCourtsAsync(Guid complexId, IReadOnlyList<Guid> courtIds, CancellationToken ct);
     Task<IReadOnlyList<OccupiedBookingSlotRow>> GetOccupiedSlotsAsync(Guid complexId, IReadOnlyList<Guid> courtIds, DateTimeOffset startUtc, DateTimeOffset endUtc, CancellationToken ct);
 
+    Task<IReadOnlyList<CatalogTeamSummaryResponse>> SearchCatalogTeamsAsync(
+        Guid complexId,
+        Guid sportId,
+        string? search,
+        Guid tournamentId,
+        CancellationToken ct);
+
+    Task<MasterTeam?> GetMasterTeamByIdAsync(Guid masterTeamId, Guid complexId, CancellationToken ct);
+    Task<IReadOnlyList<TeamPlayerMembership>> GetHabitualRosterByMasterTeamIdAsync(Guid masterTeamId, Guid complexId, CancellationToken ct);
+    Task<int> GetTournamentsPlayedCountByMasterTeamIdAsync(Guid masterTeamId, CancellationToken ct);
+    Task<PlayerLookupResponse> LookupPlayerByDniAsync(Guid complexId, string normalizedDni, Guid? tournamentId, CancellationToken ct);
+    Task<IReadOnlyList<MasterPlayer>> GetMasterPlayersByIdsAsync(Guid complexId, IReadOnlyList<Guid> playerIds, CancellationToken ct);
+
     Task CreateTournamentAsync(
         Tournament tournament,
         IReadOnlyList<TournamentStage> stages,
@@ -52,11 +65,14 @@ public interface ITournamentRepository
         CancellationToken ct);
 
     Task CreateTeamWithPlayersAsync(
+        Guid complexId,
+        MasterTeam? newMasterTeam,
         TournamentTeam team,
         IReadOnlyList<TournamentPlayer> players,
         CancellationToken ct);
 
     Task UpdateTeamWithPlayersAsync(
+        Guid complexId,
         TournamentTeam team,
         IReadOnlyList<TournamentPlayer> toInsert,
         IReadOnlyList<TournamentPlayer> toUpdate,
@@ -66,7 +82,9 @@ public interface ITournamentRepository
         CancellationToken ct);
 
     Task ReplaceTeamAsync(
+        Guid complexId,
         Guid oldTeamId,
+        MasterTeam? newMasterTeam,
         TournamentTeam newTeam,
         IReadOnlyList<TournamentPlayer> newPlayers,
         Guid userId,

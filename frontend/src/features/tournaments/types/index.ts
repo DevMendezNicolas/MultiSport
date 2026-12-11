@@ -161,6 +161,7 @@ export interface CreateTournamentPlayerRequest {
   phone: string | null
   jerseyNumber: number | null
   isCaptain: boolean
+  playerId?: string | null
 }
 
 export interface UpsertTournamentPlayerRequest extends CreateTournamentPlayerRequest {
@@ -178,6 +179,7 @@ export interface CreateTournamentTeamRequest {
   registrationFeeOverride: number | null
   notes: string | null
   players: CreateTournamentPlayerRequest[]
+  masterTeamId?: string | null
 }
 
 export interface UpdateTournamentTeamRequest {
@@ -200,11 +202,13 @@ export interface ReplaceTournamentTeamRequest {
   registrationFeeOverride: number | null
   notes: string | null
   players: CreateTournamentPlayerRequest[]
+  masterTeamId?: string | null
 }
 
 export interface TournamentPlayerResponse {
   id: string
   teamId: string
+  playerId?: string
   fullName: string
   documentNumber: string
   phone: string | null
@@ -217,6 +221,7 @@ export interface TournamentPlayerResponse {
 export interface TournamentTeamResponse {
   id: string
   tournamentId: string
+  masterTeamId?: string
   groupId: string | null
   groupName: string | null
   name: string
@@ -234,6 +239,54 @@ export interface TournamentTeamResponse {
   replacedByTeamId: string | null
   notes: string | null
   players: TournamentPlayerResponse[]
+}
+
+export interface CatalogTeamPlayerResponse {
+  playerId: string
+  fullName: string
+  documentNumber: string
+  phone: string | null
+  defaultJerseyNumber: number | null
+  isCaptain: boolean
+}
+
+export interface CatalogTeamSummaryResponse {
+  id: string
+  sportId: string
+  sportName: string
+  name: string
+  defaultCaptainName: string
+  defaultCaptainPhone: string
+  defaultCaptainEmail: string | null
+  notes: string | null
+  activePlayersCount: number
+  tournamentsPlayedCount: number
+  alreadyRegisteredInTournament: boolean
+}
+
+export interface CatalogTeamDetailResponse {
+  id: string
+  sportId: string
+  sportName: string
+  name: string
+  defaultCaptainName: string
+  defaultCaptainPhone: string
+  defaultCaptainEmail: string | null
+  notes: string | null
+  isActive: boolean
+  habitualRoster: CatalogTeamPlayerResponse[]
+  tournamentsPlayedCount: number
+}
+
+export interface PlayerLookupResponse {
+  found: boolean
+  playerId: string | null
+  fullName: string | null
+  documentNumber: string | null
+  phone: string | null
+  alreadyInTournament: boolean
+  registeredTeamNameInTournament: string | null
+  currentTeamNames: string[]
 }
 
 export interface ManualGroupAssignmentItem {

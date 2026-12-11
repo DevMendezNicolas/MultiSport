@@ -136,8 +136,11 @@ public sealed class CreateTournamentPlayerRequestValidator : AbstractValidator<C
             .MaximumLength(150);
 
         RuleFor(x => x.DocumentNumber)
-            .NotEmpty().WithMessage("El DNI/documento del jugador es obligatorio.")
-            .MaximumLength(30);
+            .NotEmpty().WithMessage("El DNI del jugador es obligatorio.")
+            .MaximumLength(30)
+            .Must(doc => TournamentConstants.IsValidStrictDni(doc))
+            .When(x => !x.PlayerId.HasValue)
+            .WithMessage("El DNI debe contener exactamente 8 dígitos numéricos (sin letras, puntos ni espacios).");
 
         RuleFor(x => x.JerseyNumber)
             .InclusiveBetween(0, 999)
@@ -155,8 +158,11 @@ public sealed class UpsertTournamentPlayerRequestValidator : AbstractValidator<U
             .MaximumLength(150);
 
         RuleFor(x => x.DocumentNumber)
-            .NotEmpty().WithMessage("El DNI/documento del jugador es obligatorio.")
-            .MaximumLength(30);
+            .NotEmpty().WithMessage("El DNI del jugador es obligatorio.")
+            .MaximumLength(30)
+            .Must(doc => TournamentConstants.IsValidStrictDni(doc))
+            .When(x => !x.Id.HasValue && !x.PlayerId.HasValue)
+            .WithMessage("El DNI debe contener exactamente 8 dígitos numéricos (sin letras, puntos ni espacios).");
 
         RuleFor(x => x.JerseyNumber)
             .InclusiveBetween(0, 999)

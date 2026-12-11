@@ -97,6 +97,23 @@ public static class TournamentConstants
         return allowed.Contains(eventType.Trim(), StringComparer.OrdinalIgnoreCase);
     }
 
+    public static string NormalizeDni(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return string.Empty;
+        }
+
+        return new string(raw.Trim().Where(c => c != '.' && c != '-' && !char.IsWhiteSpace(c)).ToArray())
+            .ToUpperInvariant();
+    }
+
+    public static bool IsValidStrictDni(string? raw)
+    {
+        var normalized = NormalizeDni(raw);
+        return normalized.Length == 8 && normalized.All(char.IsAsciiDigit);
+    }
+
     private static string NormalizeSportName(string? sportName)
     {
         if (string.IsNullOrWhiteSpace(sportName))
@@ -186,10 +203,63 @@ public class TournamentGroup
     public Guid? UpdatedBy { get; set; }
 }
 
+public class MasterTeam
+{
+    public Guid Id { get; set; }
+    public Guid ComplexId { get; set; }
+    public Guid SportId { get; set; }
+    public string SportName { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string DefaultCaptainName { get; set; } = string.Empty;
+    public string DefaultCaptainPhone { get; set; } = string.Empty;
+    public string? DefaultCaptainEmail { get; set; }
+    public string? Notes { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTimeOffset CreatedAt { get; set; }
+    public Guid? CreatedBy { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public Guid? UpdatedBy { get; set; }
+}
+
+public class MasterPlayer
+{
+    public Guid Id { get; set; }
+    public Guid ComplexId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string DocumentNumber { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public string? Email { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTimeOffset CreatedAt { get; set; }
+    public Guid? CreatedBy { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public Guid? UpdatedBy { get; set; }
+}
+
+public class TeamPlayerMembership
+{
+    public Guid Id { get; set; }
+    public Guid TeamId { get; set; }
+    public Guid PlayerId { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string DocumentNumber { get; set; } = string.Empty;
+    public string? Phone { get; set; }
+    public int? DefaultJerseyNumber { get; set; }
+    public bool IsCaptain { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTimeOffset JoinedAt { get; set; }
+    public DateTimeOffset? LeftAt { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+    public Guid? CreatedBy { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public Guid? UpdatedBy { get; set; }
+}
+
 public class TournamentTeam
 {
     public Guid Id { get; set; }
     public Guid TournamentId { get; set; }
+    public Guid MasterTeamId { get; set; }
     public Guid? GroupId { get; set; }
     public string? GroupName { get; set; }
     public string Name { get; set; } = string.Empty;
@@ -212,6 +282,7 @@ public class TournamentPlayer
     public Guid Id { get; set; }
     public Guid TournamentId { get; set; }
     public Guid TeamId { get; set; }
+    public Guid PlayerId { get; set; }
     public string FullName { get; set; } = string.Empty;
     public string DocumentNumber { get; set; } = string.Empty;
     public string? Phone { get; set; }

@@ -362,3 +362,11 @@ export function sanitizePhone(value: string): string {
 export function sanitizeEmail(value: string): string {
   return value.replace(/[^a-zA-Z0-9@._+-]/g, '')
 }
+
+export function normalizeDni(raw: string): string {
+  return raw.trim().replace(/[.\s-]+/g, '').toUpperCase()
+}
+
+export function isValidStrictDni(raw: string): boolean {
+  return /^\d{8}$/.test(normalizeDni(raw))
+}

@@ -185,7 +185,8 @@ public sealed record CreateTournamentPlayerRequest(
     string DocumentNumber,
     string? Phone,
     int? JerseyNumber,
-    bool IsCaptain
+    bool IsCaptain,
+    Guid? PlayerId = null
 );
 
 public sealed record CreateTournamentTeamRequest(
@@ -197,7 +198,8 @@ public sealed record CreateTournamentTeamRequest(
     int? SeedNumber,
     decimal? RegistrationFeeOverride,
     string? Notes,
-    IReadOnlyList<CreateTournamentPlayerRequest> Players
+    IReadOnlyList<CreateTournamentPlayerRequest> Players,
+    Guid? MasterTeamId = null
 );
 
 public sealed record UpdateTournamentTeamRequest(
@@ -219,7 +221,8 @@ public sealed record UpsertTournamentPlayerRequest(
     string? Phone,
     int? JerseyNumber,
     bool IsCaptain,
-    bool IsActive = true
+    bool IsActive = true,
+    Guid? PlayerId = null
 );
 
 public sealed record ReplaceTournamentTeamRequest(
@@ -229,7 +232,8 @@ public sealed record ReplaceTournamentTeamRequest(
     string? CaptainEmail,
     decimal? RegistrationFeeOverride,
     string? Notes,
-    IReadOnlyList<CreateTournamentPlayerRequest> Players
+    IReadOnlyList<CreateTournamentPlayerRequest> Players,
+    Guid? MasterTeamId = null
 );
 
 public sealed record TournamentPlayerResponse(
@@ -241,7 +245,8 @@ public sealed record TournamentPlayerResponse(
     int? JerseyNumber,
     bool IsCaptain,
     bool IsActive,
-    bool IsSuspended
+    bool IsSuspended,
+    Guid PlayerId = default
 );
 
 public sealed record TournamentTeamResponse(
@@ -263,7 +268,59 @@ public sealed record TournamentTeamResponse(
     string Status,
     Guid? ReplacedByTeamId,
     string? Notes,
-    IReadOnlyList<TournamentPlayerResponse> Players
+    IReadOnlyList<TournamentPlayerResponse> Players,
+    Guid MasterTeamId = default
+);
+
+public sealed record CatalogTeamPlayerResponse(
+    Guid PlayerId,
+    string FullName,
+    string DocumentNumber,
+    string? Phone,
+    int? DefaultJerseyNumber,
+    bool IsCaptain
+);
+
+public sealed record CatalogTeamSummaryResponse
+{
+    public Guid Id { get; init; }
+    public Guid SportId { get; init; }
+    public string SportName { get; init; } = string.Empty;
+    public string Name { get; init; } = string.Empty;
+    public string DefaultCaptainName { get; init; } = string.Empty;
+    public string DefaultCaptainPhone { get; init; } = string.Empty;
+    public string? DefaultCaptainEmail { get; init; }
+    public string? Notes { get; init; }
+    public int ActivePlayersCount { get; init; }
+    public int TournamentsPlayedCount { get; init; }
+    public bool AlreadyRegisteredInTournament { get; init; }
+
+    public CatalogTeamSummaryResponse() { }
+}
+
+public sealed record CatalogTeamDetailResponse(
+    Guid Id,
+    Guid SportId,
+    string SportName,
+    string Name,
+    string DefaultCaptainName,
+    string DefaultCaptainPhone,
+    string? DefaultCaptainEmail,
+    string? Notes,
+    bool IsActive,
+    IReadOnlyList<CatalogTeamPlayerResponse> HabitualRoster,
+    int TournamentsPlayedCount
+);
+
+public sealed record PlayerLookupResponse(
+    bool Found,
+    Guid? PlayerId,
+    string? FullName,
+    string? DocumentNumber,
+    string? Phone,
+    bool AlreadyInTournament,
+    string? RegisteredTeamNameInTournament,
+    IReadOnlyList<string> CurrentTeamNames
 );
 
 public sealed record ManualGroupAssignmentItem(Guid TeamId, Guid GroupId);

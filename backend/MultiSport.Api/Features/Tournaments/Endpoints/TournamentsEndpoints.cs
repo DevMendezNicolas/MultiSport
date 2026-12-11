@@ -22,6 +22,9 @@ public static class TournamentsEndpoints
         group.MapPost("/{id:guid}/cancel", Cancel).WithName("CancelTournament");
 
         group.MapGet("/{id:guid}/teams", GetTeams).WithName("GetTournamentTeams");
+        group.MapGet("/{id:guid}/reusable-teams", GetReusableTeams).WithName("GetReusableTournamentTeams");
+        group.MapGet("/catalog/teams/{masterTeamId:guid}", GetCatalogTeamDetail).WithName("GetCatalogTeamDetail");
+        group.MapGet("/catalog/players/lookup", LookupPlayerByDni).WithName("LookupPlayerByDni");
         group.MapPost("/{id:guid}/teams", CreateTeam).WithName("CreateTournamentTeam");
         group.MapPut("/{id:guid}/teams/{teamId:guid}", UpdateTeam).WithName("UpdateTournamentTeam");
         group.MapPost("/{id:guid}/teams/{teamId:guid}/replace", ReplaceTeam).WithName("ReplaceTournamentTeam");
@@ -162,6 +165,56 @@ public static class TournamentsEndpoints
         {
             Ok<IReadOnlyList<TournamentTeamResponse>> ok => ok,
             NotFound nf => nf,
+            _ => throw new InvalidOperationException("Respuesta inesperada del servicio de torneos.")
+        };
+    }
+
+    private static async Task<Results<Ok<IReadOnlyList<CatalogTeamSummaryResponse>>, NotFound, UnauthorizedHttpResult>> GetReusableTeams(
+        Guid id,
+        [FromQuery] string? search,
+        ITournamentService service,
+        ClaimsPrincipal user,
+        CancellationToken ct)
+    {
+        if (!TryGetContext(user, out var complexId, out _)) return TypedResults.Unauthorized();
+        var result = await service.GetReusableTeamsAsync(id, complexId, search, ct);
+        return result.Result switch
+        {
+            Ok<IReadOnlyList<CatalogTeamSummaryResponse>> ok => ok,
+            NotFound nf => nf,
+            _ => throw new InvalidOperationException("Respuesta inesperada del servicio de torneos.")
+        };
+    }
+
+    private static async Task<Results<Ok<CatalogTeamDetailResponse>, NotFound, UnauthorizedHttpResult>> GetCatalogTeamDetail(
+        Guid masterTeamId,
+        ITournamentService service,
+        ClaimsPrincipal user,
+        CancellationToken ct)
+    {
+        if (!TryGetContext(user, out var complexId, out _)) return TypedResults.Unauthorized();
+        var result = await service.GetCatalogTeamDetailAsync(masterTeamId, complexId, ct);
+        return result.Result switch
+        {
+            Ok<CatalogTeamDetailResponse> ok => ok,
+            NotFound nf => nf,
+            _ => throw new InvalidOperationException("Respuesta inesperada del servicio de torneos.")
+        };
+    }
+
+    private static async Task<Results<Ok<PlayerLookupResponse>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> LookupPlayerByDni(
+        [FromQuery] string? documentNumber,
+        [FromQuery] Guid? tournamentId,
+        ITournamentService service,
+        ClaimsPrincipal user,
+        CancellationToken ct)
+    {
+        if (!TryGetContext(user, out var complexId, out _)) return TypedResults.Unauthorized();
+        var result = await service.LookupPlayerByDniAsync(complexId, documentNumber ?? string.Empty, tournamentId, ct);
+        return result.Result switch
+        {
+            Ok<PlayerLookupResponse> ok => ok,
+            BadRequest<ProblemDetails> bad => bad,
             _ => throw new InvalidOperationException("Respuesta inesperada del servicio de torneos.")
         };
     }

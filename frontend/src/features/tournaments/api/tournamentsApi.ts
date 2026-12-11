@@ -4,12 +4,15 @@ import type {
   BatchScheduleResponse,
   BatchScheduleRoundRequest,
   CancelTournamentRequest,
+  CatalogTeamDetailResponse,
+  CatalogTeamSummaryResponse,
   CompatibleCourtResponse,
   CreateTournamentRequest,
   CreateTournamentTeamRequest,
   GenerateFixtureRequest,
   GeneratePlayoffsRequest,
   ManualMatchWriteResponse,
+  PlayerLookupResponse,
   PlayoffPreviewSeedResponse,
   RecordMatchResultRequest,
   RecordTournamentPaymentRequest,
@@ -100,6 +103,28 @@ export const tournamentsApi = {
 
   getTeams: async (id: string): Promise<TournamentTeamResponse[]> => {
     const { data } = await api.get<TournamentTeamResponse[]>(`/tournaments/${id}/teams`)
+    return data
+  },
+
+  getReusableTeams: async (id: string, search?: string): Promise<CatalogTeamSummaryResponse[]> => {
+    const { data } = await api.get<CatalogTeamSummaryResponse[]>(`/tournaments/${id}/reusable-teams`, {
+      params: search?.trim() ? { search: search.trim() } : undefined,
+    })
+    return data
+  },
+
+  getCatalogTeamDetail: async (masterTeamId: string): Promise<CatalogTeamDetailResponse> => {
+    const { data } = await api.get<CatalogTeamDetailResponse>(`/tournaments/catalog/teams/${masterTeamId}`)
+    return data
+  },
+
+  lookupPlayerByDni: async (
+    documentNumber: string,
+    tournamentId?: string
+  ): Promise<PlayerLookupResponse> => {
+    const { data } = await api.get<PlayerLookupResponse>('/tournaments/catalog/players/lookup', {
+      params: { documentNumber, tournamentId },
+    })
     return data
   },
 

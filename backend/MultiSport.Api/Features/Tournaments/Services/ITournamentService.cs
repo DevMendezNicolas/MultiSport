@@ -42,6 +42,23 @@ public interface ITournamentService
         Guid complexId,
         CancellationToken ct);
 
+    Task<Results<Ok<IReadOnlyList<CatalogTeamSummaryResponse>>, NotFound>> GetReusableTeamsAsync(
+        Guid tournamentId,
+        Guid complexId,
+        string? search,
+        CancellationToken ct);
+
+    Task<Results<Ok<CatalogTeamDetailResponse>, NotFound>> GetCatalogTeamDetailAsync(
+        Guid masterTeamId,
+        Guid complexId,
+        CancellationToken ct);
+
+    Task<Results<Ok<PlayerLookupResponse>, BadRequest<ProblemDetails>>> LookupPlayerByDniAsync(
+        Guid complexId,
+        string documentNumber,
+        Guid? tournamentId,
+        CancellationToken ct);
+
     Task<Results<Created<TournamentTeamResponse>, NotFound, BadRequest<ProblemDetails>, Conflict<ProblemDetails>>> CreateTeamAsync(
         Guid tournamentId,
         Guid complexId,

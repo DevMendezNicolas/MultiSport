@@ -22,6 +22,8 @@ export const tournamentKeys = {
   list: (filters?: { status?: string; sportId?: string }) => ['tournaments', 'list', filters ?? {}] as const,
   detail: (id: string) => ['tournaments', id] as const,
   teams: (id: string) => ['tournaments', id, 'teams'] as const,
+  reusableTeams: (id: string, search: string) => ['tournaments', id, 'reusable-teams', search] as const,
+  catalogTeamDetail: (masterTeamId: string) => ['tournaments', 'catalog-team', masterTeamId] as const,
   fixture: (id: string) => ['tournaments', id, 'fixture'] as const,
   standings: (id: string) => ['tournaments', id, 'standings'] as const,
   stats: (id: string) => ['tournaments', id, 'stats'] as const,
@@ -48,6 +50,24 @@ export const useTournamentTeams = (id: string | undefined) =>
     queryKey: tournamentKeys.teams(id ?? ''),
     queryFn: () => tournamentsApi.getTeams(id!),
     enabled: Boolean(id),
+  })
+
+export const useReusableTournamentTeams = (
+  tournamentId: string | undefined,
+  search: string,
+  enabled: boolean
+) =>
+  useQuery({
+    queryKey: tournamentKeys.reusableTeams(tournamentId ?? '', search.trim().toLowerCase()),
+    queryFn: () => tournamentsApi.getReusableTeams(tournamentId!, search),
+    enabled: Boolean(tournamentId) && enabled,
+  })
+
+export const useCatalogTeamDetail = (masterTeamId: string | null, enabled: boolean) =>
+  useQuery({
+    queryKey: tournamentKeys.catalogTeamDetail(masterTeamId ?? ''),
+    queryFn: () => tournamentsApi.getCatalogTeamDetail(masterTeamId!),
+    enabled: Boolean(masterTeamId) && enabled,
   })
 
 export const useTournamentFixture = (id: string | undefined) =>
@@ -133,6 +153,7 @@ export const useCreateTournamentTeam = (tournamentId: string) => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: tournamentKeys.detail(tournamentId) })
       qc.invalidateQueries({ queryKey: tournamentKeys.teams(tournamentId) })
+      qc.invalidateQueries({ queryKey: ['tournaments', tournamentId, 'reusable-teams'] })
       qc.invalidateQueries({ queryKey: tournamentKeys.standings(tournamentId) })
       qc.invalidateQueries({ queryKey: tournamentKeys.ledger(tournamentId) })
       qc.invalidateQueries({ queryKey: tournamentKeys.all })

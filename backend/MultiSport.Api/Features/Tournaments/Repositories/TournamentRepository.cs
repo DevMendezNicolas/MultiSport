@@ -489,6 +489,259 @@ public sealed class TournamentRepository : ITournamentRepository
         return rows.AsList();
     }
 
+    public async Task<IReadOnlyList<CatalogTeamSummaryResponse>> SearchCatalogTeamsAsync(
+        Guid complexId,
+        Guid sportId,
+        string? search,
+        Guid tournamentId,
+        CancellationToken ct)
+    {
+        const string sql = @"
+            SELECT
+                tm.id,
+                tm.sport_id,
+                s.name AS sport_name,
+                tm.name,
+                tm.default_captain_name,
+                tm.default_captain_phone,
+                tm.default_captain_email,
+                tm.notes,
+                (
+                    SELECT COUNT(1)::int
+                    FROM team_players tp
+                    WHERE tp.team_id = tm.id
+                      AND tp.is_active = TRUE
+                      AND tp.deleted_at IS NULL
+                ) AS active_players_count,
+                (
+                    SELECT COUNT(DISTINCT tt.tournament_id)::int
+                    FROM tournament_teams tt
+                    WHERE tt.master_team_id = tm.id
+                      AND tt.deleted_at IS NULL
+                ) AS tournaments_played_count,
+                EXISTS (
+                    SELECT 1
+                    FROM tournament_teams tt
+                    WHERE tt.tournament_id = @TournamentId
+                      AND tt.master_team_id = tm.id
+                      AND tt.deleted_at IS NULL
+                      AND tt.status <> 'replaced'
+                ) AS already_registered_in_tournament
+            FROM teams tm
+            JOIN sports s ON s.id = tm.sport_id
+            WHERE tm.complex_id = @ComplexId
+              AND tm.sport_id = @SportId
+              AND tm.is_active = TRUE
+              AND tm.deleted_at IS NULL
+              AND (
+                    @Search IS NULL
+                    OR LOWER(tm.name) LIKE LOWER(@SearchPattern)
+                    OR LOWER(tm.default_captain_name) LIKE LOWER(@SearchPattern)
+                  )
+            ORDER BY already_registered_in_tournament ASC, tm.name ASC
+            LIMIT 50;";
+
+        var trimmedSearch = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
+        var searchPattern = trimmedSearch is null ? null : $"%{trimmedSearch}%";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        var rows = await connection.QueryAsync<CatalogTeamSummaryResponse>(new CommandDefinition(
+            sql,
+            new
+            {
+                ComplexId = complexId,
+                SportId = sportId,
+                TournamentId = tournamentId,
+                Search = trimmedSearch,
+                SearchPattern = searchPattern
+            },
+            cancellationToken: ct));
+
+        return rows.AsList();
+    }
+
+    public async Task<MasterTeam?> GetMasterTeamByIdAsync(Guid masterTeamId, Guid complexId, CancellationToken ct)
+    {
+        const string sql = @"
+            SELECT tm.*, s.name AS sport_name
+            FROM teams tm
+            JOIN sports s ON s.id = tm.sport_id
+            WHERE tm.id = @Id
+              AND tm.complex_id = @ComplexId
+              AND tm.deleted_at IS NULL;";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        return await connection.QuerySingleOrDefaultAsync<MasterTeam>(new CommandDefinition(
+            sql,
+            new { Id = masterTeamId, ComplexId = complexId },
+            cancellationToken: ct));
+    }
+
+    public async Task<IReadOnlyList<TeamPlayerMembership>> GetHabitualRosterByMasterTeamIdAsync(
+        Guid masterTeamId,
+        Guid complexId,
+        CancellationToken ct)
+    {
+        const string sql = @"
+            SELECT
+                tp.id,
+                tp.team_id,
+                tp.player_id,
+                p.full_name,
+                p.document_number,
+                p.phone,
+                tp.default_jersey_number,
+                tp.is_captain,
+                tp.is_active,
+                tp.joined_at,
+                tp.left_at,
+                tp.created_at,
+                tp.created_by,
+                tp.updated_at,
+                tp.updated_by
+            FROM team_players tp
+            JOIN teams tm ON tm.id = tp.team_id
+            JOIN players p ON p.id = tp.player_id
+            WHERE tp.team_id = @MasterTeamId
+              AND tm.complex_id = @ComplexId
+              AND tm.deleted_at IS NULL
+              AND tp.is_active = TRUE
+              AND tp.deleted_at IS NULL
+              AND p.is_active = TRUE
+              AND p.deleted_at IS NULL
+            ORDER BY tp.is_captain DESC, COALESCE(tp.default_jersey_number, 9999) ASC, p.full_name ASC;";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        var rows = await connection.QueryAsync<TeamPlayerMembership>(new CommandDefinition(
+            sql,
+            new { MasterTeamId = masterTeamId, ComplexId = complexId },
+            cancellationToken: ct));
+
+        return rows.AsList();
+    }
+
+    public async Task<int> GetTournamentsPlayedCountByMasterTeamIdAsync(Guid masterTeamId, CancellationToken ct)
+    {
+        const string sql = @"
+            SELECT COUNT(DISTINCT tournament_id)::int
+            FROM tournament_teams
+            WHERE master_team_id = @MasterTeamId
+              AND deleted_at IS NULL;";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+            sql,
+            new { MasterTeamId = masterTeamId },
+            cancellationToken: ct));
+    }
+
+    public async Task<PlayerLookupResponse> LookupPlayerByDniAsync(
+        Guid complexId,
+        string normalizedDni,
+        Guid? tournamentId,
+        CancellationToken ct)
+    {
+        const string findPlayerSql = @"
+            SELECT id, complex_id, full_name, document_number, phone, email, is_active, created_at, created_by, updated_at, updated_by
+            FROM players
+            WHERE complex_id = @ComplexId
+              AND UPPER(document_number) = UPPER(@Dni)
+              AND deleted_at IS NULL
+            LIMIT 1;";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        var player = await connection.QuerySingleOrDefaultAsync<MasterPlayer>(new CommandDefinition(
+            findPlayerSql,
+            new { ComplexId = complexId, Dni = normalizedDni },
+            cancellationToken: ct));
+
+        if (player is null)
+        {
+            return new PlayerLookupResponse(
+                Found: false,
+                PlayerId: null,
+                FullName: null,
+                DocumentNumber: normalizedDni,
+                Phone: null,
+                AlreadyInTournament: false,
+                RegisteredTeamNameInTournament: null,
+                CurrentTeamNames: Array.Empty<string>());
+        }
+
+        string? registeredTeamName = null;
+        if (tournamentId.HasValue)
+        {
+            const string inTournamentSql = @"
+                SELECT tt.name
+                FROM tournament_players tp
+                JOIN tournament_teams tt ON tt.id = tp.team_id
+                WHERE tp.tournament_id = @TournamentId
+                  AND (tp.player_id = @PlayerId OR UPPER(tp.document_number) = UPPER(@Dni))
+                  AND tp.deleted_at IS NULL
+                  AND tp.is_active = TRUE
+                  AND tt.deleted_at IS NULL
+                LIMIT 1;";
+
+            registeredTeamName = await connection.QuerySingleOrDefaultAsync<string?>(new CommandDefinition(
+                inTournamentSql,
+                new { TournamentId = tournamentId.Value, PlayerId = player.Id, Dni = normalizedDni },
+                cancellationToken: ct));
+        }
+
+        const string currentTeamsSql = @"
+            SELECT tm.name
+            FROM team_players tp
+            JOIN teams tm ON tm.id = tp.team_id
+            WHERE tp.player_id = @PlayerId
+              AND tm.complex_id = @ComplexId
+              AND tp.is_active = TRUE
+              AND tp.deleted_at IS NULL
+              AND tm.is_active = TRUE
+              AND tm.deleted_at IS NULL
+            ORDER BY tm.name ASC;";
+
+        var teamNames = (await connection.QueryAsync<string>(new CommandDefinition(
+            currentTeamsSql,
+            new { PlayerId = player.Id, ComplexId = complexId },
+            cancellationToken: ct))).AsList();
+
+        return new PlayerLookupResponse(
+            Found: true,
+            PlayerId: player.Id,
+            FullName: player.FullName,
+            DocumentNumber: player.DocumentNumber,
+            Phone: player.Phone,
+            AlreadyInTournament: registeredTeamName is not null,
+            RegisteredTeamNameInTournament: registeredTeamName,
+            CurrentTeamNames: teamNames);
+    }
+
+    public async Task<IReadOnlyList<MasterPlayer>> GetMasterPlayersByIdsAsync(
+        Guid complexId,
+        IReadOnlyList<Guid> playerIds,
+        CancellationToken ct)
+    {
+        if (playerIds.Count == 0)
+        {
+            return Array.Empty<MasterPlayer>();
+        }
+
+        const string sql = @"
+            SELECT id, complex_id, full_name, document_number, phone, email, is_active, created_at, created_by, updated_at, updated_by
+            FROM players
+            WHERE complex_id = @ComplexId
+              AND id = ANY(@Ids)
+              AND deleted_at IS NULL;";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        var rows = await connection.QueryAsync<MasterPlayer>(new CommandDefinition(
+            sql,
+            new { ComplexId = complexId, Ids = playerIds.ToArray() },
+            cancellationToken: ct));
+
+        return rows.AsList();
+    }
+
     public async Task CreateTournamentAsync(
         Tournament tournament,
         IReadOnlyList<TournamentStage> stages,
@@ -663,6 +916,8 @@ public sealed class TournamentRepository : ITournamentRepository
     }
 
     public async Task CreateTeamWithPlayersAsync(
+        Guid complexId,
+        MasterTeam? newMasterTeam,
         TournamentTeam team,
         IReadOnlyList<TournamentPlayer> players,
         CancellationToken ct)
@@ -672,6 +927,24 @@ public sealed class TournamentRepository : ITournamentRepository
 
         try
         {
+            if (newMasterTeam is not null)
+            {
+                await InsertMasterTeamInternalAsync(connection, tx, newMasterTeam, ct);
+                team.MasterTeamId = newMasterTeam.Id;
+            }
+
+            foreach (var p in players)
+            {
+                p.PlayerId = await ResolveOrCreateMasterPlayerInternalAsync(connection, tx, complexId, p, ct);
+            }
+
+            // Solo al crear un equipo maestro nuevo se pobla su plantel habitual inicial en team_players.
+            // Al reutilizar un equipo existente NO se altera su plantel maestro (Decisión 4).
+            if (newMasterTeam is not null && players.Count > 0)
+            {
+                await InsertInitialTeamMembershipsInternalAsync(connection, tx, newMasterTeam.Id, players, ct);
+            }
+
             await InsertTeamInternalAsync(connection, tx, team, ct);
             await InsertPlayersInternalAsync(connection, tx, players, ct);
             await tx.CommitAsync(ct);
@@ -684,6 +957,7 @@ public sealed class TournamentRepository : ITournamentRepository
     }
 
     public async Task UpdateTeamWithPlayersAsync(
+        Guid complexId,
         TournamentTeam team,
         IReadOnlyList<TournamentPlayer> toInsert,
         IReadOnlyList<TournamentPlayer> toUpdate,
@@ -697,6 +971,19 @@ public sealed class TournamentRepository : ITournamentRepository
 
         try
         {
+            foreach (var p in toInsert)
+            {
+                p.PlayerId = await ResolveOrCreateMasterPlayerInternalAsync(connection, tx, complexId, p, ct);
+            }
+
+            foreach (var p in toUpdate)
+            {
+                if (p.PlayerId == Guid.Empty)
+                {
+                    p.PlayerId = await ResolveOrCreateMasterPlayerInternalAsync(connection, tx, complexId, p, ct);
+                }
+            }
+
             const string updateTeamSql = @"
                 UPDATE tournament_teams
                 SET name = @Name,
@@ -731,7 +1018,8 @@ public sealed class TournamentRepository : ITournamentRepository
             {
                 const string updatePlayerSql = @"
                     UPDATE tournament_players
-                    SET full_name = @FullName,
+                    SET player_id = @PlayerId,
+                        full_name = @FullName,
                         document_number = @DocumentNumber,
                         phone = @Phone,
                         jersey_number = @JerseyNumber,
@@ -757,7 +1045,9 @@ public sealed class TournamentRepository : ITournamentRepository
     }
 
     public async Task ReplaceTeamAsync(
+        Guid complexId,
         Guid oldTeamId,
+        MasterTeam? newMasterTeam,
         TournamentTeam newTeam,
         IReadOnlyList<TournamentPlayer> newPlayers,
         Guid userId,
@@ -769,6 +1059,22 @@ public sealed class TournamentRepository : ITournamentRepository
 
         try
         {
+            if (newMasterTeam is not null)
+            {
+                await InsertMasterTeamInternalAsync(connection, tx, newMasterTeam, ct);
+                newTeam.MasterTeamId = newMasterTeam.Id;
+            }
+
+            foreach (var player in newPlayers)
+            {
+                player.PlayerId = await ResolveOrCreateMasterPlayerInternalAsync(connection, tx, complexId, player, ct);
+            }
+
+            if (newMasterTeam is not null && newPlayers.Count > 0)
+            {
+                await InsertInitialTeamMembershipsInternalAsync(connection, tx, newMasterTeam.Id, newPlayers, ct);
+            }
+
             // Desactivar jugadores del equipo saliente para permitir re-inscripción de DNIs en el equipo entrante si aplica.
             const string deactivateOldPlayersSql = @"
                 UPDATE tournament_players
@@ -1908,6 +2214,126 @@ public sealed class TournamentRepository : ITournamentRepository
         }
     }
 
+    private static async Task InsertMasterTeamInternalAsync(
+        DbConnection connection,
+        DbTransaction tx,
+        MasterTeam masterTeam,
+        CancellationToken ct)
+    {
+        const string sql = @"
+            INSERT INTO teams (
+                id, complex_id, sport_id, name, default_captain_name, default_captain_phone,
+                default_captain_email, notes, is_active, created_at, created_by, updated_at, updated_by
+            ) VALUES (
+                @Id, @ComplexId, @SportId, @Name, @DefaultCaptainName, @DefaultCaptainPhone,
+                @DefaultCaptainEmail, @Notes, @IsActive, @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
+            );";
+
+        await connection.ExecuteAsync(new CommandDefinition(sql, masterTeam, tx, cancellationToken: ct));
+    }
+
+    private static async Task<Guid> ResolveOrCreateMasterPlayerInternalAsync(
+        DbConnection connection,
+        DbTransaction tx,
+        Guid complexId,
+        TournamentPlayer tournamentPlayer,
+        CancellationToken ct)
+    {
+        if (tournamentPlayer.PlayerId != Guid.Empty)
+        {
+            const string verifySql = @"
+                SELECT id FROM players
+                WHERE id = @PlayerId AND complex_id = @ComplexId AND deleted_at IS NULL;";
+
+            var existingById = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                verifySql,
+                new { tournamentPlayer.PlayerId, ComplexId = complexId },
+                tx,
+                cancellationToken: ct));
+
+            if (existingById.HasValue)
+            {
+                return existingById.Value;
+            }
+        }
+
+        // Upsert seguro ante concurrencia: ON CONFLICT sobre uq_players_complex_dni evita duplicar personas.
+        const string upsertPlayerSql = @"
+            INSERT INTO players (
+                id, complex_id, full_name, document_number, phone, email, is_active,
+                created_at, created_by, updated_at, updated_by
+            ) VALUES (
+                @Id, @ComplexId, @FullName, @DocumentNumber, @Phone, NULL, TRUE,
+                @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
+            )
+            ON CONFLICT (complex_id, UPPER(document_number)) WHERE (deleted_at IS NULL)
+            DO NOTHING;";
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            upsertPlayerSql,
+            new
+            {
+                Id = Guid.NewGuid(),
+                ComplexId = complexId,
+                tournamentPlayer.FullName,
+                tournamentPlayer.DocumentNumber,
+                tournamentPlayer.Phone,
+                tournamentPlayer.CreatedAt,
+                tournamentPlayer.CreatedBy,
+                tournamentPlayer.UpdatedAt,
+                tournamentPlayer.UpdatedBy
+            },
+            tx,
+            cancellationToken: ct));
+
+        const string selectPlayerIdSql = @"
+            SELECT id FROM players
+            WHERE complex_id = @ComplexId
+              AND UPPER(document_number) = UPPER(@DocumentNumber)
+              AND deleted_at IS NULL
+            LIMIT 1;";
+
+        return await connection.ExecuteScalarAsync<Guid>(new CommandDefinition(
+            selectPlayerIdSql,
+            new { ComplexId = complexId, tournamentPlayer.DocumentNumber },
+            tx,
+            cancellationToken: ct));
+    }
+
+    private static async Task InsertInitialTeamMembershipsInternalAsync(
+        DbConnection connection,
+        DbTransaction tx,
+        Guid masterTeamId,
+        IReadOnlyList<TournamentPlayer> players,
+        CancellationToken ct)
+    {
+        const string sql = @"
+            INSERT INTO team_players (
+                id, team_id, player_id, default_jersey_number, is_captain, is_active,
+                joined_at, left_at, created_at, created_by, updated_at, updated_by
+            ) VALUES (
+                @Id, @TeamId, @PlayerId, @DefaultJerseyNumber, @IsCaptain, TRUE,
+                @CreatedAt, NULL, @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
+            )
+            ON CONFLICT (team_id, player_id) WHERE (is_active = TRUE AND deleted_at IS NULL)
+            DO NOTHING;";
+
+        var rows = players.Select(p => new
+        {
+            Id = Guid.NewGuid(),
+            TeamId = masterTeamId,
+            p.PlayerId,
+            DefaultJerseyNumber = p.JerseyNumber,
+            p.IsCaptain,
+            p.CreatedAt,
+            p.CreatedBy,
+            p.UpdatedAt,
+            p.UpdatedBy
+        });
+
+        await connection.ExecuteAsync(new CommandDefinition(sql, rows, tx, cancellationToken: ct));
+    }
+
     private static async Task InsertTeamInternalAsync(
         DbConnection connection,
         DbTransaction tx,
@@ -1916,11 +2342,11 @@ public sealed class TournamentRepository : ITournamentRepository
     {
         const string sql = @"
             INSERT INTO tournament_teams (
-                id, tournament_id, group_id, name, captain_name, captain_phone, captain_email,
+                id, tournament_id, master_team_id, group_id, name, captain_name, captain_phone, captain_email,
                 seed_number, registration_fee_override, status, replaced_by_team_id, notes,
                 created_at, created_by, updated_at, updated_by
             ) VALUES (
-                @Id, @TournamentId, @GroupId, @Name, @CaptainName, @CaptainPhone, @CaptainEmail,
+                @Id, @TournamentId, @MasterTeamId, @GroupId, @Name, @CaptainName, @CaptainPhone, @CaptainEmail,
                 @SeedNumber, @RegistrationFeeOverride, @Status, @ReplacedByTeamId, @Notes,
                 @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
             );";
@@ -1941,10 +2367,10 @@ public sealed class TournamentRepository : ITournamentRepository
 
         const string sql = @"
             INSERT INTO tournament_players (
-                id, tournament_id, team_id, full_name, document_number, phone,
+                id, tournament_id, team_id, player_id, full_name, document_number, phone,
                 jersey_number, is_captain, is_active, created_at, created_by, updated_at, updated_by
             ) VALUES (
-                @Id, @TournamentId, @TeamId, @FullName, @DocumentNumber, @Phone,
+                @Id, @TournamentId, @TeamId, @PlayerId, @FullName, @DocumentNumber, @Phone,
                 @JerseyNumber, @IsCaptain, @IsActive, @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
             );";
 
