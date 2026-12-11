@@ -24,7 +24,9 @@ public record BookingResponse(
     IReadOnlyList<PaymentResponse> Payments,
     Guid? TournamentMatchId = null,
     Guid? TournamentId = null,
-    string? TournamentName = null
+    string? TournamentName = null,
+    Guid? EventId = null,
+    string? EventTitle = null
 );
 
 public record PaymentResponse
@@ -76,7 +78,8 @@ public record CreateBookingRequest(
     decimal DepositAmount,
     string? PaymentMethod,
     bool IsRecurring,
-    string? Notes
+    string? Notes,
+    Guid? CustomerId = null
 );
 
 public record CreateBlockRequest(
@@ -175,6 +178,8 @@ public record GridBookingItem
     public Guid? TournamentMatchId { get; init; }
     public Guid? TournamentId { get; init; }
     public string? TournamentName { get; init; }
+    public Guid? EventId { get; init; }
+    public string? EventTitle { get; init; }
 
     public GridBookingItem() { }
 
@@ -194,7 +199,9 @@ public record GridBookingItem
         string? Notes,
         Guid? TournamentMatchId = null,
         Guid? TournamentId = null,
-        string? TournamentName = null)
+        string? TournamentName = null,
+        Guid? EventId = null,
+        string? EventTitle = null)
     {
         this.Id = Id;
         this.CourtId = CourtId;
@@ -212,6 +219,8 @@ public record GridBookingItem
         this.TournamentMatchId = TournamentMatchId;
         this.TournamentId = TournamentId;
         this.TournamentName = TournamentName;
+        this.EventId = EventId;
+        this.EventTitle = EventTitle;
     }
 }
 

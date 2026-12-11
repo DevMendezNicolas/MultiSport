@@ -20,6 +20,12 @@ using MultiSport.Api.Features.Complexes.Services;
 using MultiSport.Api.Features.Courts.Endpoints;
 using MultiSport.Api.Features.Courts.Repositories;
 using MultiSport.Api.Features.Courts.Services;
+using MultiSport.Api.Features.Customers.Endpoints;
+using MultiSport.Api.Features.Customers.Repositories;
+using MultiSport.Api.Features.Customers.Services;
+using MultiSport.Api.Features.Events.Endpoints;
+using MultiSport.Api.Features.Events.Repositories;
+using MultiSport.Api.Features.Events.Services;
 using MultiSport.Api.Features.System;
 using MultiSport.Api.Features.Tournaments.Endpoints;
 using MultiSport.Api.Features.Tournaments.Repositories;
@@ -76,6 +82,11 @@ builder.Services.AddScoped<IComplexRepository, ComplexRepository>();
 builder.Services.AddScoped<IComplexService, ComplexService>();
 builder.Services.AddScoped<ITournamentRepository, TournamentRepository>();
 builder.Services.AddScoped<ITournamentService, TournamentService>();
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IEventRepository, EventRepository>();
+builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddHostedService<EventCompletionBackgroundService>();
 
 // Configuración de Autenticación con JWT Bearer
 var jwtSecret = builder.Configuration["Jwt:Secret"] 
@@ -253,5 +264,7 @@ apiV1.MapCourtsEndpoints();
 apiV1.MapBookingEndpoints();
 apiV1.MapComplexEndpoints();
 apiV1.MapTournamentsEndpoints();
+apiV1.MapCustomerEndpoints();
+apiV1.MapEventEndpoints();
 
 app.Run();

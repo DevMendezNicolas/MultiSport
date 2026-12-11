@@ -176,15 +176,20 @@ export const computeCourtDynamicHourBounds = (
     bookings.forEach((b) => {
       const startParts = utcToLocalParts(b.startTimeUtc)
       const endParts = utcToLocalParts(b.endTimeUtc)
+      const crossesMidnight = endParts.dateStr !== startParts.dateStr
       const bStartMin = startParts.hours * 60 + startParts.minutes
-      const bEndMin =
-        endParts.dateStr !== startParts.dateStr
-          ? 1440
-          : endParts.hours === 0 && endParts.minutes === 0
-          ? 1440
-          : endParts.hours * 60 + endParts.minutes
+      const bEndMin = crossesMidnight
+        ? 1440
+        : endParts.hours === 0 && endParts.minutes === 0
+        ? 1440
+        : endParts.hours * 60 + endParts.minutes
       minStartMin = Math.min(minStartMin, bStartMin)
       maxEndMin = Math.max(maxEndMin, bEndMin)
+      if (crossesMidnight && (endParts.hours > 0 || endParts.minutes > 0)) {
+        // Evento o turno nocturno que derrama sobre el inicio del día siguiente
+        minStartMin = 0
+        maxEndMin = Math.max(maxEndMin, endParts.hours * 60 + endParts.minutes)
+      }
     })
   }
 

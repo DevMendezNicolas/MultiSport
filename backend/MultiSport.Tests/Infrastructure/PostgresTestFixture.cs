@@ -1,0 +1,161 @@
+using Dapper;
+using Microsoft.Extensions.DependencyInjection;
+using MultiSport.Api.Common;
+using MultiSport.Database.Migrations;
+using Npgsql;
+
+namespace MultiSport.Tests.Infrastructure;
+
+public static class PostgresTestEnvironment
+{
+    private static readonly object InitLock = new();
+    private static bool _initialized;
+
+    public static string ConnectionString =>
+        Environment.GetEnvironmentVariable("MULTISPORT_TEST_CONNECTION")
+        ?? "Host=localhost;Port=5433;Database=multisport_dev;Username=postgres;Password=postgrespassword;Include Error Detail=true";
+
+    public static void EnsureInitializedAndMigrated()
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        lock (InitLock)
+        {
+            if (_initialized)
+            {
+                return;
+            }
+
+            DefaultTypeMap.MatchNamesWithUnderscores = true;
+            SqlMapper.AddTypeHandler(new TimeOnlyTypeHandler());
+            SqlMapper.AddTypeHandler(new DateOnlyTypeHandler());
+
+            var services = new ServiceCollection();
+            services.AddDatabaseMigrations(ConnectionString);
+            using var provider = services.BuildServiceProvider();
+            provider.ApplyDatabaseMigrations();
+
+            _initialized = true;
+        }
+    }
+
+    public static IDbConnectionFactory CreateConnectionFactory()
+    {
+        EnsureInitializedAndMigrated();
+        return new NpgsqlConnectionFactory(ConnectionString);
+    }
+
+    public static async Task<Guid> CreateTestComplexAsync(IDbConnectionFactory factory, string suffix)
+    {
+        var id = Guid.NewGuid();
+        const string sql = @"
+            INSERT INTO complexes (id, name, tax_id, cbu_alias, address, phone, city, is_active, created_at, updated_at)
+            VALUES (@Id, @Name, '30-00000000-0', 'test.alias', 'Calle Test 123', '1100000000', 'Buenos Aires', TRUE, NOW(), NOW());";
+
+        await using var conn = await factory.CreateConnectionAsync();
+        await conn.ExecuteAsync(sql, new { Id = id, Name = $"Test Complex {suffix}" });
+        return id;
+    }
+
+    public static async Task DeleteTestComplexAsync(IDbConnectionFactory factory, Guid complexId)
+    {
+        // Limpiar en orden seguro respetando FKs con ON DELETE RESTRICT (events -> customers, event_courts -> courts)
+        await using var conn = await factory.CreateConnectionAsync();
+        await conn.ExecuteAsync("DELETE FROM bookings WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM recurring_booking_rules WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM events WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM tournaments WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM teams WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM players WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM customers WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM courts WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM complexes WHERE id = @ComplexId;", new { ComplexId = complexId });
+    }
+
+    public static async Task<Guid> EnsureSportAsync(IDbConnectionFactory factory, string name)
+    {
+        await using var conn = await factory.CreateConnectionAsync();
+        await conn.ExecuteAsync(
+            "INSERT INTO sports (id, name, is_active, created_at, updated_at) VALUES (@Id, @Name, TRUE, NOW(), NOW()) ON CONFLICT (name) DO NOTHING;",
+            new { Id = Guid.NewGuid(), Name = name });
+
+        var id = await conn.ExecuteScalarAsync<Guid>(
+            "SELECT id FROM sports WHERE name = @Name LIMIT 1;",
+            new { Name = name });
+        return id;
+    }
+
+    public static async Task<Guid> CreateTestCourtAsync(
+        IDbConnectionFactory factory,
+        Guid complexId,
+        string name)
+    {
+        var id = Guid.NewGuid();
+        const string sql = @"
+            INSERT INTO courts (
+                id, complex_id, name, surface_type, is_covered, has_lighting, is_active, created_at, updated_at
+            ) VALUES (
+                @Id, @ComplexId, @Name, 'sintetico', FALSE, TRUE, TRUE, NOW(), NOW()
+            );";
+
+        await using var conn = await factory.CreateConnectionAsync();
+        await conn.ExecuteAsync(sql, new { Id = id, ComplexId = complexId, Name = name });
+        return id;
+    }
+
+    public static async Task<Guid> AddCourtSportAsync(
+        IDbConnectionFactory factory,
+        Guid courtId,
+        Guid sportId,
+        decimal basePrice,
+        int durationMinutes)
+    {
+        var id = Guid.NewGuid();
+        const string sql = @"
+            INSERT INTO courts_sports (id, court_id, sport_id, base_price, duration_minutes, created_at, updated_at)
+            VALUES (@Id, @CourtId, @SportId, @BasePrice, @DurationMinutes, NOW(), NOW());";
+
+        await using var conn = await factory.CreateConnectionAsync();
+        await conn.ExecuteAsync(sql, new
+        {
+            Id = id,
+            CourtId = courtId,
+            SportId = sportId,
+            BasePrice = basePrice,
+            DurationMinutes = durationMinutes
+        });
+        return id;
+    }
+
+    public static async Task AddPricingRuleAsync(
+        IDbConnectionFactory factory,
+        Guid courtSportId,
+        int dayOfWeek,
+        TimeOnly startTime,
+        TimeOnly endTime,
+        decimal price,
+        int durationMinutes)
+    {
+        const string sql = @"
+            INSERT INTO court_pricing_rules (
+                id, court_sport_id, day_of_week, start_time, end_time, price, duration_minutes, created_at, updated_at
+            ) VALUES (
+                @Id, @CourtSportId, @DayOfWeek, @StartTime, @EndTime, @Price, @DurationMinutes, NOW(), NOW()
+            );";
+
+        await using var conn = await factory.CreateConnectionAsync();
+        await conn.ExecuteAsync(sql, new
+        {
+            Id = Guid.NewGuid(),
+            CourtSportId = courtSportId,
+            DayOfWeek = dayOfWeek,
+            StartTime = startTime,
+            EndTime = endTime,
+            Price = price,
+            DurationMinutes = durationMinutes
+        });
+    }
+}

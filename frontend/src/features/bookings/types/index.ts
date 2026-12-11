@@ -35,6 +35,8 @@ export interface BookingResponse {
   tournamentMatchId?: string | null
   tournamentId?: string | null
   tournamentName?: string | null
+  eventId?: string | null
+  eventTitle?: string | null
 }
 
 export interface CreateBookingRequest {
@@ -50,6 +52,7 @@ export interface CreateBookingRequest {
   paymentMethod?: string | null
   isRecurring: boolean
   notes?: string | null
+  customerId?: string | null
   tournamentMatchId?: string | null
   tournamentId?: string | null
   tournamentName?: string | null
@@ -135,6 +138,8 @@ export interface GridBookingItem {
   tournamentMatchId?: string | null
   tournamentId?: string | null
   tournamentName?: string | null
+  eventId?: string | null
+  eventTitle?: string | null
 }
 
 export interface DailyGridCourtItem {

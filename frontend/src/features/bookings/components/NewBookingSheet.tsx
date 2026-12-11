@@ -78,6 +78,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   const [customDurationMinutes, setCustomDurationMinutes] = useState<number>(60)
 
   // Datos del cliente
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null)
   const [customerSearchQuery, setCustomerSearchQuery] = useState('')
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
@@ -144,6 +145,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
       const defaultBlockEnd = computeDefaultBlockEnd(defaultDate, defaultTimeSlot)
       setBlockEndDate(defaultBlockEnd.endDate)
       setBlockEndTime(defaultBlockEnd.endTime)
+      setSelectedCustomerId(null)
       setCustomerSearchQuery('')
       setCustomerName('')
       setCustomerPhone('')
@@ -534,6 +536,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   }
 
   const handleSelectCustomer = (customer: CustomerLookupDto) => {
+    setSelectedCustomerId(customer.id)
     setCustomerName(customer.name)
     setCustomerPhone(customer.phone)
     setCustomerEmail(customer.email || '')
@@ -602,6 +605,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
       paymentMethod: depositAmount > 0 ? paymentMethod : null,
       isRecurring,
       notes: notes.trim() || null,
+      customerId: selectedCustomerId,
     })
 
     onClose()
@@ -905,6 +909,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                         value={customerName}
                         onChange={(e) => {
                           const sanitized = e.target.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s'-]/g, '')
+                          setSelectedCustomerId(null)
                           setCustomerName(sanitized)
                         }}
                         placeholder="Juan Pérez"
@@ -927,6 +932,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                           const startsWithPlus = raw.startsWith('+')
                           const digitsOnly = raw.replace(/\D/g, '')
                           const sanitized = startsWithPlus ? `+${digitsOnly}` : digitsOnly
+                          setSelectedCustomerId(null)
                           setCustomerPhone(sanitized)
                         }}
                         placeholder="11 3456-7890"

@@ -15,6 +15,13 @@ import {
   TournamentDetailPage,
   TournamentsListPage,
 } from '@/features/tournaments'
+import { CustomerDetailPage, CustomersListPage } from '@/features/customers'
+import {
+  CreateEventPage,
+  EditEventPage,
+  EventDetailPage,
+  EventsListPage,
+} from '@/features/events'
 
 function App() {
   return (
@@ -39,6 +46,12 @@ function App() {
                 <Route path="tournaments" element={<TournamentsListPage />} />
                 <Route path="tournaments/new" element={<CreateTournamentPage />} />
                 <Route path="tournaments/:id" element={<TournamentDetailPage />} />
+                <Route path="customers" element={<CustomersListPage />} />
+                <Route path="customers/:id" element={<CustomerDetailPage />} />
+                <Route path="events" element={<EventsListPage />} />
+                <Route path="events/new" element={<CreateEventPage />} />
+                <Route path="events/:id" element={<EventDetailPage />} />
+                <Route path="events/:id/edit" element={<EditEventPage />} />
                 <Route path="finances" element={<DashboardOverview />} />
                 <Route path="settings" element={<ComplexSettingsPage />} />
               </Route>

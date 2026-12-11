@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import {
   Calendar,
+  CalendarRange,
   Clock,
   DollarSign,
   AlertCircle,
@@ -256,6 +257,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
 
   const isBlocked = booking?.status === 'blocked'
   const isTournamentMatch = Boolean(booking?.tournamentMatchId)
+  const isEvent = Boolean(booking?.eventId)
 
   return (
     <>
@@ -291,6 +293,29 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
             </div>
           ) : (
             <>
+              {isEvent && booking.eventId && (
+                <div className="p-3.5 rounded-xl bg-[#164734]/50 border border-[#4ADE80]/50 flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <CalendarRange className="h-4 w-4 text-[#4ADE80] shrink-0" strokeWidth={2} />
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-white truncate">
+                        {booking.eventTitle || booking.customerName}
+                      </p>
+                      <p className="text-[11px] text-[#A7B9A5]">
+                        Reserva vinculada a un Evento Especial. Horarios, canchas, pagos y cancelación se gestionan desde Eventos.
+                      </p>
+                    </div>
+                  </div>
+                  <Link
+                    to={`/admin/events/${booking.eventId}`}
+                    onClick={onClose}
+                    className="min-h-[38px] px-3 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center shrink-0"
+                  >
+                    Ver evento
+                  </Link>
+                </div>
+              )}
+
               {isTournamentMatch && booking.tournamentId && (
                 <div className="p-3.5 rounded-xl bg-[#164734]/40 border border-[#258653] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -538,7 +563,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                 )}
 
                 {/* Formulario de Reprogramación Rápida (solo reservas comerciales) */}
-                {booking.status !== 'cancelled' && booking.status !== 'blocked' && (
+                {booking.status !== 'cancelled' && booking.status !== 'blocked' && !isEvent && (
                   <div className="pt-2 border-t border-[#31343E]">
                     {!showRescheduleForm ? (
                       <button
@@ -670,7 +695,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
               )}
 
               {/* Módulo Financiero & Cobro en Mostrador con Vuelto */}
-              {booking.status !== 'blocked' && (
+              {booking.status !== 'blocked' && !isEvent && (
                 <div className="p-4 rounded-xl bg-[#22242B] border border-[#31343E] space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-headline font-bold text-[#9497A1] uppercase tracking-wider">
@@ -817,7 +842,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
               )}
 
               {/* Sección de Confirmación Destructiva Inline (Zero-Popup Policy: SCRUM-35 & SCRUM-48) */}
-              {!isTournamentMatch && booking.status !== 'cancelled' && showCancelDialog && (
+              {!isTournamentMatch && !isEvent && booking.status !== 'cancelled' && showCancelDialog && (
                 <div className="p-4 rounded-xl bg-red-950/25 border border-red-500/40 space-y-3.5 animate-in fade-in duration-200">
                   <div className="flex items-start gap-2.5">
                     <Trash2 className="h-4 w-4 text-red-400 shrink-0 mt-0.5" strokeWidth={2} />
@@ -932,7 +957,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
         </SheetBody>
 
         <SheetFooter className="justify-between bg-[#17181C] border-t border-[#31343E]">
-          {booking && !isTournamentMatch && booking.status !== 'cancelled' && !showCancelDialog ? (
+          {booking && !isTournamentMatch && !isEvent && booking.status !== 'cancelled' && !showCancelDialog ? (
             <button
               type="button"
               onClick={() => setShowCancelDialog(true)}
@@ -941,6 +966,10 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
               <Trash2 className="h-4 w-4" strokeWidth={1.75} />
               <span>{booking.status === 'blocked' ? 'Levantar Bloqueo' : 'Cancelar Reserva'}</span>
             </button>
+          ) : booking && isEvent ? (
+            <span className="text-[11px] text-[#9497A1]">
+              Gestionar cambios y cancelación desde Eventos
+            </span>
           ) : booking && isTournamentMatch ? (
             <span className="text-[11px] text-[#9497A1]">
               Cancelar/liberar solo desde Torneos

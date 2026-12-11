@@ -154,11 +154,14 @@ public sealed class BookingRepository : IBookingRepository
                 b.notes AS Notes,
                 b.tournament_match_id AS TournamentMatchId,
                 tm.tournament_id AS TournamentId,
-                t.name AS TournamentName
+                t.name AS TournamentName,
+                b.event_id AS EventId,
+                ev.title AS EventTitle
             FROM bookings b
             JOIN sports s ON s.id = b.sport_id
             LEFT JOIN tournament_matches tm ON tm.id = b.tournament_match_id AND tm.deleted_at IS NULL
             LEFT JOIN tournaments t ON t.id = tm.tournament_id AND t.deleted_at IS NULL
+            LEFT JOIN events ev ON ev.id = b.event_id AND ev.deleted_at IS NULL
             WHERE b.complex_id = @ComplexId
               AND b.start_time_utc < @EndUtc
               AND b.end_time_utc > @StartUtc
@@ -247,12 +250,15 @@ public sealed class BookingRepository : IBookingRepository
                 b.created_at AS CreatedAt,
                 b.tournament_match_id AS TournamentMatchId,
                 tm.tournament_id AS TournamentId,
-                t.name AS TournamentName
+                t.name AS TournamentName,
+                b.event_id AS EventId,
+                ev.title AS EventTitle
             FROM bookings b
             JOIN courts c ON c.id = b.court_id
             JOIN sports s ON s.id = b.sport_id
             LEFT JOIN tournament_matches tm ON tm.id = b.tournament_match_id AND tm.deleted_at IS NULL
             LEFT JOIN tournaments t ON t.id = tm.tournament_id AND t.deleted_at IS NULL
+            LEFT JOIN events ev ON ev.id = b.event_id AND ev.deleted_at IS NULL
             WHERE b.id = @BookingId 
               AND b.complex_id = @ComplexId
               AND b.deleted_at IS NULL;";
@@ -294,7 +300,9 @@ public sealed class BookingRepository : IBookingRepository
             payments,
             (Guid?)row.tournamentmatchid,
             (Guid?)row.tournamentid,
-            (string?)row.tournamentname
+            (string?)row.tournamentname,
+            (Guid?)row.eventid,
+            (string?)row.eventtitle
         );
     }
 
@@ -319,6 +327,7 @@ public sealed class BookingRepository : IBookingRepository
                 is_recurring AS IsRecurring,
                 recurring_group_id AS RecurringGroupId,
                 tournament_match_id AS TournamentMatchId,
+                event_id AS EventId,
                 notes AS Notes,
                 created_at AS CreatedAt,
                 created_by AS CreatedBy,
@@ -665,8 +674,27 @@ public sealed class BookingRepository : IBookingRepository
                 return validationError;
             }
 
-            // 3. Resolver o registrar cliente si es reserva comercial
-            if (customer != null)
+            // 3. Resolver o registrar cliente si es reserva comercial (sin sobrescribir datos maestros existentes)
+            if (booking.CustomerId.HasValue)
+            {
+                const string verifyCustomerSql = @"
+                    SELECT id
+                    FROM customers
+                    WHERE id = @CustomerId
+                      AND complex_id = @ComplexId
+                      AND deleted_at IS NULL
+                    LIMIT 1;";
+
+                var validCustomerId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                    verifyCustomerSql,
+                    new { booking.CustomerId, booking.ComplexId },
+                    transaction,
+                    cancellationToken: ct));
+
+                booking.CustomerId = validCustomerId;
+            }
+
+            if (!booking.CustomerId.HasValue && customer != null)
             {
                 const string customerLookupSql = @"
                     SELECT id 
@@ -686,26 +714,29 @@ public sealed class BookingRepository : IBookingRepository
                 {
                     booking.CustomerId = existingCustomerId.Value;
 
-                    const string updateCustomerSql = @"
-                        UPDATE customers 
-                        SET name = @Name,
-                            email = COALESCE(@Email, email),
-                            updated_at = @UpdatedAt,
-                            updated_by = @UpdatedBy
-                        WHERE id = @Id;";
+                    // Completar email solo si estaba ausente; nunca sobrescribir el nombre maestro del cliente
+                    if (!string.IsNullOrWhiteSpace(customer.Email))
+                    {
+                        const string backfillEmailSql = @"
+                            UPDATE customers
+                            SET email = COALESCE(email, @Email),
+                                updated_at = @UpdatedAt,
+                                updated_by = @UpdatedBy
+                            WHERE id = @Id
+                              AND email IS NULL;";
 
-                    await connection.ExecuteAsync(new CommandDefinition(
-                        updateCustomerSql,
-                        new
-                        {
-                            Id = existingCustomerId.Value,
-                            customer.Name,
-                            customer.Email,
-                            UpdatedAt = DateTimeOffset.UtcNow,
-                            UpdatedBy = booking.CreatedBy
-                        },
-                        transaction,
-                        cancellationToken: ct));
+                        await connection.ExecuteAsync(new CommandDefinition(
+                            backfillEmailSql,
+                            new
+                            {
+                                Id = existingCustomerId.Value,
+                                customer.Email,
+                                UpdatedAt = DateTimeOffset.UtcNow,
+                                UpdatedBy = booking.CreatedBy
+                            },
+                            transaction,
+                            cancellationToken: ct));
+                    }
                 }
                 else
                 {
@@ -716,9 +747,9 @@ public sealed class BookingRepository : IBookingRepository
 
                     const string insertCustomerSql = @"
                         INSERT INTO customers (
-                            id, complex_id, name, phone, email, notes, created_at, created_by, updated_at
+                            id, complex_id, customer_type, name, phone, email, notes, is_active, created_at, created_by, updated_at
                         ) VALUES (
-                            @Id, @ComplexId, @Name, @Phone, @Email, @Notes, @CreatedAt, @CreatedBy, @UpdatedAt
+                            @Id, @ComplexId, 'individual', @Name, @Phone, @Email, @Notes, TRUE, @CreatedAt, @CreatedBy, @UpdatedAt
                         );";
 
                     await connection.ExecuteAsync(new CommandDefinition(
@@ -1164,7 +1195,12 @@ public sealed class BookingRepository : IBookingRepository
             FROM customers
             WHERE complex_id = @ComplexId
               AND deleted_at IS NULL
-              AND (name ILIKE @SearchPattern OR phone ILIKE @SearchPattern)
+              AND is_active = TRUE
+              AND (
+                  name ILIKE @SearchPattern
+                  OR phone ILIKE @SearchPattern
+                  OR COALESCE(document_number, '') ILIKE @SearchPattern
+              )
             ORDER BY name ASC
             LIMIT 10;";
 

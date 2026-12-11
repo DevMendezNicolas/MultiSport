@@ -153,6 +153,7 @@ public sealed class BookingService : IBookingService
             ComplexId = complexId,
             CourtId = request.CourtId,
             SportId = request.SportId,
+            CustomerId = request.CustomerId,
             CustomerName = request.CustomerName.Trim(),
             CustomerPhone = request.CustomerPhone.Trim(),
             CustomerEmail = string.IsNullOrWhiteSpace(request.CustomerEmail) ? null : request.CustomerEmail.Trim(),
@@ -456,6 +457,16 @@ public sealed class BookingService : IBookingService
             });
         }
 
+        if (booking.EventId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Operación reservada al módulo de eventos",
+                Detail = "Los pagos de eventos deben registrarse directamente desde el detalle del evento."
+            });
+        }
+
         var newDepositAmount = booking.DepositAmount + request.Amount;
         var newStatus = newDepositAmount >= booking.TotalPrice ? "confirmed" : booking.Status;
 
@@ -510,6 +521,16 @@ public sealed class BookingService : IBookingService
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Cancelación no permitida desde el calendario",
                 Detail = "Los partidos de torneo no pueden cancelarse desde la grilla diaria. Desasigná la cancha o gestioná el partido desde el fixture del torneo."
+            });
+        }
+
+        if (booking.EventId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Cancelación no permitida desde el calendario",
+                Detail = "Las reservas de eventos no pueden cancelarse individualmente desde la grilla diaria. Gestioná la cancelación desde el módulo de Eventos."
             });
         }
 
@@ -593,6 +614,16 @@ public sealed class BookingService : IBookingService
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Operación no válida para bloqueos",
                 Detail = "Para modificar un bloqueo operativo utilice la edición de bloqueos."
+            });
+        }
+
+        if (booking.EventId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Operación reservada al módulo de eventos",
+                Detail = "Las reservas de eventos no pueden reprogramarse desde la grilla de turnos. Modificá el horario o las canchas desde el módulo de Eventos."
             });
         }
 

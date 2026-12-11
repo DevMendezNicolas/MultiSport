@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
+  CalendarRange,
   Clock,
   LayoutDashboard,
   LogOut,
@@ -9,6 +10,7 @@ import {
   PanelLeftOpen,
   Settings,
   Trophy,
+  Users,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -34,6 +36,8 @@ export const AdminLayout: React.FC = () => {
   const navLinks = [
     { to: '/admin', label: 'Panel General', icon: LayoutDashboard, end: true },
     { to: '/admin/courts', label: 'Canchas e Instalaciones', icon: Clock },
+    { to: '/admin/customers', label: 'Clientes', icon: Users },
+    { to: '/admin/events', label: 'Eventos', icon: CalendarRange },
     { to: '/admin/tournaments', label: 'Torneos', icon: Trophy },
     { to: '/admin/settings', label: 'Configuración', icon: Settings },
   ]

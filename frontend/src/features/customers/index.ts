@@ -1,0 +1,5 @@
+export { CustomersListPage } from './pages/CustomersListPage'
+export { CustomerDetailPage } from './pages/CustomerDetailPage'
+export { CustomerFormSheet } from './components/CustomerFormSheet'
+export * from './hooks/useCustomers'
+export * from './types'

@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertCircle, Banknote, CheckCircle2, Phone, Repeat, Trophy, Wrench } from 'lucide-react'
+import { AlertCircle, Banknote, CalendarRange, CheckCircle2, Phone, Repeat, Trophy, Wrench } from 'lucide-react'
 import {
   TIMELINE_CONFIG,
   calculateSlotLayout,
@@ -37,7 +37,8 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
 
   const isBlocked = booking.status === 'blocked'
   const isTournamentMatch = Boolean(booking.tournamentMatchId)
-  const isDraggable = !clippedStart && !clippedEnd && booking.status !== 'completed'
+  const isEvent = Boolean(booking.eventId)
+  const isDraggable = !clippedStart && !clippedEnd && booking.status !== 'completed' && !isEvent
   const totalPrice = booking.totalPrice || 0
   const deposit = booking.depositAmount || 0
   const balance = Math.max(0, totalPrice - deposit)
@@ -85,6 +86,11 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
     badgeBg = 'bg-[#22242B]'
     symbolIcon = <Wrench className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={2.5} />
     statusTooltip = 'Mantenimiento / Bloqueo Operativo'
+  } else if (isEvent) {
+    cardClasses = 'bg-[#1D3B32] text-white border-2 border-[#4ADE80]/80 shadow-md hover:border-white/60'
+    badgeBg = 'bg-[#258653]'
+    symbolIcon = <CalendarRange className="h-3.5 w-3.5 text-white" strokeWidth={2.25} />
+    statusTooltip = `Evento Especial: ${booking.eventTitle || booking.customerName}`
   } else if (isTournamentMatch) {
     cardClasses = 'bg-[#164734] text-white border border-[#258653] shadow-md hover:border-white/40'
     badgeBg = 'bg-[#258653]'
@@ -153,7 +159,11 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
       {/* Centro: Nombre del Titular o Razón de Bloqueo */}
       <div className="py-1 min-w-0">
         <div className="font-headline text-xs sm:text-sm font-bold text-white truncate leading-tight">
-          {isBlocked ? booking.notes || 'Bloqueo técnico' : booking.customerName}
+          {isBlocked
+            ? booking.notes || 'Bloqueo técnico'
+            : isEvent
+            ? booking.eventTitle || booking.customerName
+            : booking.customerName}
         </div>
         {!isBlocked && booking.customerPhone && (
           <div className="flex items-center gap-1.5 text-xs text-white/85 font-mono truncate mt-0.5">
@@ -168,11 +178,13 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
         <span className="truncate text-[11px] font-semibold opacity-90">
           {isBlocked
             ? 'Bloqueo Operativo'
-            : isTournamentMatch
-              ? booking.tournamentName || 'Torneo'
-              : booking.sportName || 'Turno'}
+            : isEvent
+              ? 'Evento Especial'
+              : isTournamentMatch
+                ? booking.tournamentName || 'Torneo'
+                : booking.sportName || 'Turno'}
         </span>
-        {!isBlocked && (
+        {!isBlocked && !isEvent && (
           <div className="flex items-center gap-1 font-mono font-bold text-xs shrink-0 pl-1">
             <span>
               {isPaidInFull

@@ -19,6 +19,7 @@ public class Booking
     public bool IsRecurring { get; set; }
     public Guid? RecurringGroupId { get; set; }
     public Guid? TournamentMatchId { get; set; }
+    public Guid? EventId { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }

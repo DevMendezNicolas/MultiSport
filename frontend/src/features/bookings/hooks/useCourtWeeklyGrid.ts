@@ -81,11 +81,11 @@ export const useCourtWeeklyGrid = (selectedCourtId: string | null, startDateStr:
       ) || null
 
       const bookings = (courtData?.bookings || []).filter((b) => b.status !== 'cancelled')
-      const customerBookingsCount = bookings.filter((b) => b.status !== 'blocked').length
+      const customerBookingsCount = bookings.filter((b) => b.status !== 'blocked' && !b.eventId).length
 
       const totalIncome = bookings.reduce((sum, b) => {
-        // Excluir bloqueos de mantenimiento del cómputo de ingresos
-        if (b.status === 'blocked') return sum
+        // Excluir bloqueos de mantenimiento y reservas técnicas de eventos (se facturan desde Eventos)
+        if (b.status === 'blocked' || b.eventId) return sum
         return sum + (b.totalPrice || 0)
       }, 0)
 
