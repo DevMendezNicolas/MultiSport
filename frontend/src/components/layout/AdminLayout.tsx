@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
   CalendarRange,
   Clock,
+  Dumbbell,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -36,6 +37,7 @@ export const AdminLayout: React.FC = () => {
   const navLinks = [
     { to: '/admin', label: 'Panel General', icon: LayoutDashboard, end: true },
     { to: '/admin/courts', label: 'Canchas e Instalaciones', icon: Clock },
+    { to: '/admin/sports', label: 'Deportes', icon: Dumbbell },
     { to: '/admin/customers', label: 'Clientes', icon: Users },
     { to: '/admin/events', label: 'Eventos', icon: CalendarRange },
     { to: '/admin/tournaments', label: 'Torneos', icon: Trophy },

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowLeft,
@@ -941,13 +942,21 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <label className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider">
                     Disciplinas Permitidas * ({formData.sportIds.length} seleccionadas)
                   </label>
-                  <span className="text-[11px] font-mono text-[#9497A1]">
-                    La primera define la imagen de referencia
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-[11px] font-mono text-[#9497A1]">
+                      La primera define la imagen de referencia
+                    </span>
+                    <Link
+                      to="/admin/sports"
+                      className="text-xs font-semibold text-[#258653] hover:text-[#4ADE80] underline underline-offset-2 transition-colors"
+                    >
+                      Gestionar deportes
+                    </Link>
+                  </div>
                 </div>
 
                 {isLoadingSports ? (

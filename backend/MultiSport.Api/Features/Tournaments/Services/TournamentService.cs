@@ -45,7 +45,7 @@ public sealed class TournamentService : ITournamentService
         CreateTournamentRequest request,
         CancellationToken ct)
     {
-        var sport = await _repository.GetActiveSportAsync(request.SportId, ct);
+        var sport = await _repository.GetActiveSportAsync(request.SportId, complexId, ct);
         if (sport is null)
         {
             return BadRequest("Deporte inválido", "La disciplina deportiva seleccionada no existe o no está activa.");

@@ -6,8 +6,9 @@ public interface ICourtRepository
 {
     Task<bool> CourtNameExistsInComplexAsync(Guid complexId, string name, CancellationToken ct);
     Task<bool> CourtNameExistsInComplexExcludingCourtAsync(Guid complexId, string name, Guid courtId, CancellationToken ct);
-    Task<IReadOnlyList<Sport>> GetActiveSportsAsync(CancellationToken ct);
-    Task<IReadOnlyList<Guid>> GetExistingActiveSportIdsAsync(IEnumerable<Guid> sportIds, CancellationToken ct);
+    Task<IReadOnlyList<Sport>> GetActiveSportsAsync(Guid complexId, CancellationToken ct);
+    Task<IReadOnlyList<Sport>> GetSportsByIdsAsync(IEnumerable<Guid> sportIds, CancellationToken ct);
+    Task<IReadOnlyList<Guid>> GetExistingActiveSportIdsAsync(Guid complexId, IEnumerable<Guid> sportIds, CancellationToken ct);
     Task<Court> CreateCourtWithSportsAndPricingRulesAsync(
         Court court,
         IEnumerable<CourtSport> courtSports,

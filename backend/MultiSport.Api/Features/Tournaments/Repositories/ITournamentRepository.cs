@@ -5,7 +5,7 @@ namespace MultiSport.Api.Features.Tournaments.Repositories;
 
 public interface ITournamentRepository
 {
-    Task<SportInfoRow?> GetActiveSportAsync(Guid sportId, CancellationToken ct);
+    Task<SportInfoRow?> GetActiveSportAsync(Guid sportId, Guid complexId, CancellationToken ct);
 
     Task<IReadOnlyList<TournamentSummaryResponse>> GetTournamentsByComplexAsync(
         Guid complexId,

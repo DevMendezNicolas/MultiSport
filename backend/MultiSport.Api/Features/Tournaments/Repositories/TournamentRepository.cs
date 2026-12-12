@@ -15,17 +15,25 @@ public sealed class TournamentRepository : ITournamentRepository
         _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
     }
 
-    public async Task<SportInfoRow?> GetActiveSportAsync(Guid sportId, CancellationToken ct)
+    public async Task<SportInfoRow?> GetActiveSportAsync(Guid sportId, Guid complexId, CancellationToken ct)
     {
         const string sql = @"
-            SELECT id, name, max_players
-            FROM sports
-            WHERE id = @SportId AND is_active = TRUE AND deleted_at IS NULL;";
+            SELECT s.id, s.name, s.max_players
+            FROM sports s
+            JOIN complex_sports cs
+                ON cs.sport_id = s.id
+               AND cs.complex_id = @ComplexId
+               AND cs.is_enabled = TRUE
+               AND cs.deleted_at IS NULL
+            WHERE s.id = @SportId
+              AND s.is_active = TRUE
+              AND s.deleted_at IS NULL
+              AND (s.complex_id IS NULL OR s.complex_id = @ComplexId);";
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
         return await connection.QuerySingleOrDefaultAsync<SportInfoRow>(new CommandDefinition(
             sql,
-            new { SportId = sportId },
+            new { SportId = sportId, ComplexId = complexId },
             cancellationToken: ct));
     }
 

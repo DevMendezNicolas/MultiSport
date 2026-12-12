@@ -30,7 +30,7 @@ public interface ICourtService
         Guid userId,
         CancellationToken ct);
 
-    Task<IReadOnlyList<SportResponse>> GetAvailableSportsAsync(CancellationToken ct);
+    Task<IReadOnlyList<SportResponse>> GetAvailableSportsAsync(Guid complexId, CancellationToken ct);
 
     Task<IReadOnlyList<CourtResponse>> GetCourtsAsync(Guid complexId, CancellationToken ct);
 }

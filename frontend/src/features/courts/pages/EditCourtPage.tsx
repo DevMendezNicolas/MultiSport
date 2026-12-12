@@ -971,11 +971,19 @@ export const EditCourtPage: React.FC = () => {
 
           {/* 2. DEPORTES COMPATIBLES */}
           <section className="bg-[#16181D] border border-[#31343E] rounded-2xl p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-[#31343E] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#31343E] pb-3">
               <h2 className="text-base font-black uppercase tracking-tight text-[#F2F3F5] font-headline">
                 Deportes Compatibles *
               </h2>
-              <span className="text-xs font-medium text-[#9497A1]">Seleccioná al menos una disciplina</span>
+              <div className="flex items-center gap-3">
+                <span className="text-xs font-medium text-[#9497A1]">Seleccioná al menos una disciplina</span>
+                <Link
+                  to="/admin/sports"
+                  className="text-xs font-semibold text-[#258653] hover:text-[#4ADE80] underline underline-offset-2 transition-colors"
+                >
+                  Gestionar deportes
+                </Link>
+              </div>
             </div>
 
             {errors.sportIds && <p className="text-xs text-red-400 font-mono">{errors.sportIds}</p>}

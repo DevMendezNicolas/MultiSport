@@ -8,6 +8,7 @@ import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 import { AdminLayout } from '@/components/layout/AdminLayout'
 import { DashboardOverview } from '@/features/admin'
 import { CourtsManagementPage, EditCourtPage } from '@/features/courts'
+import { SportsManagementPage } from '@/features/sports'
 import { BookingsManagementPage } from '@/features/bookings'
 import { ComplexSettingsPage } from '@/features/complex'
 import {
@@ -43,6 +44,7 @@ function App() {
                 <Route path="bookings" element={<BookingsManagementPage />} />
                 <Route path="courts" element={<CourtsManagementPage />} />
                 <Route path="courts/:id/edit" element={<EditCourtPage />} />
+                <Route path="sports" element={<SportsManagementPage />} />
                 <Route path="tournaments" element={<TournamentsListPage />} />
                 <Route path="tournaments/new" element={<CreateTournamentPage />} />
                 <Route path="tournaments/:id" element={<TournamentDetailPage />} />

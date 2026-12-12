@@ -87,6 +87,35 @@ public sealed class AuthRepository : IAuthRepository
             transaction: transaction,
             cancellationToken: ct));
 
+        const string seedComplexSportsSql = @"
+            INSERT INTO complex_sports (
+                id, complex_id, sport_id, is_enabled, created_at, created_by, updated_at, updated_by
+            )
+            SELECT
+                gen_random_uuid(),
+                @ComplexId,
+                s.id,
+                TRUE,
+                @Now,
+                @UserId,
+                @Now,
+                @UserId
+            FROM sports s
+            WHERE s.complex_id IS NULL
+              AND s.is_active = TRUE
+              AND s.deleted_at IS NULL;";
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            seedComplexSportsSql,
+            new
+            {
+                ComplexId = complex.Id,
+                UserId = user.Id,
+                Now = complex.CreatedAt
+            },
+            transaction: transaction,
+            cancellationToken: ct));
+
         await transaction.CommitAsync(ct);
         return (complex, user);
     }

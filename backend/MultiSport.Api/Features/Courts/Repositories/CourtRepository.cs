@@ -32,32 +32,69 @@ public sealed class CourtRepository : ICourtRepository
             cancellationToken: ct));
     }
 
-    public async Task<IReadOnlyList<Sport>> GetActiveSportsAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<Sport>> GetActiveSportsAsync(Guid complexId, CancellationToken ct)
     {
         const string sql = @"
-            SELECT id, name, icon_url, max_players, is_active, created_at, updated_at, deleted_at
-            FROM sports
-            WHERE deleted_at IS NULL AND is_active = TRUE
-            ORDER BY name ASC;";
+            SELECT s.id, s.name, s.icon_url, s.max_players, s.is_active, s.created_at, s.updated_at, s.deleted_at
+            FROM sports s
+            JOIN complex_sports cs
+                ON cs.sport_id = s.id
+               AND cs.complex_id = @ComplexId
+               AND cs.is_enabled = TRUE
+               AND cs.deleted_at IS NULL
+            WHERE s.deleted_at IS NULL
+              AND s.is_active = TRUE
+              AND (s.complex_id IS NULL OR s.complex_id = @ComplexId)
+            ORDER BY s.name ASC;";
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
-        var sports = await connection.QueryAsync<Sport>(new CommandDefinition(sql, cancellationToken: ct));
+        var sports = await connection.QueryAsync<Sport>(new CommandDefinition(
+            sql,
+            new { ComplexId = complexId },
+            cancellationToken: ct));
         return sports.AsList();
     }
 
-    public async Task<IReadOnlyList<Guid>> GetExistingActiveSportIdsAsync(IEnumerable<Guid> sportIds, CancellationToken ct)
+    public async Task<IReadOnlyList<Sport>> GetSportsByIdsAsync(IEnumerable<Guid> sportIds, CancellationToken ct)
+    {
+        var idsArray = sportIds.Distinct().ToArray();
+        if (idsArray.Length == 0)
+        {
+            return Array.Empty<Sport>();
+        }
+
+        const string sql = @"
+            SELECT id, name, icon_url, max_players, is_active, created_at, updated_at, deleted_at
+            FROM sports
+            WHERE id = ANY(@SportIds);";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        var sports = await connection.QueryAsync<Sport>(new CommandDefinition(
+            sql,
+            new { SportIds = idsArray },
+            cancellationToken: ct));
+        return sports.AsList();
+    }
+
+    public async Task<IReadOnlyList<Guid>> GetExistingActiveSportIdsAsync(Guid complexId, IEnumerable<Guid> sportIds, CancellationToken ct)
     {
         const string sql = @"
-            SELECT id 
-            FROM sports
-            WHERE id = ANY(@SportIds) 
-              AND deleted_at IS NULL 
-              AND is_active = TRUE;";
+            SELECT s.id
+            FROM sports s
+            JOIN complex_sports cs
+                ON cs.sport_id = s.id
+               AND cs.complex_id = @ComplexId
+               AND cs.is_enabled = TRUE
+               AND cs.deleted_at IS NULL
+            WHERE s.id = ANY(@SportIds)
+              AND s.deleted_at IS NULL
+              AND s.is_active = TRUE
+              AND (s.complex_id IS NULL OR s.complex_id = @ComplexId);";
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
         var ids = await connection.QueryAsync<Guid>(new CommandDefinition(
             sql,
-            new { SportIds = sportIds.ToArray() },
+            new { ComplexId = complexId, SportIds = sportIds.ToArray() },
             cancellationToken: ct));
         return ids.AsList();
     }

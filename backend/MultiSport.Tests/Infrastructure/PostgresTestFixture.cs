@@ -53,7 +53,14 @@ public static class PostgresTestEnvironment
         var id = Guid.NewGuid();
         const string sql = @"
             INSERT INTO complexes (id, name, tax_id, cbu_alias, address, phone, city, is_active, created_at, updated_at)
-            VALUES (@Id, @Name, '30-00000000-0', 'test.alias', 'Calle Test 123', '1100000000', 'Buenos Aires', TRUE, NOW(), NOW());";
+            VALUES (@Id, @Name, '30-00000000-0', 'test.alias', 'Calle Test 123', '1100000000', 'Buenos Aires', TRUE, NOW(), NOW());
+
+            INSERT INTO complex_sports (id, complex_id, sport_id, is_enabled, created_at, updated_at)
+            SELECT gen_random_uuid(), @Id, s.id, TRUE, NOW(), NOW()
+            FROM sports s
+            WHERE s.complex_id IS NULL
+              AND s.is_active = TRUE
+              AND s.deleted_at IS NULL;";
 
         await using var conn = await factory.CreateConnectionAsync();
         await conn.ExecuteAsync(sql, new { Id = id, Name = $"Test Complex {suffix}" });
@@ -72,18 +79,31 @@ public static class PostgresTestEnvironment
         await conn.ExecuteAsync("DELETE FROM players WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM customers WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM courts WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM complex_sports WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM sports WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM complexes WHERE id = @ComplexId;", new { ComplexId = complexId });
     }
 
     public static async Task<Guid> EnsureSportAsync(IDbConnectionFactory factory, string name)
     {
         await using var conn = await factory.CreateConnectionAsync();
+        var existingId = await conn.ExecuteScalarAsync<Guid?>(
+            "SELECT id FROM sports WHERE complex_id IS NULL AND LOWER(BTRIM(name)) = LOWER(BTRIM(@Name)) AND deleted_at IS NULL LIMIT 1;",
+            new { Name = name });
+
+        if (existingId.HasValue)
+        {
+            return existingId.Value;
+        }
+
         await conn.ExecuteAsync(
-            "INSERT INTO sports (id, name, is_active, created_at, updated_at) VALUES (@Id, @Name, TRUE, NOW(), NOW()) ON CONFLICT (name) DO NOTHING;",
+            @"INSERT INTO sports (id, complex_id, name, is_active, created_at, updated_at)
+              VALUES (@Id, NULL, @Name, TRUE, NOW(), NOW())
+              ON CONFLICT (LOWER(BTRIM(name))) WHERE complex_id IS NULL AND deleted_at IS NULL DO NOTHING;",
             new { Id = Guid.NewGuid(), Name = name });
 
         var id = await conn.ExecuteScalarAsync<Guid>(
-            "SELECT id FROM sports WHERE name = @Name LIMIT 1;",
+            "SELECT id FROM sports WHERE complex_id IS NULL AND LOWER(BTRIM(name)) = LOWER(BTRIM(@Name)) AND deleted_at IS NULL LIMIT 1;",
             new { Name = name });
         return id;
     }

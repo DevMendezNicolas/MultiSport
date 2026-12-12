@@ -47,7 +47,7 @@ public sealed class CourtService : ICourtService
             });
         }
 
-        var existingSportIds = await _courtRepository.GetExistingActiveSportIdsAsync(request.SportIds, ct);
+        var existingSportIds = await _courtRepository.GetExistingActiveSportIdsAsync(complexId, request.SportIds, ct);
         if (existingSportIds.Count != request.SportIds.Distinct().Count())
         {
             _logger.LogWarning("Validacion fallida: se intentaron vincular deportes inexistentes o inactivos.");
@@ -121,7 +121,7 @@ public sealed class CourtService : ICourtService
         _logger.LogInformation("Cancha '{CourtName}' ({CourtId}) creada exitosamente para el complejo {ComplexId} con {SportsCount} deportes y {RulesCount} reglas de precio.",
             court.Name, court.Id, complexId, courtSports.Count, pricingRules.Count);
 
-        var allActiveSports = await _courtRepository.GetActiveSportsAsync(ct);
+        var allActiveSports = await _courtRepository.GetActiveSportsAsync(complexId, ct);
         var sportsMap = allActiveSports.ToDictionary(s => s.Id);
 
         var sportsResponseList = BuildCourtSportsResponse(courtSports, pricingRules, sportsMap);
@@ -160,10 +160,9 @@ public sealed class CourtService : ICourtService
             return TypedResults.NotFound();
         }
 
-        var allSports = await _courtRepository.GetActiveSportsAsync(ct);
-        var sportsMap = allSports.ToDictionary(s => s.Id);
-
         var courtSports = await _courtRepository.GetCourtSportsByCourtIdAsync(court.Id, ct);
+        var allSports = await _courtRepository.GetSportsByIdsAsync(courtSports.Select(cs => cs.SportId), ct);
+        var sportsMap = allSports.ToDictionary(s => s.Id);
         var courtSportIds = courtSports.Select(cs => cs.Id).ToList();
         var pricingRules = await _courtRepository.GetPricingRulesByCourtSportIdsAsync(courtSportIds, ct);
 
@@ -218,7 +217,7 @@ public sealed class CourtService : ICourtService
             });
         }
 
-        var existingSportIds = await _courtRepository.GetExistingActiveSportIdsAsync(request.SportIds, ct);
+        var existingSportIds = await _courtRepository.GetExistingActiveSportIdsAsync(complexId, request.SportIds, ct);
         if (existingSportIds.Count != request.SportIds.Distinct().Count())
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
@@ -228,7 +227,8 @@ public sealed class CourtService : ICourtService
         }
 
         var currentCourtSports = await _courtRepository.GetCourtSportsByCourtIdAsync(courtId, ct);
-        var allActiveSports = await _courtRepository.GetActiveSportsAsync(ct);
+        var sportIdsToLoad = currentCourtSports.Select(cs => cs.SportId).Concat(request.SportIds).Distinct();
+        var allActiveSports = await _courtRepository.GetSportsByIdsAsync(sportIdsToLoad, ct);
         var sportsMap = allActiveSports.ToDictionary(s => s.Id);
 
         // 1. Validar que no se desvinculen disciplinas con turnos futuros agendados (excluyendo bloqueos operativos)
@@ -382,9 +382,9 @@ public sealed class CourtService : ICourtService
         return TypedResults.NoContent();
     }
 
-    public async Task<IReadOnlyList<SportResponse>> GetAvailableSportsAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<SportResponse>> GetAvailableSportsAsync(Guid complexId, CancellationToken ct)
     {
-        var sports = await _courtRepository.GetActiveSportsAsync(ct);
+        var sports = await _courtRepository.GetActiveSportsAsync(complexId, ct);
         return sports.Select(s => new SportResponse(
             Id: s.Id,
             Name: s.Name,
@@ -401,14 +401,26 @@ public sealed class CourtService : ICourtService
             return Array.Empty<CourtResponse>();
         }
 
-        var allSports = await _courtRepository.GetActiveSportsAsync(ct);
+        var courtSportsByCourtId = new Dictionary<Guid, IReadOnlyList<CourtSport>>();
+        var allReferencedSportIds = new HashSet<Guid>();
+        foreach (var court in courts)
+        {
+            var csList = await _courtRepository.GetCourtSportsByCourtIdAsync(court.Id, ct);
+            courtSportsByCourtId[court.Id] = csList;
+            foreach (var cs in csList)
+            {
+                allReferencedSportIds.Add(cs.SportId);
+            }
+        }
+
+        var allSports = await _courtRepository.GetSportsByIdsAsync(allReferencedSportIds, ct);
         var sportsMap = allSports.ToDictionary(s => s.Id);
 
         var responses = new List<CourtResponse>();
 
         foreach (var court in courts)
         {
-            var courtSports = await _courtRepository.GetCourtSportsByCourtIdAsync(court.Id, ct);
+            var courtSports = courtSportsByCourtId[court.Id];
             var courtSportIds = courtSports.Select(cs => cs.Id).ToList();
             var pricingRules = await _courtRepository.GetPricingRulesByCourtSportIdsAsync(courtSportIds, ct);
 

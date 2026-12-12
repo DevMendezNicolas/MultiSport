@@ -166,11 +166,18 @@ public static class CourtsEndpoints
         return TypedResults.Ok(courts);
     }
 
-    private static async Task<Ok<IReadOnlyList<SportResponse>>> GetAvailableSports(
+    private static async Task<Results<Ok<IReadOnlyList<SportResponse>>, UnauthorizedHttpResult>> GetAvailableSports(
         ICourtService service,
+        ClaimsPrincipal claimsPrincipal,
         CancellationToken ct)
     {
-        var sports = await service.GetAvailableSportsAsync(ct);
+        var complexIdClaim = claimsPrincipal.FindFirst("complex_id")?.Value;
+        if (!Guid.TryParse(complexIdClaim, out var complexId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var sports = await service.GetAvailableSportsAsync(complexId, ct);
         return TypedResults.Ok(sports);
     }
 }

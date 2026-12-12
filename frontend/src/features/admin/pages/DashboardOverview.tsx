@@ -55,7 +55,7 @@ export const DashboardOverview: React.FC = () => {
       to: '/admin/settings',
       title: 'Configuración del Predio',
       description:
-        'Horarios comerciales de apertura y cierre, datos bancarios para señas y catálogo de deportes.',
+        'Horarios comerciales de apertura y cierre, identidad institucional y datos bancarios para señas.',
       actionText: 'Configurar Predio',
       image: courtPadelImg,
       imageAlt: 'Instalaciones cubiertas y parámetros del predio',
