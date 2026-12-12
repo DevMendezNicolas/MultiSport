@@ -113,7 +113,7 @@ export const LoginPage: React.FC = () => {
 
         <Link
           to="/"
-          className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9497A1] hover:text-[#F2F3F5] transition-colors py-2 px-3 rounded-lg hover:bg-[#22242B] border border-transparent hover:border-[#31343E]"
+          className="inline-flex items-center gap-2 text-sm font-mono uppercase tracking-wider text-[#9497A1] hover:text-[#F2F3F5] transition-colors py-2 px-3 rounded-lg hover:bg-[#22242B] border border-transparent hover:border-[#31343E]"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
           <span>Volver al inicio</span>
@@ -134,13 +134,13 @@ export const LoginPage: React.FC = () => {
             <div className="relative z-10 flex items-center justify-between">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#22242B]/90 border border-[#31343E] shadow-sm">
                 <span className="w-2 h-2 rounded-full bg-[#327357] animate-pulse" />
-                <span className="font-mono text-xs uppercase tracking-wider text-[#F2F3F5] font-semibold">
+                <span className="font-mono text-sm uppercase tracking-wider text-[#F2F3F5] font-semibold">
                   MultiSport Club OS
                 </span>
-                <span className="text-xs text-[#9497A1] hidden sm:inline">• Red de +140 Complejos</span>
+                <span className="text-sm text-[#9497A1] hidden sm:inline">• Red de +140 Complejos</span>
               </div>
 
-              <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#327357]/20 border border-[#327357]/40 text-[#92D4B3] text-xs font-semibold">
+              <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#327357]/20 border border-[#327357]/40 text-[#92D4B3] text-sm font-semibold">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
                 <span>Pistas Activas</span>
               </div>
@@ -148,7 +148,7 @@ export const LoginPage: React.FC = () => {
 
             {/* Mensaje de Impacto de Marca */}
             <div className="relative z-10 my-auto py-8 max-w-lg">
-              <div className="inline-flex items-center gap-2 mb-3 px-2.5 py-1 rounded bg-[#D46211]/15 border border-[#D46211]/30 text-[#D46211] text-xs font-semibold tracking-wider uppercase">
+              <div className="inline-flex items-center gap-2 mb-3 px-2.5 py-1 rounded bg-[#D46211]/15 border border-[#D46211]/30 text-[#D46211] text-sm font-semibold tracking-wider uppercase">
                 <span>Control de Infraestructura</span>
               </div>
               
@@ -166,26 +166,26 @@ export const LoginPage: React.FC = () => {
             {/* Testimonial Operativo / KPI */}
             <div className="relative z-10 mt-auto pt-4">
               <div className="p-4 sm:p-5 rounded-xl bg-[#22242B]/80 border border-[#31343E] backdrop-blur-md shadow-lg flex flex-col gap-2.5">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-1 text-[#D46211]">
                     <span className="font-mono font-bold tracking-widest text-[#D46211]">★★★★★</span>
                   </div>
-                  <span className="font-mono text-[11px] text-[#92D4B3] bg-[#327357]/20 border border-[#327357]/30 px-2 py-0.5 rounded uppercase tracking-wider font-semibold">
+                  <span className="font-mono text-sm text-[#92D4B3] bg-[#327357]/20 border border-[#327357]/30 px-2 py-0.5 rounded uppercase tracking-wider font-semibold">
                     KPI: 99.98% Uptime
                   </span>
                 </div>
                 
-                <p className="text-xs sm:text-sm text-[#F2F3F5] italic leading-relaxed">
+                <p className="text-sm text-[#F2F3F5] italic leading-relaxed">
                   “Gestionamos 12 canchas y más de 300 reservas diarias con cero errores operativos.”
                 </p>
 
                 <div className="flex items-center gap-3 pt-1">
-                  <div className="w-8 h-8 rounded-lg bg-[#17181C] border border-[#31343E] flex items-center justify-center font-bold text-xs text-[#D46211]">
+                  <div className="w-8 h-8 rounded-lg bg-[#17181C] border border-[#31343E] flex items-center justify-center font-bold text-sm text-[#D46211]">
                     EM
                   </div>
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-semibold text-[#F2F3F5] truncate">Esteban Morales</span>
-                    <span className="text-[11px] text-[#9497A1] truncate">Director Operativo • Club Central Urbano</span>
+                    <span className="text-sm font-semibold text-[#F2F3F5] truncate">Esteban Morales</span>
+                    <span className="text-sm text-[#9497A1] truncate">Director Operativo • Club Central Urbano</span>
                   </div>
                 </div>
               </div>
@@ -200,10 +200,10 @@ export const LoginPage: React.FC = () => {
               {/* Encabezado del Formulario */}
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-6 h-6 rounded bg-[#D46211] flex items-center justify-center text-white font-bold text-xs">
+                  <div className="w-6 h-6 rounded bg-[#D46211] flex items-center justify-center text-white font-bold text-sm">
                     M
                   </div>
-                  <span className="font-mono text-xs uppercase text-[#D46211] tracking-widest font-bold">
+                  <span className="font-mono text-sm uppercase text-[#D46211] tracking-widest font-bold">
                     MultiSport Console
                   </span>
                 </div>
@@ -217,7 +217,7 @@ export const LoginPage: React.FC = () => {
 
               {/* Banner de Correo No Verificado */}
               {unverifiedEmail && (
-                <div className="mb-6 bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 text-xs text-amber-200">
+                <div className="mb-6 bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 text-sm text-amber-200">
                   <div className="flex items-start gap-2.5">
                     <ShieldAlert className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" strokeWidth={2} />
                     <div className="flex-1">
@@ -229,7 +229,7 @@ export const LoginPage: React.FC = () => {
                         type="button"
                         onClick={handleResend}
                         disabled={resendMutation.isPending}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-semibold transition-colors disabled:opacity-50"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-sm font-semibold transition-colors disabled:opacity-50"
                       >
                         <RefreshCw className={`h-3 w-3 ${resendMutation.isPending ? 'animate-spin' : ''}`} strokeWidth={2} />
                         <span>{resendMutation.isPending ? 'Reenviando...' : 'Reenviar enlace de activación'}</span>
@@ -245,7 +245,7 @@ export const LoginPage: React.FC = () => {
                 <div>
                   <label
                     htmlFor="email"
-                    className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-1.5"
+                    className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-1.5"
                   >
                     Correo electrónico
                   </label>
@@ -272,7 +272,7 @@ export const LoginPage: React.FC = () => {
                   <div className="flex items-center justify-between mb-1.5">
                     <label
                       htmlFor="password"
-                      className="block text-xs font-medium uppercase tracking-wider text-[#9497A1]"
+                      className="block text-sm font-medium uppercase tracking-wider text-[#9497A1]"
                     >
                       Contraseña
                     </label>
@@ -283,7 +283,7 @@ export const LoginPage: React.FC = () => {
                           description: 'Ingresá a la sección de ayuda para solicitar un token de restablecimiento.',
                         })
                       }}
-                      className="text-xs text-[#D46211] hover:text-[#E37A24] transition-colors"
+                      className="text-sm text-[#D46211] hover:text-[#E37A24] transition-colors"
                     >
                       ¿Olvidaste tu contraseña?
                     </button>
@@ -327,7 +327,7 @@ export const LoginPage: React.FC = () => {
                     onChange={(e) => setRememberMe(e.target.checked)}
                     className="h-4 w-4 rounded border-[#31343E] bg-[#111215] text-[#D46211] accent-[#D46211] focus:ring-0 cursor-pointer"
                   />
-                  <label htmlFor="remember" className="text-xs text-[#9497A1] select-none cursor-pointer hover:text-[#F2F3F5] transition-colors">
+                  <label htmlFor="remember" className="text-sm text-[#9497A1] select-none cursor-pointer hover:text-[#F2F3F5] transition-colors">
                     Recordar mi sesión en este dispositivo
                   </label>
                 </div>
@@ -350,7 +350,7 @@ export const LoginPage: React.FC = () => {
               </form>
 
               {/* Separador y Link a Registro */}
-              <div className="mt-8 pt-6 border-t border-[#31343E] text-center text-xs text-[#9497A1]">
+              <div className="mt-8 pt-6 border-t border-[#31343E] text-center text-sm text-[#9497A1]">
                 ¿Aún no gestionas tu complejo con nosotros?{' '}
                 <Link
                   to="/register"
@@ -361,7 +361,7 @@ export const LoginPage: React.FC = () => {
               </div>
 
               {/* Garantía de Seguridad */}
-              <div className="mt-6 flex items-center justify-center gap-1.5 text-xs text-[#9497A1]">
+              <div className="mt-6 flex items-center justify-center gap-1.5 text-sm text-[#9497A1]">
                 <ShieldCheck className="h-4 w-4 text-[#327357]" strokeWidth={2} />
                 <span>Cifrado TLS 1.3 • Acceso Protegido</span>
               </div>
@@ -373,7 +373,7 @@ export const LoginPage: React.FC = () => {
       </main>
 
       {/* Pie de Página */}
-      <footer className="relative z-10 py-6 px-4 text-center text-xs text-[#9497A1] font-mono flex items-center justify-center gap-2">
+      <footer className="relative z-10 py-6 px-4 text-center text-sm text-[#9497A1] font-mono flex items-center justify-center gap-2">
         <ShieldCheck className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
         <span>MultiSport 2026 &bull; Conexión segura TLS &bull; Todos los derechos reservados</span>
       </footer>

@@ -454,6 +454,7 @@ public sealed class TournamentRepository : ITournamentRepository
             WHERE complex_id = @ComplexId
               AND court_id = ANY(@CourtIds)
               AND is_active = TRUE
+              AND generation_mode = 'legacy_infinite'
               AND deleted_at IS NULL;";
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
@@ -1605,7 +1606,11 @@ public sealed class TournamentRepository : ITournamentRepository
             const string recurringSql = @"
                 SELECT id, court_id, customer_name, day_of_week, start_time, end_time
                 FROM recurring_booking_rules
-                WHERE complex_id = @ComplexId AND court_id = @CourtId AND is_active = TRUE AND deleted_at IS NULL;";
+                WHERE complex_id = @ComplexId
+                  AND court_id = @CourtId
+                  AND is_active = TRUE
+                  AND generation_mode = 'legacy_infinite'
+                  AND deleted_at IS NULL;";
 
             var recurringRules = (await connection.QueryAsync<ActiveRecurringRuleRow>(new CommandDefinition(
                 recurringSql,

@@ -231,7 +231,7 @@ export const SportsManagementPage: React.FC = () => {
                           </h3>
                           <span
                             className={cn(
-                              'px-2.5 py-0.5 rounded-md text-xs font-bold border shrink-0',
+                              'px-2.5 py-0.5 rounded-md text-sm font-bold border shrink-0',
                               sport.isCustom
                                 ? 'bg-[#258653]/20 text-[#A7B9A5] border-[#258653]/40'
                                 : 'bg-[#22242B] text-[#9497A1] border-[#31343E]'
@@ -241,17 +241,17 @@ export const SportsManagementPage: React.FC = () => {
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 text-xs text-[#9497A1]">
+                        <div className="flex items-center gap-2 text-sm text-[#9497A1]">
                           <Users className="h-3.5 w-3.5 text-[#258653] shrink-0" strokeWidth={1.75} />
                           <span>Máx. {sport.maxPlayers} jugadores</span>
                         </div>
 
                         {inUse ? (
-                          <p className="text-xs text-[#A7B9A5] bg-[#164734]/30 border border-[#258653]/30 rounded-lg px-3 py-2">
+                          <p className="text-sm text-[#A7B9A5] bg-[#164734]/30 border border-[#258653]/30 rounded-lg px-3 py-2">
                             En uso activo: {usageSummary}
                           </p>
                         ) : (
-                          <p className="text-xs text-[#9497A1]">Sin canchas ni torneos activos asociados</p>
+                          <p className="text-sm text-[#9497A1]">Sin canchas ni torneos activos asociados</p>
                         )}
                       </div>
 
@@ -261,7 +261,7 @@ export const SportsManagementPage: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenEdit(sport)}
-                              className="min-h-[44px] px-3.5 rounded-xl border border-[#31343E] bg-[#22242B] hover:bg-[#2B2E37] text-[#F2F3F5] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                              className="min-h-[44px] px-3.5 rounded-xl border border-[#31343E] bg-[#22242B] hover:bg-[#2B2E37] text-[#F2F3F5] text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                             >
                               <Pencil className="h-3.5 w-3.5" strokeWidth={2} />
                               <span>Editar</span>
@@ -276,7 +276,7 @@ export const SportsManagementPage: React.FC = () => {
                                   : 'Eliminar deporte propio'
                               }
                               className={cn(
-                                'min-h-[44px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors',
+                                'min-h-[44px] px-3.5 rounded-xl border text-sm font-bold inline-flex items-center gap-1.5 transition-colors',
                                 inUse
                                   ? 'border-[#31343E] bg-[#22242B]/50 text-[#9497A1]/50 cursor-not-allowed'
                                   : 'border-red-500/40 bg-red-950/30 hover:bg-red-950/60 text-red-300 cursor-pointer'
@@ -297,7 +297,7 @@ export const SportsManagementPage: React.FC = () => {
                                 : 'Quitar deporte del complejo'
                             }
                             className={cn(
-                              'min-h-[44px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition-colors',
+                              'min-h-[44px] px-3.5 rounded-xl border text-sm font-bold inline-flex items-center gap-1.5 transition-colors',
                               inUse
                                 ? 'border-[#31343E] bg-[#22242B]/50 text-[#9497A1]/50 cursor-not-allowed'
                                 : 'border-[#31343E] bg-[#22242B] hover:border-red-500/40 hover:text-red-300 text-[#9497A1] cursor-pointer'
@@ -322,7 +322,7 @@ export const SportsManagementPage: React.FC = () => {
               </h2>
 
               {filteredDisabledBase.length === 0 ? (
-                <p className="text-xs text-[#9497A1]">
+                <p className="text-sm text-[#9497A1]">
                   Ningún deporte base deshabilitado coincide con la búsqueda.
                 </p>
               ) : (
@@ -338,7 +338,7 @@ export const SportsManagementPage: React.FC = () => {
                           <h3 className="text-sm font-headline font-bold text-[#F2F3F5] truncate">
                             {sport.name}
                           </h3>
-                          <p className="text-xs text-[#9497A1] mt-0.5">
+                          <p className="text-sm text-[#9497A1] mt-0.5">
                             Máx. {sport.maxPlayers} jugadores
                           </p>
                         </div>
@@ -347,7 +347,7 @@ export const SportsManagementPage: React.FC = () => {
                           type="button"
                           disabled={isBusy}
                           onClick={() => void handleEnableBase(sport)}
-                          className="min-h-[44px] px-4 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+                          className="min-h-[44px] px-4 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-50"
                         >
                           <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
                           <span>{isBusy ? 'Habilitando...' : 'Habilitar'}</span>

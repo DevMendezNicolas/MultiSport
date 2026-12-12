@@ -76,7 +76,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
           <button
             type="button"
             onClick={() => onOpenTeamSheet('create', null)}
-            className="min-h-[44px] px-4 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <Plus className="h-4 w-4" strokeWidth={2} />
             <span>Inscribir Equipo</span>
@@ -88,7 +88,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
         <div className="rounded-2xl border border-[#31343E] bg-[#16181D] p-10 text-center space-y-3">
           <Users className="h-8 w-8 text-[#9497A1] mx-auto" strokeWidth={1.75} />
           <p className="text-sm font-semibold text-[#F2F3F5]">Todavía no hay equipos inscriptos</p>
-          <p className="text-xs text-[#9497A1] max-w-md mx-auto">
+          <p className="text-sm text-[#9497A1] max-w-md mx-auto">
             Agregá los equipos con su capitán y lista de buena fe (DNI único por torneo) para luego generar el fixture.
           </p>
         </div>
@@ -117,18 +117,18 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                         {team.name}
                       </h3>
                       {team.groupName && (
-                        <span className="px-2 py-0.5 rounded-md bg-[#164734]/50 border border-[#258653]/40 text-[11px] font-semibold text-[#A7B9A5]">
+                        <span className="px-2 py-0.5 rounded-md bg-[#164734]/50 border border-[#258653]/40 text-sm font-semibold text-[#A7B9A5]">
                           {team.groupName}
                         </span>
                       )}
                       {team.status !== 'active' && (
-                        <span className="px-2 py-0.5 rounded-md bg-[#22242B] border border-[#31343E] text-[11px] font-semibold text-[#9497A1]">
+                        <span className="px-2 py-0.5 rounded-md bg-[#22242B] border border-[#31343E] text-sm font-semibold text-[#9497A1]">
                           {TEAM_STATUS_LABELS[team.status]}
                           {replacedBy ? ` por ${replacedBy.name}` : ''}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#9497A1] mt-1 flex items-center gap-1.5">
+                    <p className="text-sm text-[#9497A1] mt-1 flex items-center gap-1.5">
                       <span>{team.captainName}</span>
                       <span>·</span>
                       <Phone className="h-3 w-3 shrink-0" />
@@ -139,7 +139,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                   <div className="text-right shrink-0">
                     <span
                       className={cn(
-                        'inline-block px-2 py-0.5 rounded-md text-[11px] font-bold border',
+                        'inline-block px-2 py-0.5 rounded-md text-sm font-bold border',
                         team.registrationPaymentStatus === 'paid'
                           ? 'bg-[#258653]/20 text-[#4ADE80] border-[#258653]/40'
                           : team.registrationPaymentStatus === 'partial'
@@ -149,7 +149,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                     >
                       Inscripción: {PAYMENT_STATUS_LABELS[team.registrationPaymentStatus]}
                     </span>
-                    <p className="text-xs font-mono text-[#9497A1] mt-1">
+                    <p className="text-sm font-mono text-[#9497A1] mt-1">
                       Saldo: <strong className="text-[#F2F3F5]">{formatMoneyArs(team.totalBalance)}</strong>
                     </p>
                   </div>
@@ -159,7 +159,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                   <button
                     type="button"
                     onClick={() => setExpandedTeamId(isExpanded ? null : team.id)}
-                    className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1.5 cursor-pointer"
+                    className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Users className="h-3.5 w-3.5 text-[#258653]" />
                     <span>
@@ -173,7 +173,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenPaymentForTeam(team.id)}
-                      className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
+                      className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <DollarSign className="h-3.5 w-3.5 text-[#258653]" />
                       <span>Cobrar</span>
@@ -183,7 +183,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenTeamSheet('edit', team)}
-                        className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                         <span>Editar</span>
@@ -195,7 +195,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                         <button
                           type="button"
                           onClick={() => onOpenTeamSheet('replace', team)}
-                          className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
                           title="Reemplazar heredando puntos y reservas futuras"
                         >
                           <RefreshCw className="h-3.5 w-3.5" />
@@ -217,14 +217,14 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
 
                 {confirmWithdrawId === team.id && (
                   <div className="p-3 rounded-xl bg-red-950/30 border border-red-500/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                    <p className="text-xs text-red-200">
+                    <p className="text-sm text-red-200">
                       Se dará de baja a <strong>{team.name}</strong> y se liberarán sus canchas futuras.
                     </p>
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
                         onClick={() => setConfirmWithdrawId(null)}
-                        className="min-h-[38px] px-3 rounded-lg border border-[#31343E] bg-[#22242B] text-xs font-semibold text-[#F2F3F5] cursor-pointer"
+                        className="min-h-[38px] px-3 rounded-lg border border-[#31343E] bg-[#22242B] text-sm font-semibold text-[#F2F3F5] cursor-pointer"
                       >
                         Cancelar
                       </button>
@@ -232,7 +232,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                         type="button"
                         disabled={withdrawMutation.isPending}
                         onClick={() => handleWithdraw(team.id)}
-                        className="min-h-[38px] px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                        className="min-h-[38px] px-3 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer"
                       >
                         Confirmar baja
                       </button>
@@ -243,9 +243,9 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                 {isExpanded && (
                   <div className="overflow-x-auto pt-2 border-t border-[#31343E]">
                     {team.players.length === 0 ? (
-                      <p className="text-xs text-[#9497A1] py-2">Sin jugadores cargados.</p>
+                      <p className="text-sm text-[#9497A1] py-2">Sin jugadores cargados.</p>
                     ) : (
-                      <table className="w-full text-xs text-left">
+                      <table className="w-full text-sm text-left">
                         <thead>
                           <tr className="text-[#9497A1] border-b border-[#31343E]">
                             <th className="py-1.5 pr-2">N°</th>
@@ -263,7 +263,7 @@ export const TeamsTab: React.FC<TeamsTabProps> = ({
                               <td className="py-1.5 pr-2 text-[#F2F3F5] font-medium">
                                 {player.fullName}
                                 {player.isCaptain && (
-                                  <span className="ml-1.5 text-[10px] font-bold text-[#4ADE80]">(C)</span>
+                                  <span className="ml-1.5 text-sm font-bold text-[#4ADE80]">(C)</span>
                                 )}
                               </td>
                               <td className="py-1.5 pr-2 font-mono text-[#9497A1]">{player.documentNumber}</td>

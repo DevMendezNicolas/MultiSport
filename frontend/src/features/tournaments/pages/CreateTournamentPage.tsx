@@ -183,7 +183,7 @@ export const CreateTournamentPage: React.FC = () => {
             type="button"
             onClick={() => idx < step && setStep(idx)}
             className={cn(
-              'min-h-[44px] px-3 rounded-xl border text-xs font-bold transition-colors text-center',
+              'min-h-[44px] px-3 rounded-xl border text-sm font-bold transition-colors text-center',
               idx === step
                 ? 'border-[#258653] bg-[#258653] text-white'
                 : idx < step
@@ -198,7 +198,7 @@ export const CreateTournamentPage: React.FC = () => {
 
       <form onSubmit={handleSubmit} className="rounded-2xl border border-[#31343E] bg-[#16181D] p-6 sm:p-8 space-y-6">
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300 font-medium">
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-300 font-medium">
             {errorMessage}
           </div>
         )}
@@ -206,7 +206,7 @@ export const CreateTournamentPage: React.FC = () => {
         {step === 0 && (
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Nombre del torneo *</label>
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Nombre del torneo *</label>
               <input
                 type="text"
                 required
@@ -219,7 +219,7 @@ export const CreateTournamentPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Deporte *</label>
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Deporte *</label>
               {loadingSports ? (
                 <Skeleton className="h-12 w-full rounded-xl bg-[#22242B]" />
               ) : (
@@ -230,7 +230,7 @@ export const CreateTournamentPage: React.FC = () => {
                       type="button"
                       onClick={() => handleSelectSport(s.id)}
                       className={cn(
-                        'min-h-[44px] px-3 py-2 rounded-xl border text-xs font-bold transition-colors cursor-pointer',
+                        'min-h-[44px] px-3 py-2 rounded-xl border text-sm font-bold transition-colors cursor-pointer',
                         effectiveSportId === s.id
                           ? 'border-[#258653] bg-[#258653]/20 text-white'
                           : 'border-[#31343E] bg-[#22242B] text-[#9497A1] hover:text-white'
@@ -242,7 +242,7 @@ export const CreateTournamentPage: React.FC = () => {
                 </div>
               )}
               {selectedSport && (
-                <p className="text-xs text-[#A7B9A5] mt-2">
+                <p className="text-sm text-[#A7B9A5] mt-2">
                   Sistema de marcador detectado:{' '}
                   <strong>{isSetsSport ? 'Sets y games (sin empates)' : 'Goles / puntos'}</strong>.
                 </p>
@@ -251,7 +251,7 @@ export const CreateTournamentPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Fecha de inicio *</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Fecha de inicio *</label>
                 <input
                   type="date"
                   required
@@ -261,7 +261,7 @@ export const CreateTournamentPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Fecha fin estimada</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Fecha fin estimada</label>
                 <input
                   type="date"
                   min={startDate}
@@ -271,7 +271,7 @@ export const CreateTournamentPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Duración de partido</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Duración de partido</label>
                 <select
                   value={matchDurationMinutes}
                   onChange={(e) => setMatchDurationMinutes(Number(e.target.value))}
@@ -287,7 +287,7 @@ export const CreateTournamentPage: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Descripción / Reglamento breve</label>
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Descripción / Reglamento breve</label>
               <textarea
                 rows={3}
                 value={description}
@@ -315,7 +315,7 @@ export const CreateTournamentPage: React.FC = () => {
                   )}
                 >
                   <p className="text-sm font-bold text-[#F2F3F5]">{FORMAT_LABELS[key]}</p>
-                  <p className="text-xs text-[#9497A1]">{FORMAT_DESCRIPTIONS[key]}</p>
+                  <p className="text-sm text-[#9497A1]">{FORMAT_DESCRIPTIONS[key]}</p>
                 </button>
               ))}
             </div>
@@ -323,7 +323,7 @@ export const CreateTournamentPage: React.FC = () => {
             {format === 'groups_playoffs' && (
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-4 rounded-xl bg-[#22242B] border border-[#31343E]">
                 <div>
-                  <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Cantidad de zonas</label>
+                  <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Cantidad de zonas</label>
                   <input
                     type="number"
                     min={2}
@@ -334,7 +334,7 @@ export const CreateTournamentPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Clasifican por zona</label>
+                  <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Clasifican por zona</label>
                   <input
                     type="number"
                     min={1}
@@ -345,7 +345,7 @@ export const CreateTournamentPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Mejores terceros</label>
+                  <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Mejores terceros</label>
                   <input
                     type="number"
                     min={0}
@@ -360,7 +360,7 @@ export const CreateTournamentPage: React.FC = () => {
 
             {format === 'league_playoffs' && (
               <div className="p-4 rounded-xl bg-[#22242B] border border-[#31343E] max-w-xs">
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
                   Equipos que clasifican a Playoffs
                 </label>
                 <input
@@ -413,7 +413,7 @@ export const CreateTournamentPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Modo preferido de fixture</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Modo preferido de fixture</label>
                 <select
                   value={fixtureMode}
                   onChange={(e) => setFixtureMode(e.target.value as FixtureMode)}
@@ -425,7 +425,7 @@ export const CreateTournamentPage: React.FC = () => {
               </div>
               {hasPlayoffs && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Empate en Playoffs</label>
+                  <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Empate en Playoffs</label>
                   <select
                     value={playoffAdvantageMode}
                     onChange={(e) => setPlayoffAdvantageMode(e.target.value as PlayoffAdvantageMode)}
@@ -444,7 +444,7 @@ export const CreateTournamentPage: React.FC = () => {
           <div className="space-y-5">
             <div className="grid grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Puntos victoria</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Puntos victoria</label>
                 <input
                   type="number"
                   value={pointsWin}
@@ -454,7 +454,7 @@ export const CreateTournamentPage: React.FC = () => {
               </div>
               {!isSetsSport && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Puntos empate</label>
+                  <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Puntos empate</label>
                   <input
                     type="number"
                     value={pointsDraw}
@@ -464,7 +464,7 @@ export const CreateTournamentPage: React.FC = () => {
                 </div>
               )}
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Puntos derrota</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Puntos derrota</label>
                 <input
                   type="number"
                   value={pointsLoss}
@@ -474,7 +474,7 @@ export const CreateTournamentPage: React.FC = () => {
               </div>
               {isSetsSport && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Sets para ganar</label>
+                  <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Sets para ganar</label>
                   <select
                     value={setsToWin}
                     onChange={(e) => setSetsToWin(Number(e.target.value))}
@@ -490,7 +490,7 @@ export const CreateTournamentPage: React.FC = () => {
 
             <div className="p-4 rounded-xl bg-[#22242B] border border-[#31343E] space-y-3">
               <div className="max-w-sm">
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
                   Amarillas acumuladas para 1 fecha de suspensión (0 desactiva)
                 </label>
                 <input
@@ -513,7 +513,7 @@ export const CreateTournamentPage: React.FC = () => {
                   <span>Limpiar amarillas acumuladas al pasar a Playoffs</span>
                 </label>
               )}
-              <p className="text-xs text-[#9497A1]">
+              <p className="text-sm text-[#9497A1]">
                 La tarjeta roja directa genera 1 fecha automática (ajustable luego en Tribunal / Suspensiones).
               </p>
             </div>
@@ -524,7 +524,7 @@ export const CreateTournamentPage: React.FC = () => {
           <div className="space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
                   Mínimo de jugadores por equipo
                 </label>
                 <input
@@ -537,7 +537,7 @@ export const CreateTournamentPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
                   Máximo de jugadores por equipo
                 </label>
                 <input
@@ -553,7 +553,7 @@ export const CreateTournamentPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
                   Inscripción por equipo (ARS)
                 </label>
                 <NumericInput
@@ -565,7 +565,7 @@ export const CreateTournamentPage: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
                   Valor de cancha por partido y por equipo (ARS)
                 </label>
                 <NumericInput
@@ -575,7 +575,7 @@ export const CreateTournamentPage: React.FC = () => {
                   onChange={(val) => setMatchFeePerTeam(Math.max(0, val))}
                   className="w-full text-base sm:text-sm font-mono font-bold rounded-xl border border-[#31343E] bg-[#22242B] px-3.5 py-2.5 text-[#F2F3F5]"
                 />
-                <p className="text-xs text-[#9497A1] mt-1">
+                <p className="text-sm text-[#9497A1] mt-1">
                   Total reflejado por partido en agenda: ${(matchFeePerTeam * 2).toLocaleString('es-AR')}.
                 </p>
               </div>
@@ -587,7 +587,7 @@ export const CreateTournamentPage: React.FC = () => {
           <button
             type="button"
             onClick={() => (step === 0 ? navigate('/admin/tournaments') : setStep((prev) => prev - 1))}
-            className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white cursor-pointer"
           >
             {step === 0 ? 'Cancelar' : 'Anterior'}
           </button>
@@ -597,7 +597,7 @@ export const CreateTournamentPage: React.FC = () => {
               key="wizard-next"
               type="button"
               onClick={handleNext}
-              className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <span>Siguiente</span>
               <ArrowRight className="h-4 w-4" />
@@ -607,7 +607,7 @@ export const CreateTournamentPage: React.FC = () => {
               key="wizard-submit"
               type="submit"
               disabled={createMutation.isPending}
-              className="min-h-[44px] px-6 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              className="min-h-[44px] px-6 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
             >
               <Check className="h-4 w-4" strokeWidth={2} />
               <span>{createMutation.isPending ? 'Creando...' : 'Crear Torneo'}</span>

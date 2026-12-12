@@ -31,18 +31,18 @@ export const EventPricingSummaryCard: React.FC<EventPricingSummaryCardProps> = (
           Resumen y Cotización
         </h2>
         {quote && (
-          <span className="text-xs font-mono font-bold text-[#9497A1]">
+          <span className="text-sm font-mono font-bold text-[#9497A1]">
             {(quote.totalMinutes / 60).toFixed(quote.totalMinutes % 60 === 0 ? 0 : 2)} hs
           </span>
         )}
       </div>
 
       {selectedCourtsCount === 0 ? (
-        <p className="text-xs text-[#9497A1] py-4">
+        <p className="text-sm text-[#9497A1] py-4">
           Seleccioná al menos una cancha y un rango horario válido para calcular el costo base mínimo y verificar disponibilidad.
         </p>
       ) : errorMessage ? (
-        <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/40 text-xs text-red-200 flex items-start gap-2.5">
+        <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/40 text-sm text-red-200 flex items-start gap-2.5">
           <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" strokeWidth={2} />
           <span>{errorMessage}</span>
         </div>
@@ -57,11 +57,11 @@ export const EventPricingSummaryCard: React.FC<EventPricingSummaryCardProps> = (
           {/* Estado de disponibilidad */}
           {quote.hasConflicts ? (
             <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/50 space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-red-300">
+              <div className="flex items-center gap-2 text-sm font-bold text-red-300">
                 <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={2} />
                 <span>Conflictos de disponibilidad detectados</span>
               </div>
-              <ul className="space-y-1.5 text-xs text-red-200">
+              <ul className="space-y-1.5 text-sm text-red-200">
                 {quote.conflicts.map((conflict, idx) => (
                   <li key={`${conflict.courtId}-${idx}`} className="leading-snug">
                     {conflict.description}
@@ -70,7 +70,7 @@ export const EventPricingSummaryCard: React.FC<EventPricingSummaryCardProps> = (
               </ul>
             </div>
           ) : (
-            <div className="p-3 rounded-xl bg-[#258653]/15 border border-[#258653]/40 flex items-center gap-2 text-xs font-bold text-[#4ADE80]">
+            <div className="p-3 rounded-xl bg-[#258653]/15 border border-[#258653]/40 flex items-center gap-2 text-sm font-bold text-[#4ADE80]">
               <CheckCircle2 className="h-4 w-4 shrink-0" strokeWidth={2} />
               <span>Todas las canchas están disponibles en el rango indicado</span>
             </div>
@@ -85,17 +85,17 @@ export const EventPricingSummaryCard: React.FC<EventPricingSummaryCardProps> = (
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-bold text-[#F2F3F5] truncate">
+                    <span className="text-sm font-bold text-[#F2F3F5] truncate">
                       {court.courtName}
                     </span>
                     {court.hasOutsideOperatingHours && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D46211]/20 border border-[#D46211]/40 text-[10px] font-bold text-[#F59E0B] shrink-0">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D46211]/20 border border-[#D46211]/40 text-sm font-bold text-[#F59E0B] shrink-0">
                         <Moon className="h-3 w-3" strokeWidth={2} />
                         Fuera de horario
                       </span>
                     )}
                   </div>
-                  <span className="text-xs font-bold text-[#F2F3F5] shrink-0">
+                  <span className="text-sm font-bold text-[#F2F3F5] shrink-0">
                     {formatCurrency(court.calculatedBaseCost)}
                   </span>
                 </div>
@@ -104,7 +104,7 @@ export const EventPricingSummaryCard: React.FC<EventPricingSummaryCardProps> = (
                   {court.segments.map((seg, idx) => (
                     <div
                       key={`${court.courtId}-${seg.localDate}-${seg.startTime}-${idx}`}
-                      className="flex items-center justify-between gap-2 text-[11px]"
+                      className="flex items-center justify-between gap-2 text-sm"
                     >
                       <div className="flex items-center gap-1.5 text-[#9497A1] min-w-0">
                         <Clock className="h-3 w-3 shrink-0" strokeWidth={1.75} />
@@ -135,7 +135,7 @@ export const EventPricingSummaryCard: React.FC<EventPricingSummaryCardProps> = (
           </div>
 
           {/* Totales económicos */}
-          <div className="pt-3 border-t border-[#31343E] space-y-2 text-xs">
+          <div className="pt-3 border-t border-[#31343E] space-y-2 text-sm">
             <div className="flex items-center justify-between text-[#9497A1]">
               <span>Costo base mínimo ({quote.courts.length} {quote.courts.length === 1 ? 'cancha' : 'canchas'})</span>
               <span className="font-bold text-[#F2F3F5]">{formatCurrency(quote.baseCost)}</span>

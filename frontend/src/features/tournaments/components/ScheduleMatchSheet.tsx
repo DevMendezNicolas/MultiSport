@@ -163,7 +163,7 @@ const ScheduleMatchForm: React.FC<{
             <h2 className="text-lg font-headline font-bold text-[#F2F3F5] truncate">
               {match.bookingId ? 'Reprogramar Partido' : 'Asignar Cancha y Horario'}
             </h2>
-            <p className="text-xs text-[#9497A1] truncate">
+            <p className="text-sm text-[#9497A1] truncate">
               {match.roundLabel ?? `Fecha ${match.roundNumber}`} · {homeLabel} vs {awayLabel}
             </p>
           </div>
@@ -179,13 +179,13 @@ const ScheduleMatchForm: React.FC<{
         ) : (
           <>
             {errorMessage && (
-              <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300 font-medium">
+              <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-300 font-medium">
                 {errorMessage}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
                 Cancha compatible ({tournament.sportName}) *
               </label>
               <select
@@ -204,7 +204,7 @@ const ScheduleMatchForm: React.FC<{
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Fecha *</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Fecha *</label>
                 <input
                   type="date"
                   required
@@ -214,7 +214,7 @@ const ScheduleMatchForm: React.FC<{
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Hora de inicio *</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Hora de inicio *</label>
                 <select
                   value={effectiveTimeStr}
                   disabled={availableStartTimes.length === 0}
@@ -237,7 +237,7 @@ const ScheduleMatchForm: React.FC<{
             </div>
 
             {selectedCourt && (
-              <div className="flex items-start gap-2 rounded-xl border border-[#31343E] bg-[#1D1F26] px-3.5 py-2.5 text-xs text-[#9497A1]">
+              <div className="flex items-start gap-2 rounded-xl border border-[#31343E] bg-[#1D1F26] px-3.5 py-2.5 text-sm text-[#9497A1]">
                 <Clock className="h-4 w-4 text-[#258653] shrink-0 mt-0.5" strokeWidth={1.75} />
                 <div className="space-y-0.5">
                   <p>
@@ -254,7 +254,7 @@ const ScheduleMatchForm: React.FC<{
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
                 Duración del turno en cancha
               </label>
               <select
@@ -291,21 +291,21 @@ const ScheduleMatchForm: React.FC<{
                   className="w-full text-base sm:text-sm font-mono font-bold rounded-xl border border-[#31343E] bg-[#17181C] px-3.5 py-2 text-[#F2F3F5] focus:border-[#258653] outline-hidden"
                 />
               )}
-              <p className="text-xs text-[#9497A1]">
+              <p className="text-sm text-[#9497A1]">
                 Valor total reflejado en agenda: ${( (useCustomFee ? matchFeePerTeam : tournament.matchFeePerTeam) * 2 ).toLocaleString('es-AR')} (2 equipos).
               </p>
             </div>
 
             {match.status === 'scheduled' && confirmUnschedule && (
               <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 space-y-3">
-                <p className="text-xs text-[#F2F3F5]">
+                <p className="text-sm text-[#F2F3F5]">
                   Se liberará el slot en el calendario diario y el partido volverá a quedar sin cancha asignada.
                 </p>
                 <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirmUnschedule(false)}
-                    className="min-h-[40px] px-3 rounded-lg border border-[#31343E] bg-[#22242B] text-xs font-semibold text-[#F2F3F5] cursor-pointer"
+                    className="min-h-[40px] px-3 rounded-lg border border-[#31343E] bg-[#22242B] text-sm font-semibold text-[#F2F3F5] cursor-pointer"
                   >
                     Volver
                   </button>
@@ -313,7 +313,7 @@ const ScheduleMatchForm: React.FC<{
                     type="button"
                     disabled={isPending}
                     onClick={handleUnschedule}
-                    className="min-h-[40px] px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                    className="min-h-[40px] px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer"
                   >
                     Confirmar liberación
                   </button>
@@ -329,7 +329,7 @@ const ScheduleMatchForm: React.FC<{
           <button
             type="button"
             onClick={() => setConfirmUnschedule(true)}
-            className="min-h-[44px] px-3.5 rounded-xl border border-red-500/40 bg-red-950/30 text-red-300 hover:bg-red-950/50 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-3.5 rounded-xl border border-red-500/40 bg-red-950/30 text-red-300 hover:bg-red-950/50 text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Trash2 className="h-4 w-4" strokeWidth={1.75} />
             <span>Liberar cancha</span>
@@ -342,14 +342,14 @@ const ScheduleMatchForm: React.FC<{
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isPending || courts.length === 0 || !effectiveTimeStr}
-            className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+            className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
           >
             {isPending ? 'Guardando...' : match.bookingId ? 'Guardar horario' : 'Confirmar asignación'}
           </button>

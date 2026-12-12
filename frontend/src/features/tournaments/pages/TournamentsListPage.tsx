@@ -102,7 +102,7 @@ export const TournamentsListPage: React.FC = () => {
                 type="button"
                 onClick={() => setStatusFilter(status)}
                 className={cn(
-                  'min-h-[44px] px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer',
+                  'min-h-[44px] px-3 rounded-xl border text-sm font-semibold transition-colors cursor-pointer',
                   statusFilter === status
                     ? 'border-[#258653] bg-[#258653]/20 text-white'
                     : 'border-[#31343E] bg-[#22242B] text-[#9497A1] hover:text-white'
@@ -172,10 +172,10 @@ export const TournamentsListPage: React.FC = () => {
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#A7B9A5]">{t.sportName}</span>
+                    <span className="text-sm font-semibold text-[#A7B9A5]">{t.sportName}</span>
                     <span
                       className={cn(
-                        'px-2.5 py-0.5 rounded-md text-xs font-bold border',
+                        'px-2.5 py-0.5 rounded-md text-sm font-bold border',
                         t.status === 'in_progress'
                           ? 'bg-[#258653]/20 text-[#4ADE80] border-[#258653]/40'
                           : t.status === 'completed'
@@ -193,10 +193,10 @@ export const TournamentsListPage: React.FC = () => {
                     <h2 className="text-lg font-headline font-bold text-[#F2F3F5] group-hover:text-white truncate">
                       {t.name}
                     </h2>
-                    <p className="text-xs text-[#9497A1] mt-0.5">{FORMAT_LABELS[t.format]}</p>
+                    <p className="text-sm text-[#9497A1] mt-0.5">{FORMAT_LABELS[t.format]}</p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2 text-xs text-[#9497A1]">
+                  <div className="grid grid-cols-2 gap-2 text-sm text-[#9497A1]">
                     <div className="flex items-center gap-1.5">
                       <Users className="h-3.5 w-3.5 text-[#258653]" />
                       <span>{t.teamsCount} equipo(s)</span>
@@ -210,7 +210,7 @@ export const TournamentsListPage: React.FC = () => {
 
                 <div className="space-y-2.5 pt-3 border-t border-[#31343E]">
                   <div className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <span className="text-[#9497A1]">Avance de partidos</span>
                       <span className="font-mono font-bold text-[#F2F3F5]">
                         {t.matchesCompleted}/{t.matchesTotal}
@@ -224,7 +224,7 @@ export const TournamentsListPage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-0.5">
+                  <div className="flex items-center justify-between text-sm pt-0.5">
                     <span className="font-mono text-[#9497A1]">
                       Insc. {formatMoneyArs(t.registrationFeePerTeam)} · Partido {formatMoneyArs(t.matchFeePerTeam)}
                     </span>

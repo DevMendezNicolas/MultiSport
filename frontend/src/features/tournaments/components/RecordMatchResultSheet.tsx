@@ -218,7 +218,7 @@ const RecordMatchResultForm: React.FC<{
             <h2 className="text-lg font-headline font-bold text-[#F2F3F5] truncate">
               Cargar Resultado
             </h2>
-            <p className="text-xs text-[#9497A1] truncate">
+            <p className="text-sm text-[#9497A1] truncate">
               {match.roundLabel ?? `Fecha ${match.roundNumber}`} · {homeTeam?.name ?? 'Local'} vs {awayTeam?.name ?? 'Visitante'}
             </p>
           </div>
@@ -227,14 +227,14 @@ const RecordMatchResultForm: React.FC<{
 
       <SheetBody className="space-y-5">
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300 font-medium">
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-300 font-medium">
             {errorMessage}
           </div>
         )}
 
         {suspendedOverridePrompt && (
           <div className="p-4 rounded-xl bg-red-950/35 border border-red-500/50 space-y-3">
-            <div className="flex items-start gap-2 text-xs text-red-200">
+            <div className="flex items-start gap-2 text-sm text-red-200">
               <AlertTriangle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" />
               <div>
                 <p className="font-bold text-red-300">Jugador(es) con suspensión activa</p>
@@ -248,7 +248,7 @@ const RecordMatchResultForm: React.FC<{
               <button
                 type="button"
                 onClick={() => setSuspendedOverridePrompt(null)}
-                className="min-h-[40px] px-3 rounded-lg border border-[#31343E] bg-[#22242B] text-xs font-semibold text-[#F2F3F5] cursor-pointer"
+                className="min-h-[40px] px-3 rounded-lg border border-[#31343E] bg-[#22242B] text-sm font-semibold text-[#F2F3F5] cursor-pointer"
               >
                 Revisar planilla
               </button>
@@ -256,7 +256,7 @@ const RecordMatchResultForm: React.FC<{
                 type="button"
                 disabled={recordMutation.isPending}
                 onClick={() => submitResult(true)}
-                className="min-h-[40px] px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                className="min-h-[40px] px-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer"
               >
                 Confirmar con override
               </button>
@@ -308,14 +308,14 @@ const RecordMatchResultForm: React.FC<{
               <button
                 type="button"
                 onClick={handleAddSet}
-                className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-bold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Agregar set</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-12 gap-2 text-[11px] font-semibold text-[#9497A1] px-1">
+            <div className="grid grid-cols-12 gap-2 text-sm font-semibold text-[#9497A1] px-1">
               <span className="col-span-2">Set</span>
               <span className="col-span-3 truncate text-center">{homeTeam?.name ?? 'Local'}</span>
               <span className="col-span-3 truncate text-center">{awayTeam?.name ?? 'Visitante'}</span>
@@ -325,7 +325,7 @@ const RecordMatchResultForm: React.FC<{
 
             {sets.map((s, idx) => (
               <div key={s.localKey} className="grid grid-cols-12 gap-2 items-center">
-                <span className="col-span-2 text-xs font-mono font-bold text-[#9497A1] pl-1">
+                <span className="col-span-2 text-sm font-mono font-bold text-[#9497A1] pl-1">
                   Set {idx + 1}
                 </span>
                 <input
@@ -361,7 +361,7 @@ const RecordMatchResultForm: React.FC<{
                         prev.map((row) => (row.localKey === s.localKey ? { ...row, homeTiebreak: e.target.value } : row))
                       )
                     }
-                    className="w-full text-center font-mono text-base sm:text-xs rounded-lg border border-[#31343E] bg-[#22242B] py-2 text-[#F2F3F5] outline-hidden"
+                    className="w-full text-center font-mono text-base sm:text-sm rounded-lg border border-[#31343E] bg-[#22242B] py-2 text-[#F2F3F5] outline-hidden"
                   />
                   <span className="text-[#9497A1]">-</span>
                   <input
@@ -374,7 +374,7 @@ const RecordMatchResultForm: React.FC<{
                         prev.map((row) => (row.localKey === s.localKey ? { ...row, awayTiebreak: e.target.value } : row))
                       )
                     }
-                    className="w-full text-center font-mono text-base sm:text-xs rounded-lg border border-[#31343E] bg-[#22242B] py-2 text-[#F2F3F5] outline-hidden"
+                    className="w-full text-center font-mono text-base sm:text-sm rounded-lg border border-[#31343E] bg-[#22242B] py-2 text-[#F2F3F5] outline-hidden"
                   />
                 </div>
                 <button
@@ -393,7 +393,7 @@ const RecordMatchResultForm: React.FC<{
           <div className="space-y-3">
             <div className="grid grid-cols-2 gap-4 p-4 rounded-xl bg-[#22242B] border border-[#31343E]">
               <div className="space-y-1.5 text-center">
-                <label className="block text-xs font-bold text-[#F2F3F5] truncate">
+                <label className="block text-sm font-bold text-[#F2F3F5] truncate">
                   {homeTeam?.name ?? 'Local'}
                 </label>
                 <input
@@ -406,7 +406,7 @@ const RecordMatchResultForm: React.FC<{
                 />
               </div>
               <div className="space-y-1.5 text-center">
-                <label className="block text-xs font-bold text-[#F2F3F5] truncate">
+                <label className="block text-sm font-bold text-[#F2F3F5] truncate">
                   {awayTeam?.name ?? 'Visitante'}
                 </label>
                 <input
@@ -422,7 +422,7 @@ const RecordMatchResultForm: React.FC<{
 
             {isKnockout && (
               <div className="space-y-2.5">
-                <label className="inline-flex items-center gap-2 text-xs font-semibold text-[#9497A1] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-sm font-semibold text-[#9497A1] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={showPenalties}
@@ -434,7 +434,7 @@ const RecordMatchResultForm: React.FC<{
                 {showPenalties && (
                   <div className="grid grid-cols-2 gap-4 p-3 rounded-xl bg-[#22242B] border border-[#31343E]">
                     <div>
-                      <label className="block text-[11px] text-[#9497A1] mb-1 text-center">
+                      <label className="block text-sm text-[#9497A1] mb-1 text-center">
                         Penales {homeTeam?.name ?? 'Local'}
                       </label>
                       <input
@@ -446,7 +446,7 @@ const RecordMatchResultForm: React.FC<{
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[#9497A1] mb-1 text-center">
+                      <label className="block text-sm text-[#9497A1] mb-1 text-center">
                         Penales {awayTeam?.name ?? 'Visitante'}
                       </label>
                       <input
@@ -469,7 +469,7 @@ const RecordMatchResultForm: React.FC<{
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-[#F2F3F5]">Incidencias por Jugador</h3>
-              <p className="text-xs text-[#9497A1]">
+              <p className="text-sm text-[#9497A1]">
                 Actualiza tabla de goleadores y sanciones automáticas.
               </p>
             </div>
@@ -478,7 +478,7 @@ const RecordMatchResultForm: React.FC<{
                 <button
                   type="button"
                   onClick={() => handleAddEvent(match.homeTeamId!)}
-                  className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5 text-[#258653]" />
                   <span className="max-w-[110px] truncate">{homeTeam?.name ?? 'Local'}</span>
@@ -488,7 +488,7 @@ const RecordMatchResultForm: React.FC<{
                 <button
                   type="button"
                   onClick={() => handleAddEvent(match.awayTeamId!)}
-                  className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5 text-[#258653]" />
                   <span className="max-w-[110px] truncate">{awayTeam?.name ?? 'Visitante'}</span>
@@ -498,7 +498,7 @@ const RecordMatchResultForm: React.FC<{
           </div>
 
           {events.length === 0 ? (
-            <p className="text-xs text-[#9497A1] bg-[#22242B]/60 border border-[#31343E] rounded-xl p-3">
+            <p className="text-sm text-[#9497A1] bg-[#22242B]/60 border border-[#31343E] rounded-xl p-3">
               {allowedEventTypes.length === 0
                 ? `Este deporte (${tournament.sportName}) no tiene incidencias estadísticas individuales configuradas.`
                 : 'Sin eventos individuales cargados para este partido.'}
@@ -526,7 +526,7 @@ const RecordMatchResultForm: React.FC<{
                           prev.map((row) => (row.localKey === ev.localKey ? { ...row, playerId: e.target.value } : row))
                         )
                       }
-                      className="sm:col-span-5 text-base sm:text-xs rounded-lg border border-[#31343E] bg-[#17181C] px-2.5 py-2 text-[#F2F3F5] outline-hidden"
+                      className="sm:col-span-5 text-base sm:text-sm rounded-lg border border-[#31343E] bg-[#17181C] px-2.5 py-2 text-[#F2F3F5] outline-hidden"
                     >
                       {roster.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -547,7 +547,7 @@ const RecordMatchResultForm: React.FC<{
                           )
                         )
                       }
-                      className="sm:col-span-4 text-base sm:text-xs rounded-lg border border-[#31343E] bg-[#17181C] px-2.5 py-2 text-[#F2F3F5] outline-hidden"
+                      className="sm:col-span-4 text-base sm:text-sm rounded-lg border border-[#31343E] bg-[#17181C] px-2.5 py-2 text-[#F2F3F5] outline-hidden"
                     >
                       {isLegacyUnsupportedEvent && (
                         <option value={ev.eventType} disabled>
@@ -574,7 +574,7 @@ const RecordMatchResultForm: React.FC<{
                           )
                         )
                       }
-                      className="sm:col-span-2 text-center font-mono text-base sm:text-xs rounded-lg border border-[#31343E] bg-[#17181C] py-2 text-[#F2F3F5] outline-hidden"
+                      className="sm:col-span-2 text-center font-mono text-base sm:text-sm rounded-lg border border-[#31343E] bg-[#17181C] py-2 text-[#F2F3F5] outline-hidden"
                       title="Cantidad"
                     />
                     <button
@@ -593,7 +593,7 @@ const RecordMatchResultForm: React.FC<{
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Observaciones del partido</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Observaciones del partido</label>
           <textarea
             rows={2}
             value={notes}
@@ -609,14 +609,14 @@ const RecordMatchResultForm: React.FC<{
           type="button"
           onClick={onClose}
           disabled={recordMutation.isPending}
-          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white cursor-pointer"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={recordMutation.isPending}
-          className="min-h-[44px] px-6 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+          className="min-h-[44px] px-6 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
         >
           {recordMutation.isPending ? 'Guardando...' : 'Guardar resultado'}
         </button>

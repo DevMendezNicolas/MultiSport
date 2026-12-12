@@ -65,7 +65,7 @@ export const CourtWeeklyTimeline: React.FC<CourtWeeklyTimelineProps> = ({
   return (
     <div className="bg-[#22242B] rounded-2xl border border-[#31343E] shadow-xl overflow-hidden flex flex-col relative">
       {/* Tira Informativa y Guía Operativa Superior */}
-      <div className="px-4 py-2.5 bg-[#17181C] border-b border-[#31343E] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#9497A1]">
+      <div className="px-4 py-2.5 bg-[#17181C] border-b border-[#31343E] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-[#9497A1]">
         <div className="flex items-center gap-2">
           <ArrowLeftRight className="h-4 w-4 text-[#D46211] shrink-0" strokeWidth={1.75} />
           <span>

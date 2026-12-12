@@ -76,7 +76,7 @@ export const EventDetailPage: React.FC = () => {
     return (
       <div className="bg-[#22242B] border border-[#31343E] rounded-2xl p-8 text-center space-y-3">
         <p className="text-sm font-bold text-[#F2F3F5]">No se encontró el evento solicitado.</p>
-        <Link to="/admin/events" className="text-xs font-bold text-[#4ADE80] hover:underline">
+        <Link to="/admin/events" className="text-sm font-bold text-[#4ADE80] hover:underline">
           Volver al listado de eventos
         </Link>
       </div>
@@ -130,7 +130,7 @@ export const EventDetailPage: React.FC = () => {
         <div className="space-y-1">
           <Link
             to="/admin/events"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9497A1] hover:text-white transition-colors"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9497A1] hover:text-white transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
             <span>Volver a Eventos</span>
@@ -141,7 +141,7 @@ export const EventDetailPage: React.FC = () => {
             </h1>
             <span
               className={cn(
-                'px-2.5 py-0.5 rounded-md text-xs font-bold border',
+                'px-2.5 py-0.5 rounded-md text-sm font-bold border',
                 ev.status === 'confirmed'
                   ? 'bg-[#258653]/15 text-[#4ADE80] border-[#258653]/40'
                   : ev.status === 'completed'
@@ -151,7 +151,7 @@ export const EventDetailPage: React.FC = () => {
             >
               {EVENT_STATUS_LABELS[ev.status]}
             </span>
-            <span className="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-[#22242B] border border-[#31343E] text-[#9497A1]">
+            <span className="px-2.5 py-0.5 rounded-md text-sm font-semibold bg-[#22242B] border border-[#31343E] text-[#9497A1]">
               {EVENT_TYPE_LABELS[ev.eventType]}
             </span>
           </div>
@@ -161,7 +161,7 @@ export const EventDetailPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-2.5">
             <Link
               to={`/admin/events/${ev.id}/edit`}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-bold text-[#F2F3F5] inline-flex items-center gap-2 transition-colors"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-2 transition-colors"
             >
               <Pencil className="h-4 w-4" strokeWidth={1.75} />
               <span>Editar evento</span>
@@ -169,7 +169,7 @@ export const EventDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCancelPanel((v) => !v)}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-red-950/30 border border-red-500/40 hover:bg-red-950/50 text-xs font-bold text-red-300 inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-red-950/30 border border-red-500/40 hover:bg-red-950/50 text-sm font-bold text-red-300 inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.75} />
               <span>Cancelar evento</span>
@@ -187,13 +187,13 @@ export const EventDetailPage: React.FC = () => {
           <h2 className="text-sm font-headline font-bold text-red-200">
             Confirmar cancelación del evento
           </h2>
-          <p className="text-xs text-red-200/80">
+          <p className="text-sm text-red-200/80">
             Al cancelar el evento se liberarán inmediatamente las {ev.courts.length}{' '}
             {ev.courts.length === 1 ? 'cancha reservada' : 'canchas reservadas'} en el calendario operativo. El registro histórico y los pagos quedarán preservados.
           </p>
 
           <div className="space-y-1.5">
-            <label htmlFor="cancel-reason" className="text-xs font-bold text-red-200 block">
+            <label htmlFor="cancel-reason" className="text-sm font-bold text-red-200 block">
               Motivo de cancelación *
             </label>
             <input
@@ -209,7 +209,7 @@ export const EventDetailPage: React.FC = () => {
 
           {ev.paidAmount > 0 && (
             <div className="p-3.5 rounded-xl bg-[#17181C] border border-[#31343E] space-y-3">
-              <label className="flex items-center gap-2.5 text-xs font-semibold text-[#F2F3F5] cursor-pointer">
+              <label className="flex items-center gap-2.5 text-sm font-semibold text-[#F2F3F5] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={refundPaidAmount}
@@ -225,7 +225,7 @@ export const EventDetailPage: React.FC = () => {
                 <select
                   value={refundMethod}
                   onChange={(e) => setRefundMethod(e.target.value as EventPaymentMethod)}
-                  className="min-h-[42px] px-3 py-2 rounded-xl bg-[#22242B] border border-[#31343E] text-xs text-[#F2F3F5]"
+                  className="min-h-[42px] px-3 py-2 rounded-xl bg-[#22242B] border border-[#31343E] text-base sm:text-sm text-[#F2F3F5]"
                 >
                   <option value="cash">Devolución en Efectivo</option>
                   <option value="transfer">Devolución por Transferencia</option>
@@ -240,14 +240,14 @@ export const EventDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCancelPanel(false)}
-              className="min-h-[40px] px-4 rounded-xl bg-[#22242B] border border-[#31343E] text-xs font-bold text-[#F2F3F5] cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-[#22242B] border border-[#31343E] text-sm font-bold text-[#F2F3F5] cursor-pointer"
             >
               Volver
             </button>
             <button
               type="submit"
               disabled={cancelEventMutation.isPending || !cancelReason.trim()}
-              className="min-h-[40px] px-5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-xs font-bold text-white cursor-pointer"
+              className="min-h-[40px] px-5 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-sm font-bold text-white cursor-pointer"
             >
               {cancelEventMutation.isPending ? 'Cancelando...' : 'Confirmar cancelación'}
             </button>
@@ -262,7 +262,7 @@ export const EventDetailPage: React.FC = () => {
           <section className="bg-[#22242B] border border-[#31343E] rounded-2xl p-5 space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
               <div className="space-y-1">
-                <span className="text-[11px] font-bold text-[#9497A1] block">Cliente responsable</span>
+                <span className="text-sm font-bold text-[#9497A1] block">Cliente responsable</span>
                 <Link
                   to={`/admin/customers/${ev.customerId}`}
                   className="inline-flex items-center gap-2 font-bold text-[#4ADE80] hover:underline"
@@ -270,24 +270,24 @@ export const EventDetailPage: React.FC = () => {
                   <User className="h-4 w-4" strokeWidth={1.75} />
                   <span>{ev.customerName}</span>
                 </Link>
-                <p className="text-xs text-[#9497A1] flex items-center gap-1.5">
+                <p className="text-sm text-[#9497A1] flex items-center gap-1.5">
                   <Phone className="h-3.5 w-3.5" strokeWidth={1.75} />
                   <span>{ev.customerPhone}</span>
                 </p>
               </div>
 
               <div className="space-y-1">
-                <span className="text-[11px] font-bold text-[#9497A1] block">Horario reservado</span>
+                <span className="text-sm font-bold text-[#9497A1] block">Horario reservado</span>
                 <p className="font-semibold text-[#F2F3F5] flex items-center gap-1.5">
                   <Clock className="h-4 w-4 text-[#258653] shrink-0" strokeWidth={1.75} />
                   <span>{formatDateTimeAR(ev.startTimeUtc)}</span>
                 </p>
-                <p className="text-xs text-[#9497A1]">Hasta: {formatDateTimeAR(ev.endTimeUtc)}</p>
+                <p className="text-sm text-[#9497A1]">Hasta: {formatDateTimeAR(ev.endTimeUtc)}</p>
               </div>
 
               {ev.estimatedAttendees && (
                 <div className="space-y-1">
-                  <span className="text-[11px] font-bold text-[#9497A1] block">Asistentes estimados</span>
+                  <span className="text-sm font-bold text-[#9497A1] block">Asistentes estimados</span>
                   <p className="font-semibold text-[#F2F3F5] flex items-center gap-1.5">
                     <Users className="h-4 w-4 text-[#9497A1]" strokeWidth={1.75} />
                     <span>{ev.estimatedAttendees} personas</span>
@@ -298,13 +298,13 @@ export const EventDetailPage: React.FC = () => {
 
             {ev.notes && (
               <div className="pt-3 border-t border-[#31343E]">
-                <span className="text-[11px] font-bold text-[#9497A1] block mb-1">Observaciones</span>
-                <p className="text-xs text-[#F2F3F5] whitespace-pre-wrap">{ev.notes}</p>
+                <span className="text-sm font-bold text-[#9497A1] block mb-1">Observaciones</span>
+                <p className="text-sm text-[#F2F3F5] whitespace-pre-wrap">{ev.notes}</p>
               </div>
             )}
 
             {ev.cancellationReason && (
-              <div className="p-3 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-200">
+              <div className="p-3 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-200">
                 <span className="font-bold">Motivo de cancelación: </span>
                 <span>{ev.cancellationReason}</span>
               </div>
@@ -332,7 +332,7 @@ export const EventDetailPage: React.FC = () => {
                     {court.segments.map((seg, idx) => (
                       <div
                         key={`${court.id}-${idx}`}
-                        className="flex flex-wrap items-center justify-between gap-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 text-sm"
                       >
                         <div className="flex items-center gap-2 text-[#9497A1]">
                           <span className="font-mono text-[#F2F3F5]">
@@ -340,12 +340,12 @@ export const EventDetailPage: React.FC = () => {
                           </span>
                           <span>({seg.occupiedMinutes} min)</span>
                           {seg.isOutsideOperatingHours ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D46211]/20 text-[#F59E0B] text-[10px] font-bold">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D46211]/20 text-[#F59E0B] text-sm font-bold">
                               <Moon className="h-3 w-3" strokeWidth={2} />
                               Fuera de horario (tarifa base)
                             </span>
                           ) : (
-                            <span className="text-[11px]">
+                            <span className="text-sm">
                               {seg.sportName} · {formatCurrency(seg.hourlyRate)}/h
                             </span>
                           )}
@@ -364,7 +364,7 @@ export const EventDetailPage: React.FC = () => {
 
         {/* Columna financiera y pagos */}
         <div className="space-y-6">
-          <section className="bg-[#22242B] border border-[#31343E] rounded-2xl p-5 space-y-3 text-xs">
+          <section className="bg-[#22242B] border border-[#31343E] rounded-2xl p-5 space-y-3 text-sm">
             <h2 className="text-base font-headline font-bold text-[#F2F3F5] border-b border-[#31343E] pb-2.5">
               Resumen económico
             </h2>
@@ -421,7 +421,7 @@ export const EventDetailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleOpenPayment}
-                  className="min-h-[36px] px-3 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-xs font-bold text-white inline-flex items-center gap-1 cursor-pointer"
+                  className="min-h-[36px] px-3 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-sm font-bold text-white inline-flex items-center gap-1 cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" strokeWidth={2} />
                   <span>Registrar pago</span>
@@ -435,7 +435,7 @@ export const EventDetailPage: React.FC = () => {
                 className="p-3.5 rounded-xl bg-[#17181C] border border-[#258653]/50 space-y-3"
               >
                 <div className="space-y-1">
-                  <label className="text-[11px] font-bold text-[#9497A1] block">
+                  <label className="text-sm font-bold text-[#9497A1] block">
                     Monto a cobrar (máx. {formatCurrency(ev.balance)})
                   </label>
                   <NumericInput
@@ -447,7 +447,7 @@ export const EventDetailPage: React.FC = () => {
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as EventPaymentMethod)}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#22242B] border border-[#31343E] text-base sm:text-xs text-[#F2F3F5]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#22242B] border border-[#31343E] text-base sm:text-sm text-[#F2F3F5]"
                 >
                   <option value="cash">Efectivo</option>
                   <option value="transfer">Transferencia</option>
@@ -460,13 +460,13 @@ export const EventDetailPage: React.FC = () => {
                   onChange={(e) => setPaymentNotes(e.target.value)}
                   placeholder="Nota opcional del pago"
                   maxLength={255}
-                  className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#22242B] border border-[#31343E] text-base sm:text-xs text-[#F2F3F5]"
+                  className="w-full min-h-[42px] px-3 py-2 rounded-lg bg-[#22242B] border border-[#31343E] text-base sm:text-sm text-[#F2F3F5]"
                 />
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setShowPaymentForm(false)}
-                    className="min-h-[38px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] text-xs font-bold text-[#F2F3F5] cursor-pointer"
+                    className="min-h-[38px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] text-sm font-bold text-[#F2F3F5] cursor-pointer"
                   >
                     Cancelar
                   </button>
@@ -477,7 +477,7 @@ export const EventDetailPage: React.FC = () => {
                       paymentAmount <= 0 ||
                       paymentAmount > ev.balance
                     }
-                    className="min-h-[38px] px-4 rounded-lg bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-xs font-bold text-white cursor-pointer"
+                    className="min-h-[38px] px-4 rounded-lg bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-sm font-bold text-white cursor-pointer"
                   >
                     Guardar pago
                   </button>
@@ -486,21 +486,21 @@ export const EventDetailPage: React.FC = () => {
             )}
 
             {ev.payments.length === 0 ? (
-              <p className="text-xs text-[#9497A1]">Todavía no se registraron pagos para este evento.</p>
+              <p className="text-sm text-[#9497A1]">Todavía no se registraron pagos para este evento.</p>
             ) : (
               <div className="space-y-2">
                 {ev.payments.map((p) => (
                   <div
                     key={p.id}
-                    className="p-3 rounded-xl bg-[#17181C] border border-[#31343E] flex items-center justify-between gap-2 text-xs"
+                    className="p-3 rounded-xl bg-[#17181C] border border-[#31343E] flex items-center justify-between gap-2 text-sm"
                   >
                     <div className="min-w-0">
                       <p className="font-bold text-[#F2F3F5]">
                         {p.paymentType === 'refund' ? 'Reembolso' : 'Pago'} ·{' '}
                         {PAYMENT_METHOD_LABELS[p.paymentMethod] || p.paymentMethod}
                       </p>
-                      <p className="text-[11px] text-[#9497A1]">{formatDateTimeAR(p.createdAt)}</p>
-                      {p.notes && <p className="text-[11px] text-[#9497A1] truncate">{p.notes}</p>}
+                      <p className="text-sm text-[#9497A1]">{formatDateTimeAR(p.createdAt)}</p>
+                      {p.notes && <p className="text-sm text-[#9497A1] truncate">{p.notes}</p>}
                     </div>
                     <span
                       className={cn(

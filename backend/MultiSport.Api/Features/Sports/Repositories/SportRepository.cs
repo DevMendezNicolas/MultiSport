@@ -67,6 +67,7 @@ public sealed class SportRepository : ISportRepository
                 WHERE r.complex_id = @ComplexId
                   AND r.deleted_at IS NULL
                   AND r.is_active = TRUE
+                  AND r.generation_mode = 'legacy_infinite'
                 GROUP BY r.sport_id
             ) r_cnt ON r_cnt.sport_id = s.id
             WHERE s.deleted_at IS NULL
@@ -217,6 +218,7 @@ public sealed class SportRepository : ISportRepository
                       AND r.sport_id = @SportId
                       AND r.deleted_at IS NULL
                       AND r.is_active = TRUE
+                      AND r.generation_mode = 'legacy_infinite'
                 ) AS active_recurring_rules_count;";
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);

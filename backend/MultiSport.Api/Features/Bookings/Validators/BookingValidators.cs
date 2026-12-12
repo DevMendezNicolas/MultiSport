@@ -57,6 +57,11 @@ public class CreateBookingRequestValidator : AbstractValidator<CreateBookingRequ
             .LessThanOrEqualTo(x => x.CustomPrice!.Value)
             .When(x => x.CustomPrice.HasValue)
             .WithMessage("El monto de la seña o pago inicial no puede superar el valor total del turno.");
+
+        RuleFor(x => x.RecurringWeeks)
+            .Must(w => !w.HasValue || w.Value is 4 or 8 or 12)
+            .When(x => x.IsRecurring)
+            .WithMessage("La cantidad de semanas de una tanda fija debe ser 4, 8 o 12.");
     }
 }
 
@@ -184,5 +189,32 @@ public class RescheduleBookingRequestValidator : AbstractValidator<RescheduleBoo
                 return totalMinutes >= 30 && totalMinutes <= 240 && totalMinutes % 15 == 0;
             })
             .WithMessage("Las reservas comerciales deben tener una duración mínima de 30 minutos y máxima de 240 minutos, en múltiplos de 15 minutos.");
+    }
+}
+
+public class ExtendRecurringSeriesRequestValidator : AbstractValidator<ExtendRecurringSeriesRequest>
+{
+    public ExtendRecurringSeriesRequestValidator()
+    {
+        RuleFor(x => x.Weeks)
+            .Must(w => w is 4 or 8 or 12)
+            .WithMessage("La extensión de una tanda semanal debe ser de 4, 8 o 12 semanas.");
+
+        RuleFor(x => x.PricePerBooking)
+            .GreaterThan(0).WithMessage("El precio por turno debe ser mayor a $0.")
+            .When(x => x.PricePerBooking.HasValue);
+    }
+}
+
+public class CancelFutureSeriesRequestValidator : AbstractValidator<CancelFutureSeriesRequest>
+{
+    public CancelFutureSeriesRequestValidator()
+    {
+        RuleFor(x => x.FromStartTimeUtc)
+            .NotEmpty().WithMessage("La fecha de inicio desde la cual cancelar es obligatoria.");
+
+        RuleFor(x => x.Reason)
+            .NotEmpty().WithMessage("El motivo de cancelación es obligatorio.")
+            .MaximumLength(255).WithMessage("El motivo de cancelación no puede exceder 255 caracteres.");
     }
 }

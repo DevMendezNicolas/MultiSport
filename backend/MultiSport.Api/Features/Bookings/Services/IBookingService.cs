@@ -56,6 +56,20 @@ public interface IBookingService
         RescheduleBookingRequest request,
         CancellationToken ct);
 
+    Task<Results<Ok<ExtendRecurringSeriesResponse>, NotFound, Conflict<ProblemDetails>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ExtendRecurringSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        ExtendRecurringSeriesRequest request,
+        CancellationToken ct);
+
+    Task<Results<Ok<CancelFutureSeriesResponse>, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> CancelFutureSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        CancelFutureSeriesRequest request,
+        CancellationToken ct);
+
     Task<Results<Ok<PriceQuoteResponse>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> GetPriceQuoteAsync(
         Guid complexId,
         PriceQuoteRequest request,

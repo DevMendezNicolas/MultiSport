@@ -10,6 +10,9 @@ import type {
   CancelBookingRequest,
   RescheduleBookingRequest,
   PriceQuoteRequest,
+  ExtendRecurringSeriesRequest,
+  CancelFutureSeriesRequest,
+  RecurringConflictItem,
 } from '../types'
 
 export const BOOKINGS_QUERY_KEYS = {
@@ -23,6 +26,13 @@ interface ProblemDetailsResponse {
   title?: string
   detail?: string
   errors?: Record<string, string[]>
+  conflicts?: RecurringConflictItem[]
+}
+
+export const extractRecurringConflicts = (error: unknown): RecurringConflictItem[] => {
+  const axiosError = error as AxiosError<ProblemDetailsResponse>
+  const conflicts = axiosError?.response?.data?.conflicts
+  return Array.isArray(conflicts) ? conflicts : []
 }
 
 const extractErrorMessage = (error: unknown, fallback: string): string => {
@@ -60,7 +70,20 @@ export const useCreateBooking = () => {
     mutationFn: (payload: CreateBookingRequest) => bookingsApi.createBooking(payload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.all })
-      toast.success(`Turno reservado para ${data.customerName}`)
+      if (data.isRecurring && data.seriesInfo) {
+        const skippedCount = data.skippedDates?.length ?? 0
+        if (skippedCount > 0) {
+          toast.success(
+            `Tanda creada (${data.seriesInfo.activeTotal} turnos para ${data.customerName}; se omitieron ${skippedCount} fecha(s) ocupadas).`
+          )
+        } else {
+          toast.success(
+            `Tanda semanal de ${data.seriesInfo.activeTotal} turnos reservada para ${data.customerName}.`
+          )
+        }
+      } else {
+        toast.success(`Turno reservado para ${data.customerName}`)
+      }
     },
     onError: (error) => {
       const msg = extractErrorMessage(error, 'No se pudo crear la reserva.')
@@ -169,5 +192,58 @@ export const useCustomerSearch = (query: string) => {
 export const usePriceQuote = () => {
   return useMutation({
     mutationFn: (payload: PriceQuoteRequest) => bookingsApi.getPriceQuote(payload),
+  })
+}
+
+export const useExtendRecurringSeries = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      groupId,
+      payload,
+    }: {
+      groupId: string
+      payload: ExtendRecurringSeriesRequest
+    }) => bookingsApi.extendRecurringSeries(groupId, payload),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.all })
+      const skipped = data.skippedDates.length
+      if (skipped > 0) {
+        toast.success(
+          `Tanda extendida en ${data.createdCount} turno(s) (${skipped} fecha(s) ocupadas omitidas). Total vigente: ${data.newActiveTotal}.`
+        )
+      } else {
+        toast.success(
+          `Tanda extendida con ${data.createdCount} turno(s) semanales. Total vigente: ${data.newActiveTotal}.`
+        )
+      }
+    },
+    onError: (error) => {
+      const msg = extractErrorMessage(error, 'No se pudo extender la tanda semanal.')
+      toast.error(msg)
+    },
+  })
+}
+
+export const useCancelFutureSeries = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({
+      groupId,
+      payload,
+    }: {
+      groupId: string
+      payload: CancelFutureSeriesRequest
+    }) => bookingsApi.cancelFutureSeries(groupId, payload),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.all })
+      toast.success(`Se cancelaron ${data.cancelledCount} turno(s) futuros de la tanda semanal.`)
+    },
+    onError: (error) => {
+      const msg = extractErrorMessage(error, 'No se pudo cancelar la tanda futura.')
+      toast.error(msg)
+    },
   })
 }

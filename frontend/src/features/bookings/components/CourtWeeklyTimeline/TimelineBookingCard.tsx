@@ -151,14 +151,14 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
         >
           {symbolIcon}
         </div>
-        <span className="font-mono text-xs font-bold text-white tracking-tight shrink-0 drop-shadow-xs">
+        <span className="font-mono text-sm font-bold text-white tracking-tight shrink-0 drop-shadow-xs">
           {timeRange}
         </span>
       </div>
 
       {/* Centro: Nombre del Titular o Razón de Bloqueo */}
       <div className="py-1 min-w-0">
-        <div className="font-headline text-xs sm:text-sm font-bold text-white truncate leading-tight">
+        <div className="font-headline text-sm font-bold text-white truncate leading-tight">
           {isBlocked
             ? booking.notes || 'Bloqueo técnico'
             : isEvent
@@ -166,7 +166,7 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
             : booking.customerName}
         </div>
         {!isBlocked && booking.customerPhone && (
-          <div className="flex items-center gap-1.5 text-xs text-white/85 font-mono truncate mt-0.5">
+          <div className="flex items-center gap-1.5 text-sm text-white/85 font-mono truncate mt-0.5">
             <Phone className="h-3 w-3 shrink-0 opacity-80" strokeWidth={2} />
             <span className="truncate">{booking.customerPhone}</span>
           </div>
@@ -174,8 +174,8 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
       </div>
 
       {/* Línea Inferior: Disciplina Deportiva y Saldo financiero */}
-      <div className="flex items-center justify-between text-xs pt-1 border-t border-black/15 text-white shrink-0">
-        <span className="truncate text-[11px] font-semibold opacity-90">
+      <div className="flex items-center justify-between text-sm pt-1 border-t border-black/15 text-white shrink-0">
+        <span className="truncate text-sm font-semibold opacity-90">
           {isBlocked
             ? 'Bloqueo Operativo'
             : isEvent
@@ -185,7 +185,7 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
                 : booking.sportName || 'Turno'}
         </span>
         {!isBlocked && !isEvent && (
-          <div className="flex items-center gap-1 font-mono font-bold text-xs shrink-0 pl-1">
+          <div className="flex items-center gap-1 font-mono font-bold text-sm shrink-0 pl-1">
             <span>
               {isPaidInFull
                 ? `$${totalPrice.toLocaleString('es-AR')}`
@@ -194,8 +194,27 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
                 : `Debe $${totalPrice.toLocaleString('es-AR')}`}
             </span>
             {booking.isRecurring && (
-              <span title="Turno fijo recurrente">
-                <Repeat className="h-3 w-3 text-white/90 shrink-0 ml-0.5" strokeWidth={2} />
+              <span
+                title={
+                  booking.isLastInSeries && booking.seriesPosition && booking.seriesTotal
+                    ? `Último turno de la tanda semanal (${booking.seriesPosition}/${booking.seriesTotal})`
+                    : booking.seriesPosition && booking.seriesTotal
+                      ? `Turno semanal ${booking.seriesPosition} de ${booking.seriesTotal}`
+                      : 'Turno fijo semanal'
+                }
+                className={
+                  booking.isLastInSeries
+                    ? 'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#D46211] text-white text-sm font-bold ml-1 shadow-sm'
+                    : 'inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-black/25 text-white/95 text-sm font-bold ml-0.5'
+                }
+              >
+                <Repeat className="h-2.5 w-2.5 shrink-0" strokeWidth={2} />
+                {booking.seriesPosition && booking.seriesTotal && (
+                  <span>
+                    {booking.seriesPosition}/{booking.seriesTotal}
+                    {booking.isLastInSeries ? ' Último' : ''}
+                  </span>
+                )}
               </span>
             )}
           </div>

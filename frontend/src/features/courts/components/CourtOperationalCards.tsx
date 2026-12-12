@@ -152,13 +152,13 @@ export const CourtOperationalCards: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#22242B] border border-[#31343E] p-4 rounded-xl shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mr-1">
+          <span className="text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mr-1">
             Deporte:
           </span>
           <button
             type="button"
             onClick={() => setSelectedSport('all')}
-            className={`min-h-[38px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
+            className={`min-h-[38px] px-3.5 py-1.5 text-sm font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
               selectedSport === 'all'
                 ? 'bg-[#D46211] text-white border-[#D46211]'
                 : 'bg-[#17181C] text-[#9497A1] border-[#31343E]/60 hover:text-white hover:bg-[#292A2E]'
@@ -171,7 +171,7 @@ export const CourtOperationalCards: React.FC = () => {
               key={sport}
               type="button"
               onClick={() => setSelectedSport(sport)}
-              className={`min-h-[38px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
+              className={`min-h-[38px] px-3.5 py-1.5 text-sm font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
                 selectedSport.toLowerCase() === sport.toLowerCase()
                   ? 'bg-[#D46211] text-white border-[#D46211]'
                   : 'bg-[#17181C] text-[#9497A1] border-[#31343E]/60 hover:text-white hover:bg-[#292A2E]'
@@ -183,13 +183,13 @@ export const CourtOperationalCards: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mr-1">
+          <span className="text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mr-1">
             Estado:
           </span>
           <button
             type="button"
             onClick={() => setSelectedStatus('all')}
-            className={`min-h-[38px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
+            className={`min-h-[38px] px-3.5 py-1.5 text-sm font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
               selectedStatus === 'all'
                 ? 'bg-[#F2F3F5] text-[#17181C] border-white font-extrabold'
                 : 'bg-[#17181C] text-[#9497A1] border-[#31343E]/60 hover:text-white'
@@ -200,7 +200,7 @@ export const CourtOperationalCards: React.FC = () => {
           <button
             type="button"
             onClick={() => setSelectedStatus('free')}
-            className={`min-h-[38px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
+            className={`min-h-[38px] px-3.5 py-1.5 text-sm font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
               selectedStatus === 'free'
                 ? 'bg-[#327357] text-white border-[#327357]'
                 : 'bg-[#17181C] text-[#9497A1] border-[#31343E]/60 hover:text-white'
@@ -211,7 +211,7 @@ export const CourtOperationalCards: React.FC = () => {
           <button
             type="button"
             onClick={() => setSelectedStatus('busy')}
-            className={`min-h-[38px] px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
+            className={`min-h-[38px] px-3.5 py-1.5 text-sm font-bold uppercase tracking-wider rounded-lg transition-colors cursor-pointer border ${
               selectedStatus === 'busy'
                 ? 'bg-[#D46211] text-white border-[#D46211]'
                 : 'bg-[#17181C] text-[#9497A1] border-[#31343E]/60 hover:text-white'
@@ -251,7 +251,7 @@ export const CourtOperationalCards: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate('/admin/courts?tab=create')}
-            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#D46211] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#E37A24] transition-colors cursor-pointer shadow-sm"
+            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#D46211] text-white text-sm font-bold uppercase tracking-wider hover:bg-[#E37A24] transition-colors cursor-pointer shadow-sm"
           >
             Registrar Primera Cancha
           </button>
@@ -270,7 +270,7 @@ export const CourtOperationalCards: React.FC = () => {
               setSelectedSport('all')
               setSelectedStatus('all')
             }}
-            className="min-h-[44px] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#F2F3F5] bg-[#17181C] border border-[#31343E] hover:bg-[#292A2E] rounded-xl transition-colors inline-flex items-center gap-2 cursor-pointer"
+            className="min-h-[44px] px-5 py-2 text-sm font-bold uppercase tracking-wider text-[#F2F3F5] bg-[#17181C] border border-[#31343E] hover:bg-[#292A2E] rounded-xl transition-colors inline-flex items-center gap-2 cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={2} />
             <span>Restablecer Filtros</span>
@@ -306,40 +306,40 @@ export const CourtOperationalCards: React.FC = () => {
                       </h3>
 
                       {live.state === 'free' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#327357]/20 text-[#92D4B3] border border-[#327357]/40 flex-shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-bold bg-[#327357]/20 text-[#92D4B3] border border-[#327357]/40 flex-shrink-0">
                           <span className="h-2 w-2 rounded-full bg-[#327357] animate-pulse" />
                           <span>{live.badgeLabel}</span>
                         </span>
                       )}
 
                       {live.state === 'busy' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#D46211]/20 text-[#FFB786] border border-[#D46211]/40 flex-shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-bold bg-[#D46211]/20 text-[#FFB786] border border-[#D46211]/40 flex-shrink-0">
                           <span className="h-2 w-2 rounded-full bg-[#D46211]" />
                           <span>{live.badgeLabel}</span>
                         </span>
                       )}
 
                       {live.state === 'blocked' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#17181C] text-[#9497A1] border border-[#31343E] flex-shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-bold bg-[#17181C] text-[#9497A1] border border-[#31343E] flex-shrink-0">
                           <ShieldAlert className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={2} />
                           <span>{live.badgeLabel}</span>
                         </span>
                       )}
 
                       {live.state === 'inactive' && (
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#17181C] text-[#9497A1] border border-[#31343E] flex-shrink-0">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-bold bg-[#17181C] text-[#9497A1] border border-[#31343E] flex-shrink-0">
                           <span>{live.badgeLabel}</span>
                         </span>
                       )}
                     </div>
 
-                    <p className="text-xs font-medium text-[#9497A1] leading-relaxed">
+                    <p className="text-sm font-medium text-[#9497A1] leading-relaxed">
                       {live.detailLabel}
                     </p>
                   </div>
 
                   <div className="pt-3 border-t border-[#31343E] space-y-3">
-                    <div className="flex items-center justify-between text-xs font-mono font-bold text-[#9497A1]">
+                    <div className="flex items-center justify-between text-sm font-mono font-bold text-[#9497A1]">
                       <div className="flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={1.75} />
                         <span>Ocupación de hoy:</span>
@@ -349,7 +349,7 @@ export const CourtOperationalCards: React.FC = () => {
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap gap-2 text-xs font-mono">
+                    <div className="flex flex-wrap gap-2 text-sm font-mono">
                       <span className="bg-[#17181C] text-[#F2F3F5] px-2.5 py-1 font-bold rounded border border-[#31343E]">
                         {court.surfaceType}
                       </span>
@@ -365,7 +365,7 @@ export const CourtOperationalCards: React.FC = () => {
                   </div>
 
                   <div className="pt-3 border-t border-[#31343E] space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-mono font-bold text-[#9497A1] uppercase">
+                    <div className="flex items-center gap-1.5 text-sm font-mono font-bold text-[#9497A1] uppercase">
                       <Clock className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={1.75} />
                       <span>Disciplinas y Tarifas:</span>
                     </div>
@@ -373,7 +373,7 @@ export const CourtOperationalCards: React.FC = () => {
                       {court.sports.map((sport) => (
                         <div
                           key={sport.courtSportId || sport.sportId}
-                          className="bg-[#17181C] border border-[#31343E]/60 rounded-lg p-2 text-xs flex items-center justify-between"
+                          className="bg-[#17181C] border border-[#31343E]/60 rounded-lg p-2 text-sm flex items-center justify-between"
                         >
                           <span className="font-bold text-[#F2F3F5]">{sport.sportName}</span>
                           <span className="font-mono font-bold text-[#327357]">
@@ -391,7 +391,7 @@ export const CourtOperationalCards: React.FC = () => {
                         e.stopPropagation()
                         handleCardClick(court.id)
                       }}
-                      className="min-h-[44px] w-full rounded-xl bg-[#327357] text-white hover:bg-[#285E46] font-bold text-xs uppercase tracking-wider inline-flex items-center justify-between px-5 py-2.5 transition-colors shadow-sm cursor-pointer"
+                      className="min-h-[44px] w-full rounded-xl bg-[#327357] text-white hover:bg-[#285E46] font-bold text-sm uppercase tracking-wider inline-flex items-center justify-between px-5 py-2.5 transition-colors shadow-sm cursor-pointer"
                     >
                       <span>Abrir Planilla de Turnos</span>
                       <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2} />

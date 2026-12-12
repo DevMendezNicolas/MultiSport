@@ -71,11 +71,11 @@ export const DashboardOverview: React.FC = () => {
             <h2 className="text-xl sm:text-2xl font-headline font-black uppercase tracking-tight text-[#F2F3F5]">
               Canchas del Establecimiento
             </h2>
-            <p className="text-xs text-[#9497A1] mt-0.5 font-medium">
+            <p className="text-sm text-[#9497A1] mt-0.5 font-medium">
               Selecciona una cancha para abrir su planilla diaria de turnos y operar en tiempo real
             </p>
           </div>
-          <span className="text-xs font-bold text-[#9497A1] bg-[#22242B] border border-[#31343E] px-3 py-1 rounded-lg self-start sm:self-auto">
+          <span className="text-sm font-bold text-[#9497A1] bg-[#22242B] border border-[#31343E] px-3 py-1 rounded-lg self-start sm:self-auto">
             Estado en Vivo
           </span>
         </div>
@@ -89,7 +89,7 @@ export const DashboardOverview: React.FC = () => {
           <h2 className="text-xl sm:text-2xl font-headline font-black uppercase tracking-tight text-[#F2F3F5]">
             Módulos del Establecimiento
           </h2>
-          <span className="text-xs font-bold text-[#9497A1] bg-[#22242B] border border-[#31343E] px-3 py-1 rounded-lg">
+          <span className="text-sm font-bold text-[#9497A1] bg-[#22242B] border border-[#31343E] px-3 py-1 rounded-lg">
             {modules.length} Módulos Disponibles
           </span>
         </div>
@@ -108,11 +108,11 @@ export const DashboardOverview: React.FC = () => {
                 <div className="absolute inset-0 z-20 flex flex-col items-center justify-center overflow-hidden bg-[#17181C]/50 backdrop-blur-[2px] pointer-events-none select-none">
                   <div className="w-[140%] -rotate-6 bg-gradient-to-r from-[#B84E08] via-[#D46211] to-[#B84E08] text-white py-2 px-4 shadow-2xl border-y-2 border-white/30 flex items-center justify-center gap-2">
                     <Clock className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    <span className="font-headline font-black text-xs tracking-widest uppercase text-white drop-shadow">
+                    <span className="font-headline font-black text-sm tracking-widest uppercase text-white drop-shadow">
                       Próximamente
                     </span>
                   </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#9497A1] bg-[#17181C]/90 px-3 py-1 rounded-full border border-[#31343E] mt-3 shadow-md">
+                  <span className="text-sm font-bold uppercase tracking-wider text-[#9497A1] bg-[#17181C]/90 px-3 py-1 rounded-full border border-[#31343E] mt-3 shadow-md">
                     Módulo en desarrollo
                   </span>
                 </div>
@@ -149,14 +149,14 @@ export const DashboardOverview: React.FC = () => {
                     >
                       {module.title}
                     </h3>
-                    <p className="text-xs text-[#9497A1] leading-relaxed font-medium">
+                    <p className="text-sm text-[#9497A1] leading-relaxed font-medium">
                       {module.description}
                     </p>
                   </div>
 
                   <div className="pt-2">
                     {module.isUpcoming ? (
-                      <div className="min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center justify-between w-full bg-[#17181C] text-[#9497A1] border border-[#31343E]/60 cursor-not-allowed">
+                      <div className="min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold uppercase tracking-wider inline-flex items-center justify-between w-full bg-[#17181C] text-[#9497A1] border border-[#31343E]/60 cursor-not-allowed">
                         <span>Próximamente</span>
                         <Clock className="h-4 w-4 text-[#D46211]" strokeWidth={1.75} />
                       </div>
@@ -164,7 +164,7 @@ export const DashboardOverview: React.FC = () => {
                       <Link
                         to={module.to}
                         className={cn(
-                          'min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider inline-flex items-center justify-between w-full transition-all cursor-pointer',
+                          'min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold uppercase tracking-wider inline-flex items-center justify-between w-full transition-all cursor-pointer',
                           module.isPrimary
                             ? 'bg-[#327357] text-white hover:bg-[#285E46] shadow-sm'
                             : 'bg-[#17181C] text-[#F2F3F5] hover:bg-[#292A2E] border border-[#31343E]'

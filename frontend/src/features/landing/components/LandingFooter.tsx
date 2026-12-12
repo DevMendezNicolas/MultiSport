@@ -9,13 +9,13 @@ export const LandingFooter: React.FC = () => {
         {/* Brand */}
         <div className="flex flex-col items-center md:items-start gap-2">
           <MultiSportLogo />
-          <p className="text-xs text-[#9497A1] font-mono mt-1">
+          <p className="text-sm text-[#9497A1] font-mono mt-1">
             Gestión de turnos y torneos para complejos deportivos de alta rotación.
           </p>
         </div>
 
         {/* Links de navegación */}
-        <div className="flex items-center gap-6 text-xs font-mono uppercase tracking-wider text-[#9497A1]">
+        <div className="flex items-center gap-6 text-sm font-mono uppercase tracking-wider text-[#9497A1]">
           <a href="#agenda-preview" className="hover:text-[#D46211] transition-colors">
             Agenda en Vivo
           </a>
@@ -31,7 +31,7 @@ export const LandingFooter: React.FC = () => {
         </div>
 
         {/* Copyright */}
-        <div className="text-xs text-[#9497A1] font-mono text-center md:text-right">
+        <div className="text-sm text-[#9497A1] font-mono text-center md:text-right">
           © 2026 MultiSport Pro Club OS. Todos los derechos reservados.
         </div>
 

@@ -76,7 +76,7 @@ export const AdminLayout: React.FC = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E] flex items-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[40px] px-3.5 py-1.5 rounded-lg text-sm font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E] flex items-center gap-2 transition-colors cursor-pointer"
             title="Cerrar sesión"
           >
             <LogOut className="h-4 w-4 text-[#D46211]" strokeWidth={1.75} />
@@ -106,7 +106,7 @@ export const AdminLayout: React.FC = () => {
                   title={isSidebarCollapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'min-h-[44px] flex items-center rounded-xl text-xs font-semibold transition-all cursor-pointer',
+                      'min-h-[44px] flex items-center rounded-xl text-sm font-semibold transition-all cursor-pointer',
                       isSidebarCollapsed ? 'w-12 justify-center p-2 mx-auto' : 'w-full gap-3 px-3.5 py-2.5',
                       isActive
                         ? 'bg-[#258653] text-white shadow-sm font-bold'
@@ -127,7 +127,7 @@ export const AdminLayout: React.FC = () => {
               type="button"
               onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
               className={cn(
-                'min-h-[40px] flex items-center rounded-xl text-xs font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E]/60 transition-colors cursor-pointer',
+                'min-h-[40px] flex items-center rounded-xl text-sm font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E]/60 transition-colors cursor-pointer',
                 isSidebarCollapsed ? 'w-12 justify-center p-2 mx-auto' : 'w-full gap-3 px-3.5 py-2'
               )}
               title={isSidebarCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
@@ -179,7 +179,7 @@ export const AdminLayout: React.FC = () => {
                       onClick={() => setMobileMenuOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          'min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors',
+                          'min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors',
                           isActive
                             ? 'bg-[#258653] text-white font-bold'
                             : 'text-[#9497A1] hover:bg-[#22242B] hover:text-white'
@@ -196,7 +196,7 @@ export const AdminLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl text-xs font-semibold text-red-400 bg-red-950/20 border border-red-900/40 p-3 mt-auto cursor-pointer"
+                className="min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl text-sm font-semibold text-red-400 bg-red-950/20 border border-red-900/40 p-3 mt-auto cursor-pointer"
               >
                 <LogOut className="h-4 w-4" strokeWidth={1.75} />
                 <span>Cerrar sesión</span>

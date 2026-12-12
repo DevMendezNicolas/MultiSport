@@ -94,7 +94,7 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
             <h2 className="text-lg font-headline font-bold text-[#F2F3F5]">
               {editingMatch ? 'Editar Cruce Manual' : 'Agregar Cruce Manual'}
             </h2>
-            <p className="text-xs text-[#9497A1]">
+            <p className="text-sm text-[#9497A1]">
               Los cruces repetidos o dobles fechas emiten aviso sin bloquear el guardado.
             </p>
           </div>
@@ -103,13 +103,13 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
 
       <SheetBody className="space-y-4">
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300">
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-300">
             {errorMessage}
           </div>
         )}
 
         {warnings.length > 0 && (
-          <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-600/40 text-xs text-amber-200 space-y-1">
+          <div className="p-3.5 rounded-xl bg-amber-950/30 border border-amber-600/40 text-sm text-amber-200 space-y-1">
             {warnings.map((w) => (
               <div key={w.code} className="flex items-center gap-2">
                 <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -120,7 +120,7 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Fase</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Fase</label>
           <select
             value={stageId}
             onChange={(e) => {
@@ -139,7 +139,7 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
 
         {selectedStage?.stageType === 'groups' && stageGroups.length > 0 && (
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Zona</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Zona</label>
             <select
               value={groupId}
               onChange={(e) => setGroupId(e.target.value)}
@@ -157,7 +157,7 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">N° Fecha</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">N° Fecha</label>
             <input
               type="number"
               min={1}
@@ -172,7 +172,7 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Etiqueta</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Etiqueta</label>
             <input
               type="text"
               value={roundLabel}
@@ -181,7 +181,7 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Vuelta</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Vuelta</label>
             <select
               value={legNumber}
               onChange={(e) => setLegNumber(Number(e.target.value))}
@@ -194,7 +194,7 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Equipo Local *</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Equipo Local *</label>
           <select
             required
             value={homeTeamId}
@@ -211,7 +211,7 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Equipo Visitante *</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Equipo Visitante *</label>
           <select
             required
             value={awayTeamId}
@@ -232,14 +232,14 @@ const ManualMatchForm: React.FC<Omit<ManualMatchSheetProps, 'isOpen'>> = ({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white cursor-pointer"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={upsertMutation.isPending}
-          className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+          className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
         >
           {upsertMutation.isPending ? 'Guardando...' : 'Guardar cruce'}
         </button>

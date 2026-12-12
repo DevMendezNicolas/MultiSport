@@ -297,7 +297,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
       <div className="space-y-1 border-b border-[#31343E] pb-4">
         <Link
           to={mode === 'edit' && id ? `/admin/events/${id}` : '/admin/events'}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9497A1] hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#9497A1] hover:text-white transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={2} />
           <span>{mode === 'edit' ? 'Volver al detalle del evento' : 'Volver a Eventos'}</span>
@@ -305,7 +305,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
         <h1 className="text-2xl font-headline font-black text-[#F2F3F5] tracking-tight">
           {mode === 'edit' ? 'Editar Evento' : 'Nuevo Evento'}
         </h1>
-        <p className="text-xs text-[#9497A1]">
+        <p className="text-sm text-[#9497A1]">
           Los eventos pueden operar fuera del horario habitual de las canchas, respetando la grilla de 15 minutos y sin superponer reservas activas.
         </p>
       </div>
@@ -328,7 +328,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2 space-y-1.5">
-                <label htmlFor="event-title" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-title" className="text-sm font-bold text-[#9497A1] block">
                   Nombre o título del evento *
                 </label>
                 <input
@@ -344,7 +344,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-type" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-type" className="text-sm font-bold text-[#9497A1] block">
                   Categoría *
                 </label>
                 <select
@@ -362,7 +362,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-attendees" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-attendees" className="text-sm font-bold text-[#9497A1] block">
                   Asistentes estimados (opcional)
                 </label>
                 <NumericInput
@@ -383,14 +383,14 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
                 <Clock className="h-4 w-4 text-[#258653]" strokeWidth={1.75} />
                 <span>Fecha y franja horaria</span>
               </h2>
-              <span className="text-[11px] font-semibold text-[#9497A1]">
+              <span className="text-sm font-semibold text-[#9497A1]">
                 Intervalos de 15 min · Máx. 24 hs
               </span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="event-start-date" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-start-date" className="text-sm font-bold text-[#9497A1] block">
                   Fecha de inicio *
                 </label>
                 <input
@@ -404,7 +404,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-start-time" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-start-time" className="text-sm font-bold text-[#9497A1] block">
                   Hora inicio (cada 15m) *
                 </label>
                 <select
@@ -422,7 +422,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-end-day" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-end-day" className="text-sm font-bold text-[#9497A1] block">
                   Día de cierre *
                 </label>
                 <select
@@ -443,7 +443,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-end-time" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-end-time" className="text-sm font-bold text-[#9497A1] block">
                   Hora fin (cada 15m) *
                 </label>
                 <select
@@ -462,7 +462,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
             </div>
 
             {scheduleValidation.error && (
-              <p className="text-xs font-semibold text-red-400">{scheduleValidation.error}</p>
+              <p className="text-sm font-semibold text-red-400">{scheduleValidation.error}</p>
             )}
           </section>
 
@@ -472,7 +472,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               <h2 className="text-sm font-headline font-bold text-[#F2F3F5]">
                 Canchas a reservar *
               </h2>
-              <span className="text-xs font-bold text-[#4ADE80]">
+              <span className="text-sm font-bold text-[#4ADE80]">
                 {selectedCourtIds.length} {selectedCourtIds.length === 1 ? 'seleccionada' : 'seleccionadas'}
               </span>
             </div>
@@ -503,7 +503,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-bold truncate">{court.name}</p>
-                        <p className="text-[11px] text-[#9497A1] truncate">
+                        <p className="text-sm text-[#9497A1] truncate">
                           {court.sports.map((s) => s.sportName).join(' · ') || court.surfaceType}
                         </p>
                       </div>
@@ -532,7 +532,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="event-surcharge" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-surcharge" className="text-sm font-bold text-[#9497A1] block">
                   Recargo (%)
                 </label>
                 <div className="relative">
@@ -548,7 +548,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-discount-type" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-discount-type" className="text-sm font-bold text-[#9497A1] block">
                   Tipo de descuento
                 </label>
                 <select
@@ -568,7 +568,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-discount-value" className="text-xs font-bold text-[#9497A1] block">
+                <label htmlFor="event-discount-value" className="text-sm font-bold text-[#9497A1] block">
                   {discountType === 'percentage' ? 'Descuento (%)' : 'Descuento ($)'}
                 </label>
                 <NumericInput
@@ -585,7 +585,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
             {mode === 'create' && (
               <div className="pt-4 border-t border-[#31343E] grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="event-initial-payment" className="text-xs font-bold text-[#9497A1] block">
+                  <label htmlFor="event-initial-payment" className="text-sm font-bold text-[#9497A1] block">
                     Seña o pago inicial (opcional)
                   </label>
                   <div className="relative">
@@ -601,7 +601,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="event-payment-method" className="text-xs font-bold text-[#9497A1] block">
+                  <label htmlFor="event-payment-method" className="text-sm font-bold text-[#9497A1] block">
                     Medio de pago inicial
                   </label>
                   <select
@@ -621,7 +621,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
             )}
 
             <div className="space-y-1.5">
-              <label htmlFor="event-notes" className="text-xs font-bold text-[#9497A1] block">
+              <label htmlFor="event-notes" className="text-sm font-bold text-[#9497A1] block">
                 Observaciones internas (opcional)
               </label>
               <textarea
@@ -637,7 +637,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
           </section>
 
           {formError && (
-            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/40 text-xs font-semibold text-red-200">
+            <div className="p-3.5 rounded-xl bg-red-950/40 border border-red-500/40 text-sm font-semibold text-red-200">
               {formError}
             </div>
           )}
@@ -646,14 +646,14 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
           <div className="flex flex-wrap items-center justify-end gap-3">
             <Link
               to={mode === 'edit' && id ? `/admin/events/${id}` : '/admin/events'}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#22242B] border border-[#31343E] text-xs font-bold text-[#F2F3F5] hover:bg-[#2B2E36] inline-flex items-center"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#22242B] border border-[#31343E] text-sm font-bold text-[#F2F3F5] hover:bg-[#2B2E36] inline-flex items-center"
             >
               Cancelar
             </Link>
             <button
               type="submit"
               disabled={isSubmitting || Boolean(quote?.hasConflicts) || !scheduleValidation.isValid}
-              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-xs font-bold text-white inline-flex items-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-sm font-bold text-white inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
               <CalendarRange className="h-4 w-4" strokeWidth={2} />
               <span>

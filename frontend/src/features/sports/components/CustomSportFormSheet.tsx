@@ -78,14 +78,14 @@ const CustomSportFormContent: React.FC<{
 
       <SheetBody className="space-y-5">
         {errorMessage && (
-          <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-3.5 flex items-start gap-2.5 text-xs text-red-200">
+          <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-3.5 flex items-start gap-2.5 text-sm text-red-200">
             <AlertCircle className="h-4 w-4 text-red-400 shrink-0 mt-0.5" strokeWidth={2} />
             <span>{errorMessage}</span>
           </div>
         )}
 
         <div className="space-y-1.5">
-          <label htmlFor="custom-sport-name" className="block text-xs font-semibold text-[#9497A1]">
+          <label htmlFor="custom-sport-name" className="block text-sm font-semibold text-[#9497A1]">
             Nombre del deporte *
           </label>
           <input
@@ -103,7 +103,7 @@ const CustomSportFormContent: React.FC<{
         <div className="space-y-1.5">
           <label
             htmlFor="custom-sport-max-players"
-            className="block text-xs font-semibold text-[#9497A1]"
+            className="block text-sm font-semibold text-[#9497A1]"
           >
             Máximo de jugadores en cancha *
           </label>
@@ -119,7 +119,7 @@ const CustomSportFormContent: React.FC<{
             }}
             className="w-full min-h-[44px] text-base sm:text-sm font-mono rounded-xl border border-[#31343E] bg-[#22242B] px-3.5 py-2.5 text-[#F2F3F5] focus:border-[#258653] outline-hidden"
           />
-          <p className="text-xs text-[#9497A1]">
+          <p className="text-sm text-[#9497A1]">
             Se utiliza como capacidad de referencia al crear canchas y torneos en tu complejo.
           </p>
         </div>
@@ -130,14 +130,14 @@ const CustomSportFormContent: React.FC<{
           type="button"
           onClick={onClose}
           disabled={isSubmitting}
-          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
+          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white transition-colors cursor-pointer disabled:opacity-50"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
         >
           <Check className="h-4 w-4" strokeWidth={2} />
           <span>{isSubmitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Crear deporte'}</span>

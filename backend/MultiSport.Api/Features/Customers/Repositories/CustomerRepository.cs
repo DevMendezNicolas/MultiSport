@@ -339,7 +339,11 @@ public sealed class CustomerRepository : ICustomerRepository
                 SELECT
                     r.id AS Id,
                     'recurring_rule' AS ActivityType,
-                    CONCAT('Turno Fijo de ', s.name) AS Title,
+                    CASE
+                        WHEN r.generation_mode = 'finite_materialized'
+                            THEN CONCAT('Tanda semanal (', r.planned_occurrences, ' turnos) de ', s.name)
+                        ELSE CONCAT('Turno Fijo de ', s.name)
+                    END AS Title,
                     CASE WHEN r.is_active THEN 'active' ELSE 'inactive' END AS Status,
                     NULL::timestamptz AS StartTimeUtc,
                     NULL::timestamptz AS EndTimeUtc,

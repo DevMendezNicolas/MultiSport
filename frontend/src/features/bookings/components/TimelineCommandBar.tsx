@@ -43,7 +43,7 @@ export const TimelineCommandBar: React.FC<TimelineCommandBarProps> = ({
             <ChevronLeft className="h-4 w-4" strokeWidth={2} />
           </button>
 
-          <div className="px-3 py-1 text-[#F2F3F5] flex items-center gap-2 text-xs font-bold font-headline">
+          <div className="px-3 py-1 text-[#F2F3F5] flex items-center gap-2 text-sm font-bold font-headline">
             <Calendar className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={2} />
             <span>Semana {rangeLabel}</span>
           </div>
@@ -61,7 +61,7 @@ export const TimelineCommandBar: React.FC<TimelineCommandBarProps> = ({
         <button
           type="button"
           onClick={onGoToToday}
-          className="bg-[#292A2E] hover:bg-[#31343E] text-[#F2F3F5] px-3 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors flex items-center gap-1.5 border border-[#31343E]"
+          className="bg-[#292A2E] hover:bg-[#31343E] text-[#F2F3F5] px-3 py-2 rounded-lg text-sm font-bold uppercase tracking-wider transition-colors flex items-center gap-1.5 border border-[#31343E]"
         >
           <Calendar className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={2} />
           <span>Ir a Hoy</span>
@@ -69,7 +69,7 @@ export const TimelineCommandBar: React.FC<TimelineCommandBarProps> = ({
       </div>
 
       {/* Leyenda de Estados Cromáticos */}
-      <div className="flex flex-wrap items-center gap-3 bg-[#17181C] px-3.5 py-2 rounded-lg border border-[#31343E]/60 text-xs text-[#9497A1]">
+      <div className="flex flex-wrap items-center gap-3 bg-[#17181C] px-3.5 py-2 rounded-lg border border-[#31343E]/60 text-sm text-[#9497A1]">
         <div className="flex items-center gap-1.5">
           <div className="w-3 h-3 rounded bg-[#327357]" />
           <span>Pagado Total</span>
@@ -102,7 +102,7 @@ export const TimelineCommandBar: React.FC<TimelineCommandBarProps> = ({
         <button
           type="button"
           onClick={onOpenNewBooking}
-          className="bg-[#D46211] hover:bg-[#E37A24] text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-lg transition-transform active:scale-95 flex items-center gap-1.5 shadow-md cursor-pointer"
+          className="bg-[#D46211] hover:bg-[#E37A24] text-white text-sm font-bold px-4 py-2 rounded-lg transition-transform active:scale-95 flex items-center gap-1.5 shadow-md cursor-pointer"
         >
           <Plus className="h-4 w-4" strokeWidth={2} />
           <span>Nuevo Turno</span>

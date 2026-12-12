@@ -14,6 +14,7 @@ import {
   CreditCard,
   Banknote,
   Building,
+  AlertCircle,
 } from 'lucide-react'
 import {
   Sheet,
@@ -27,8 +28,14 @@ import {
   useCreateBlock,
   useCustomerSearch,
   usePriceQuote,
+  extractRecurringConflicts,
 } from '../hooks/useBookings'
-import type { DailyGridCourtItem, CustomerLookupDto, GridSportItem } from '../types'
+import type {
+  DailyGridCourtItem,
+  CustomerLookupDto,
+  GridSportItem,
+  RecurringConflictItem,
+} from '../types'
 import {
   getCourtDayOperatingIntervals,
   isIntervalCoveredByOperatingWindows,
@@ -85,6 +92,9 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   const [customerEmail, setCustomerEmail] = useState('')
   const [notes, setNotes] = useState('')
   const [isRecurring, setIsRecurring] = useState(false)
+  const [recurringWeeks, setRecurringWeeks] = useState<4 | 8 | 12>(4)
+  const [skipConflicts, setSkipConflicts] = useState(false)
+  const [recurringConflicts, setRecurringConflicts] = useState<RecurringConflictItem[]>([])
 
   // Precios y señas
   const [quotedPrice, setQuotedPrice] = useState<number>(0)
@@ -152,6 +162,9 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
       setCustomerEmail('')
       setNotes('')
       setIsRecurring(false)
+      setRecurringWeeks(4)
+      setSkipConflicts(false)
+      setRecurringConflicts([])
       setOverridePrice(false)
       setDiscountPercent(null)
       setMode('booking')
@@ -589,26 +602,36 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
       new Date(startDateTimeUtc).getTime() + customDurationMinutes * 60 * 1000
     ).toISOString()
 
-    await createBookingMutation.mutateAsync({
-      courtId,
-      sportId,
-      customerName: customerName.trim(),
-      customerPhone: customerPhone.trim(),
-      customerEmail: customerEmail.trim() || null,
-      startTimeUtc: startDateTimeUtc,
-      endTimeUtc: endDateTimeUtc,
-      customPrice:
-        overridePrice || (discountPercent !== null && discountPercent > 0)
-          ? effectivePrice
-          : null,
-      depositAmount,
-      paymentMethod: depositAmount > 0 ? paymentMethod : null,
-      isRecurring,
-      notes: notes.trim() || null,
-      customerId: selectedCustomerId,
-    })
+    setRecurringConflicts([])
+    try {
+      await createBookingMutation.mutateAsync({
+        courtId,
+        sportId,
+        customerName: customerName.trim(),
+        customerPhone: customerPhone.trim(),
+        customerEmail: customerEmail.trim() || null,
+        startTimeUtc: startDateTimeUtc,
+        endTimeUtc: endDateTimeUtc,
+        customPrice:
+          overridePrice || (discountPercent !== null && discountPercent > 0)
+            ? effectivePrice
+            : null,
+        depositAmount,
+        paymentMethod: depositAmount > 0 ? paymentMethod : null,
+        isRecurring,
+        recurringWeeks: isRecurring ? recurringWeeks : null,
+        skipConflicts: isRecurring ? skipConflicts : false,
+        notes: notes.trim() || null,
+        customerId: selectedCustomerId,
+      })
 
-    onClose()
+      onClose()
+    } catch (error) {
+      const conflicts = extractRecurringConflicts(error)
+      if (conflicts.length > 0) {
+        setRecurringConflicts(conflicts)
+      }
+    }
   }
 
   const isSubmitting = createBookingMutation.isPending || createBlockMutation.isPending
@@ -641,7 +664,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
               type="button"
               onClick={() => setMode('booking')}
               className={cn(
-                'flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer',
+                'flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer',
                 mode === 'booking'
                   ? 'bg-[#22242B] text-[#F2F3F5] shadow-sm border border-[#31343E]'
                   : 'text-[#9497A1] hover:text-[#F2F3F5]'
@@ -653,7 +676,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
               type="button"
               onClick={() => setMode('block')}
               className={cn(
-                'flex-1 py-2 text-xs font-bold rounded-lg transition-all cursor-pointer',
+                'flex-1 py-2 text-sm font-bold rounded-lg transition-all cursor-pointer',
                 mode === 'block'
                   ? 'bg-[#22242B] text-[#D46211] shadow-sm border border-[#31343E]'
                   : 'text-[#9497A1] hover:text-[#F2F3F5]'
@@ -666,7 +689,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
           {/* Configuración de Cancha y Disciplina */}
           <div className="space-y-4">
             <div>
-              <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+              <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                 Cancha Seleccionada
               </label>
               <select
@@ -684,11 +707,11 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
 
             {mode === 'booking' && selectedCourt && (
               <div>
-                <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                   Disciplina Deportiva
                 </label>
                 {availableSports.length === 0 ? (
-                  <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-900/40 text-xs text-amber-300 font-medium">
+                  <div className="p-3.5 rounded-xl bg-amber-950/20 border border-amber-900/40 text-sm text-amber-300 font-medium">
                     No hay disciplinas configuradas en esta cancha que entren en el tiempo disponible ({maxAvailableMinutes} min).
                   </div>
                 ) : (
@@ -708,7 +731,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                         <span className="text-sm font-bold text-[#F2F3F5]">{s.name}</span>
                         <span
                           className={cn(
-                            'text-xs font-mono font-bold mt-0.5',
+                            'text-sm font-mono font-bold mt-0.5',
                             sportId === s.sportId ? 'text-[#4ADE80]' : 'text-[#9497A1]'
                           )}
                         >
@@ -727,7 +750,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
             <div className="space-y-4 pt-2 border-t border-[#31343E]">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Fecha de Inicio
                   </label>
                   <input
@@ -745,7 +768,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Hora de Inicio
                   </label>
                   <select
@@ -769,7 +792,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Fecha de Finalización
                   </label>
                   <input
@@ -782,7 +805,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Hora de Finalización
                   </label>
                   <select
@@ -805,7 +828,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                   Motivo del Bloqueo
                 </label>
                 <input
@@ -824,7 +847,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
               {/* Horario de Inicio y Finalización */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Hora de Inicio
                   </label>
                   <select
@@ -845,7 +868,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Hora de Finalización
                   </label>
                   <div className="flex items-center h-[42px] px-3.5 rounded-xl border border-[#31343E] bg-[#111215] text-[#9497A1] text-sm font-mono font-bold">
@@ -857,7 +880,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
               {/* Autocompletado de Cliente */}
               <div className="space-y-3 pt-3 border-t border-[#31343E]">
                 <div className="relative">
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Buscar Cliente Frecuente (por Teléfono o Nombre)
                   </label>
                   <div className="relative">
@@ -885,10 +908,10 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                             <span className="text-sm font-bold text-[#F2F3F5] block">
                               {cust.name}
                             </span>
-                            <span className="text-xs font-mono font-bold text-[#9497A1]">{cust.phone}</span>
+                            <span className="text-sm font-mono font-bold text-[#9497A1]">{cust.phone}</span>
                           </div>
                           {cust.email && (
-                            <span className="text-xs font-mono text-[#6C707E]">{cust.email}</span>
+                            <span className="text-sm font-mono text-[#6C707E]">{cust.email}</span>
                           )}
                         </button>
                       ))}
@@ -898,7 +921,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                    <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                       Nombre Completo *
                     </label>
                     <div className="relative">
@@ -918,7 +941,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                    <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                       Teléfono WhatsApp *
                     </label>
                     <div className="relative">
@@ -943,7 +966,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Correo Electrónico (Opcional)
                   </label>
                   <div className="relative">
@@ -970,7 +993,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                       Precio del Turno
                     </span>
                     {discountPercent && (
-                      <span className="text-xs font-mono font-bold text-[#4ADE80] block mt-0.5">
+                      <span className="text-sm font-mono font-bold text-[#4ADE80] block mt-0.5">
                         -{discountPercent}% aplicado (Base: ${basePrice.toLocaleString('es-AR')})
                       </span>
                     )}
@@ -1010,14 +1033,14 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                 {/* Descuentos Rápidos */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider">
+                    <label className="text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider">
                       Descuento Rápido
                     </label>
                     {discountPercent && (
                       <button
                         type="button"
                         onClick={() => handleToggleDiscount(discountPercent)}
-                        className="text-[11px] font-mono font-bold text-[#D46211] hover:underline cursor-pointer"
+                        className="text-sm font-mono font-bold text-[#D46211] hover:underline cursor-pointer"
                       >
                         Quitar descuento
                       </button>
@@ -1030,7 +1053,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                         type="button"
                         onClick={() => handleToggleDiscount(percent)}
                         className={cn(
-                          'py-2 rounded-xl border text-xs font-mono font-bold transition-all cursor-pointer text-center',
+                          'py-2 rounded-xl border text-sm font-mono font-bold transition-all cursor-pointer text-center',
                           discountPercent === percent
                             ? 'border-[#327357] bg-[#327357]/20 text-[#4ADE80] ring-1 ring-[#327357]'
                             : 'border-[#31343E] bg-[#22242B] hover:bg-[#111215] text-[#9497A1] hover:text-[#F2F3F5]'
@@ -1058,7 +1081,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                       type="button"
                       onClick={() => handleSetDepositMode('100')}
                       className={cn(
-                        'py-2 text-xs font-bold rounded-xl border transition-all cursor-pointer text-center',
+                        'py-2 text-sm font-bold rounded-xl border transition-all cursor-pointer text-center',
                         depositType === '100'
                           ? 'border-[#327357] bg-[#327357]/20 text-[#4ADE80]'
                           : 'border-[#31343E] bg-[#22242B] hover:bg-[#111215] text-[#9497A1] hover:text-[#F2F3F5]'
@@ -1070,7 +1093,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                       type="button"
                       onClick={() => handleSetDepositMode('50')}
                       className={cn(
-                        'py-2 text-xs font-bold rounded-xl border transition-all cursor-pointer text-center',
+                        'py-2 text-sm font-bold rounded-xl border transition-all cursor-pointer text-center',
                         depositType === '50'
                           ? 'border-[#327357] bg-[#327357]/20 text-[#4ADE80]'
                           : 'border-[#31343E] bg-[#22242B] hover:bg-[#111215] text-[#9497A1] hover:text-[#F2F3F5]'
@@ -1082,7 +1105,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                       type="button"
                       onClick={() => handleSetDepositMode('0')}
                       className={cn(
-                        'py-2 text-xs font-bold rounded-xl border transition-all cursor-pointer text-center',
+                        'py-2 text-sm font-bold rounded-xl border transition-all cursor-pointer text-center',
                         depositType === '0'
                           ? 'border-[#327357] bg-[#327357]/20 text-[#4ADE80]'
                           : 'border-[#31343E] bg-[#22242B] hover:bg-[#111215] text-[#9497A1] hover:text-[#F2F3F5]'
@@ -1094,7 +1117,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                       type="button"
                       onClick={() => handleSetDepositMode('custom')}
                       className={cn(
-                        'py-2 text-xs font-bold rounded-xl border transition-all cursor-pointer text-center',
+                        'py-2 text-sm font-bold rounded-xl border transition-all cursor-pointer text-center',
                         depositType === 'custom'
                           ? 'border-[#D46211] bg-[#D46211]/20 text-[#FFB786]'
                           : 'border-[#31343E] bg-[#22242B] hover:bg-[#111215] text-[#9497A1] hover:text-[#F2F3F5]'
@@ -1125,11 +1148,11 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                         />
                       </div>
                       {isDepositExceedingTotal ? (
-                        <span className="text-[11px] font-mono text-red-400 font-semibold mt-1 block">
+                        <span className="text-sm font-mono text-red-400 font-semibold mt-1 block">
                           El valor de la seña (${depositAmount.toLocaleString('es-AR')}) no puede superar el valor total del turno (${effectivePrice.toLocaleString('es-AR')}).
                         </span>
                       ) : (
-                        <span className="text-[11px] font-mono text-[#9497A1] mt-1 block">
+                        <span className="text-sm font-mono text-[#9497A1] mt-1 block">
                           Saldo a liquidar en cancha: ${(Math.max(0, effectivePrice - depositAmount)).toLocaleString('es-AR')}
                         </span>
                       )}
@@ -1151,7 +1174,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                             type="button"
                             onClick={() => setPaymentMethod(item.id as typeof paymentMethod)}
                             className={cn(
-                              'flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer',
+                              'flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl border text-sm font-bold transition-all cursor-pointer',
                               paymentMethod === item.id
                                 ? 'border-[#D46211] bg-[#D46211]/20 text-[#FFB786]'
                                 : 'border-[#31343E] bg-[#22242B] hover:bg-[#111215] text-[#9497A1] hover:text-[#F2F3F5]'
@@ -1167,28 +1190,119 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                 </div>
 
                 {/* Turno Fijo Semanal */}
-                <div className="flex items-center justify-between p-3.5 rounded-xl bg-[#22242B] border border-[#31343E]">
-                  <div className="flex items-center gap-2.5">
-                    <Repeat className="h-4 w-4 text-[#D46211]" strokeWidth={1.75} />
-                    <div>
-                      <span className="text-sm font-bold text-[#F2F3F5] block">
-                        Turno Fijo Semanal
-                      </span>
-                      <span className="text-xs font-medium text-[#9497A1]">
-                        Reservar automáticamente todas las semanas en este horario
-                      </span>
+                <div className="p-3.5 rounded-xl bg-[#22242B] border border-[#31343E] space-y-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <Repeat className="h-4 w-4 text-[#258653]" strokeWidth={1.75} />
+                      <div>
+                        <span className="text-sm font-bold text-[#F2F3F5] block">
+                          Turno Fijo Semanal
+                        </span>
+                        <span className="text-sm font-medium text-[#9497A1]">
+                          Generar una tanda finita de turnos editables de forma individual
+                        </span>
+                      </div>
                     </div>
+                    <input
+                      type="checkbox"
+                      checked={isRecurring}
+                      onChange={(e) => {
+                        setIsRecurring(e.target.checked)
+                        setRecurringConflicts([])
+                        if (!e.target.checked) {
+                          setSkipConflicts(false)
+                        }
+                      }}
+                      className="h-5 w-5 text-[#258653] rounded border-[#31343E] bg-[#17181C] focus:ring-[#258653] cursor-pointer"
+                    />
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={isRecurring}
-                    onChange={(e) => setIsRecurring(e.target.checked)}
-                    className="h-4 w-4 text-[#327357] rounded border-[#31343E] bg-[#17181C] focus:ring-[#327357] cursor-pointer"
-                  />
+
+                  {isRecurring && (
+                    <div className="space-y-3 pt-3 border-t border-[#31343E]">
+                      <div className="space-y-1.5">
+                        <span className="text-sm font-semibold text-[#9497A1] block">
+                          Cantidad de semanas a generar
+                        </span>
+                        <div className="grid grid-cols-3 gap-2">
+                          {([4, 8, 12] as const).map((weeks) => {
+                            const active = recurringWeeks === weeks
+                            return (
+                              <button
+                                key={weeks}
+                                type="button"
+                                onClick={() => {
+                                  setRecurringWeeks(weeks)
+                                  setRecurringConflicts([])
+                                }}
+                                className={cn(
+                                  'min-h-[44px] rounded-xl border text-sm font-bold transition-colors cursor-pointer',
+                                  active
+                                    ? 'bg-[#258653] border-[#258653] text-white'
+                                    : 'bg-[#17181C] border-[#31343E] text-[#9497A1] hover:text-white'
+                                )}
+                              >
+                                {weeks} semanas
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="rounded-lg bg-[#17181C] border border-[#31343E] px-3 py-2.5 text-sm text-[#9497A1] space-y-1">
+                        <p className="text-[#F2F3F5] font-semibold">
+                          {(() => {
+                            const [y, m, d] = defaultDate.split('-').map(Number)
+                            const endObj = new Date(y, m - 1, d)
+                            endObj.setDate(endObj.getDate() + (recurringWeeks - 1) * 7)
+                            const endLabel = endObj.toLocaleDateString('es-AR', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                            })
+                            const startLabel = new Date(y, m - 1, d).toLocaleDateString('es-AR', {
+                              day: '2-digit',
+                              month: '2-digit',
+                              year: 'numeric',
+                            })
+                            return `Del ${startLabel} al ${endLabel} (${recurringWeeks} turnos)`
+                          })()}
+                        </p>
+                        <p>
+                          Precio por turno: ${effectivePrice.toLocaleString('es-AR')}. La seña inicial aplica al 1.º turno; los restantes quedan pendientes.
+                        </p>
+                      </div>
+
+                      <label className="flex items-start gap-2.5 text-sm text-[#F2F3F5] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={skipConflicts}
+                          onChange={(e) => setSkipConflicts(e.target.checked)}
+                          className="h-4 w-4 mt-0.5 text-[#258653] rounded border-[#31343E] bg-[#17181C] cursor-pointer"
+                        />
+                        <span>Omitir fechas ocupadas y crear las disponibles</span>
+                      </label>
+
+                      {recurringConflicts.length > 0 && (
+                        <div className="rounded-xl border border-red-500/40 bg-red-950/30 p-3 space-y-2 text-sm text-red-200">
+                          <div className="flex items-center gap-1.5 font-bold text-red-300">
+                            <AlertCircle className="h-4 w-4 shrink-0" strokeWidth={2} />
+                            <span>Fechas con conflicto detectadas ({recurringConflicts.length})</span>
+                          </div>
+                          <ul className="space-y-1 pl-1">
+                            {recurringConflicts.map((c) => (
+                              <li key={`${c.date}-${c.startTime}`} className="text-sm leading-snug">
+                                <strong className="text-white">{c.date}</strong> ({c.startTime}-{c.endTime} hs): {c.reason}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
+                  <label className="block text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider mb-1.5">
                     Notas u Observaciones
                   </label>
                   <textarea
@@ -1209,7 +1323,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
-            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl border border-[#31343E] text-xs font-bold uppercase tracking-wider text-[#9497A1] bg-[#22242B] hover:bg-[#282A32] hover:text-[#F2F3F5] transition-colors cursor-pointer"
+            className="w-full sm:w-auto min-h-[44px] px-5 py-2.5 rounded-xl border border-[#31343E] text-sm font-bold uppercase tracking-wider text-[#9497A1] bg-[#22242B] hover:bg-[#282A32] hover:text-[#F2F3F5] transition-colors cursor-pointer"
           >
             Cancelar
           </button>
@@ -1223,7 +1337,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                 (availableBlockStartTimes.length === 0 || availableBlockEndTimes.length === 0))
             }
             className={cn(
-              'w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider text-white transition-colors shadow-sm cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2',
+              'w-full sm:w-auto min-h-[44px] px-6 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider text-white transition-colors shadow-sm cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2',
               mode === 'booking'
                 ? 'bg-[#327357] hover:bg-[#285E46] active:bg-[#1E4B37]'
                 : 'bg-[#D46211] hover:bg-[#B8530C] active:bg-[#9B4408]'

@@ -794,7 +794,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                 >
                   <div className="flex items-center justify-between gap-1 w-full">
                     <span
-                      className={`text-xs font-bold uppercase tracking-wider truncate ${
+                      className={`text-sm font-bold uppercase tracking-wider truncate ${
                         isCurrent ? 'text-emerald-400' : ''
                       }`}
                     >
@@ -804,7 +804,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                       <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" strokeWidth={2.5} />
                     )}
                   </div>
-                  <span className="text-[11px] font-mono text-[#9497A1] truncate hidden sm:block">
+                  <span className="text-sm font-mono text-[#9497A1] truncate hidden sm:block">
                     {step.description}
                   </span>
                 </button>
@@ -829,10 +829,10 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
           {currentStep === 'infrastructure' && (
             <div className="space-y-5 animate-in fade-in-50 duration-200">
               <div className="border-b border-[#31343E] pb-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2F3F5] font-headline">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#F2F3F5] font-headline">
                   Infraestructura y Superficie
                 </h3>
-                <p className="text-xs font-medium text-[#9497A1] mt-0.5">
+                <p className="text-sm font-medium text-[#9497A1] mt-0.5">
                   Identificá el espacio y sus condiciones estructurales.
                 </p>
               </div>
@@ -840,7 +840,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
               <div className="space-y-1.5">
                 <label
                   htmlFor="court-name"
-                  className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider block"
+                  className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider block"
                 >
                   Nombre de Cancha *
                 </label>
@@ -859,13 +859,13 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                       : 'border-[#31343E] focus:border-[#258653]'
                   }`}
                 />
-                {errors.name && <p className="text-xs text-red-400 font-mono mt-1">{errors.name}</p>}
+                {errors.name && <p className="text-sm text-red-400 font-mono mt-1">{errors.name}</p>}
               </div>
 
               <div className="space-y-1.5">
                 <label
                   htmlFor="surface-type"
-                  className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider block"
+                  className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider block"
                 >
                   Tipo de Superficie *
                 </label>
@@ -889,7 +889,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   ))}
                 </select>
                 {errors.surfaceType && (
-                  <p className="text-xs text-red-400 font-mono mt-1">{errors.surfaceType}</p>
+                  <p className="text-sm text-red-400 font-mono mt-1">{errors.surfaceType}</p>
                 )}
               </div>
 
@@ -904,7 +904,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   />
                   <label
                     htmlFor="is-covered"
-                    className="text-xs font-bold uppercase tracking-wider text-[#F2F3F5] cursor-pointer select-none"
+                    className="text-sm font-bold uppercase tracking-wider text-[#F2F3F5] cursor-pointer select-none"
                   >
                     Techada / Cubierta
                   </label>
@@ -920,7 +920,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   />
                   <label
                     htmlFor="has-lighting"
-                    className="text-xs font-bold uppercase tracking-wider text-[#F2F3F5] cursor-pointer select-none"
+                    className="text-sm font-bold uppercase tracking-wider text-[#F2F3F5] cursor-pointer select-none"
                   >
                     Con Iluminación Artificial
                   </label>
@@ -933,26 +933,26 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
           {currentStep === 'sports_pricing' && (
             <div className="space-y-6 animate-in fade-in-50 duration-200">
               <div className="border-b border-[#31343E] pb-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2F3F5] font-headline">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-[#F2F3F5] font-headline">
                   Deportes Admitidos y Tarifas
                 </h3>
-                <p className="text-xs font-medium text-[#9497A1] mt-0.5">
+                <p className="text-sm font-medium text-[#9497A1] mt-0.5">
                   Definí las disciplinas que se juegan en este espacio y la modalidad tarifaria.
                 </p>
               </div>
 
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <label className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider">
+                  <label className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider">
                     Disciplinas Permitidas * ({formData.sportIds.length} seleccionadas)
                   </label>
                   <div className="flex items-center gap-3">
-                    <span className="text-[11px] font-mono text-[#9497A1]">
+                    <span className="text-sm font-mono text-[#9497A1]">
                       La primera define la imagen de referencia
                     </span>
                     <Link
                       to="/admin/sports"
-                      className="text-xs font-semibold text-[#258653] hover:text-[#4ADE80] underline underline-offset-2 transition-colors"
+                      className="text-sm font-semibold text-[#258653] hover:text-[#4ADE80] underline underline-offset-2 transition-colors"
                     >
                       Gestionar deportes
                     </Link>
@@ -972,7 +972,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                           key={sport.id}
                           type="button"
                           onClick={() => toggleSport(sport.id)}
-                          className={`min-h-[44px] px-3.5 py-2.5 rounded-xl text-left border text-xs font-bold uppercase tracking-wider transition-all flex items-center justify-between cursor-pointer ${
+                          className={`min-h-[44px] px-3.5 py-2.5 rounded-xl text-left border text-sm font-bold uppercase tracking-wider transition-all flex items-center justify-between cursor-pointer ${
                             isSelected
                               ? 'border-[#258653] bg-[#258653]/15 text-emerald-400 shadow-xs'
                               : 'border-[#31343E] bg-[#22242B] text-[#9497A1] hover:border-[#327357]/60 hover:text-[#F2F3F5]'
@@ -982,7 +982,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                           {isSelected && (
                             <span className="flex items-center gap-1">
                               {isPrimarySport && (
-                                <span className="text-[10px] font-mono font-bold text-white bg-[#258653] px-1.5 py-0.5 rounded-md">
+                                <span className="text-sm font-mono font-bold text-white bg-[#258653] px-1.5 py-0.5 rounded-md">
                                   1°
                                 </span>
                               )}
@@ -995,7 +995,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   </div>
                 )}
                 {errors.sportIds && (
-                  <p className="text-xs text-red-400 font-mono mt-1">{errors.sportIds}</p>
+                  <p className="text-sm text-red-400 font-mono mt-1">{errors.sportIds}</p>
                 )}
               </div>
 
@@ -1004,11 +1004,11 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                 <div className="pt-1">
                   <label className="flex items-center justify-between p-3.5 border border-[#31343E] bg-[#22242B] rounded-xl cursor-pointer select-none">
                     <div className="space-y-0.5">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#F2F3F5] flex items-center gap-1.5">
+                      <span className="text-sm font-bold uppercase tracking-wider text-[#F2F3F5] flex items-center gap-1.5">
                         <SlidersHorizontal className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
                         <span>Tarifas y duraciones personalizadas por deporte</span>
                       </span>
-                      <span className="text-xs font-mono text-[#9497A1] block">
+                      <span className="text-sm font-mono text-[#9497A1] block">
                         Cada disciplina tendrá su propio precio, duración y franjas horarias específicas
                       </span>
                     </div>
@@ -1028,12 +1028,12 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   <div className="space-y-1.5">
                     <label
                       htmlFor="base-price"
-                      className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider block"
+                      className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider block"
                     >
                       Precio Base Estándar ($) *
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-3.5 text-xs text-[#327357] font-mono font-bold">
+                      <span className="absolute left-3.5 top-3.5 text-sm text-[#327357] font-mono font-bold">
                         $
                       </span>
                       <NumericInput
@@ -1049,9 +1049,9 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                       />
                     </div>
                     {errors.basePrice ? (
-                      <p className="text-xs text-red-400 font-mono mt-1">{errors.basePrice}</p>
+                      <p className="text-sm text-red-400 font-mono mt-1">{errors.basePrice}</p>
                     ) : (
-                      <span className="text-xs font-mono text-[#9497A1] block">
+                      <span className="text-sm font-mono text-[#9497A1] block">
                         Se propaga automáticamente a las franjas generales
                       </span>
                     )}
@@ -1060,7 +1060,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   <div className="space-y-1.5">
                     <label
                       htmlFor="duration-minutes"
-                      className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider block"
+                      className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider block"
                     >
                       Duración Estándar (minutos) *
                     </label>
@@ -1073,7 +1073,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                             key={preset}
                             type="button"
                             onClick={() => handleBaseDurationChange(preset)}
-                            className={`min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer border ${
+                            className={`min-h-[36px] px-3 py-1.5 rounded-lg text-sm font-mono font-bold transition-all cursor-pointer border ${
                               isPresetActive
                                 ? 'border-[#258653] bg-[#258653] text-white shadow-xs'
                                 : 'border-[#31343E] bg-[#22242B] text-[#9497A1] hover:border-[#327357]/60 hover:text-[#F2F3F5]'
@@ -1097,9 +1097,9 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                       }`}
                     />
                     {errors.durationMinutes ? (
-                      <p className="text-xs text-red-400 font-mono mt-1">{errors.durationMinutes}</p>
+                      <p className="text-sm text-red-400 font-mono mt-1">{errors.durationMinutes}</p>
                     ) : (
-                      <span className="text-xs font-mono text-[#9497A1] block">
+                      <span className="text-sm font-mono text-[#9497A1] block">
                         Intervalos múltiplos de 15 min (ej: 30, 45, 60, 90, 120)
                       </span>
                     )}
@@ -1108,7 +1108,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
               ) : (
                 /* MODALIDAD B: TARIFAS PERSONALIZADAS POR DEPORTE */
                 <div className="space-y-3 border border-[#31343E] rounded-xl p-4 bg-[#1E2027]">
-                  <span className="text-xs font-mono uppercase font-bold text-[#F2F3F5] block">
+                  <span className="text-sm font-mono uppercase font-bold text-[#F2F3F5] block">
                     Configuración individual por disciplina deportiva:
                   </span>
                   {formData.sportIds.map((sportId) => {
@@ -1123,13 +1123,13 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                         key={sportId}
                         className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 bg-[#16181D] border border-[#31343E] rounded-xl"
                       >
-                        <span className="text-xs font-bold uppercase text-[#F2F3F5] sm:w-32">
+                        <span className="text-sm font-bold uppercase text-[#F2F3F5] sm:w-32">
                           {sport?.name ?? 'Deporte'}:
                         </span>
 
                         <div className="flex items-center gap-3 flex-1">
                           <div className="flex items-center gap-1.5 flex-1">
-                            <span className="text-xs font-mono font-bold text-[#327357]">$</span>
+                            <span className="text-sm font-mono font-bold text-[#327357]">$</span>
                             <NumericInput
                               value={currentConfig.basePrice}
                               onChange={(val) => handleSportBasePriceChange(sportId, val)}
@@ -1139,7 +1139,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                           </div>
 
                           <div className="flex items-center gap-1.5 flex-1">
-                            <span className="text-xs font-mono font-bold text-[#9497A1]">Min:</span>
+                            <span className="text-sm font-mono font-bold text-[#9497A1]">Min:</span>
                             <NumericInput
                               value={currentConfig.durationMinutes}
                               onChange={(val) => handleSportDurationChange(sportId, val)}
@@ -1152,7 +1152,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                     )
                   })}
                   {errors.customSports && (
-                    <p className="text-xs text-red-400 font-mono mt-1">{errors.customSports}</p>
+                    <p className="text-sm text-red-400 font-mono mt-1">{errors.customSports}</p>
                   )}
                 </div>
               )}
@@ -1164,10 +1164,10 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
             <div className="space-y-6 animate-in fade-in-50 duration-200">
               <div className="border-b border-[#31343E] pb-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#F2F3F5] font-headline">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-[#F2F3F5] font-headline">
                     Días y Horarios Operativos
                   </h3>
-                  <p className="text-xs font-medium text-[#9497A1] mt-0.5">
+                  <p className="text-sm font-medium text-[#9497A1] mt-0.5">
                     Configurá días habilitados, horario general o franjas tarifarias avanzadas.
                   </p>
                 </div>
@@ -1175,21 +1175,21 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   <button
                     type="button"
                     onClick={() => selectQuickDays('weekdays')}
-                    className="min-h-[36px] text-xs font-mono font-bold uppercase bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                    className="min-h-[36px] text-sm font-mono font-bold uppercase bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                   >
                     Lun-Vie
                   </button>
                   <button
                     type="button"
                     onClick={() => selectQuickDays('all')}
-                    className="min-h-[36px] text-xs font-mono font-bold uppercase bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                    className="min-h-[36px] text-sm font-mono font-bold uppercase bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                   >
                     Todos
                   </button>
                   <button
                     type="button"
                     onClick={() => selectQuickDays('weekend')}
-                    className="min-h-[36px] text-xs font-mono font-bold uppercase bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+                    className="min-h-[36px] text-sm font-mono font-bold uppercase bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
                   >
                     Finde
                   </button>
@@ -1197,7 +1197,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider block">
+                <label className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider block">
                   Días Habilitados * ({selectedDays.length} activos)
                 </label>
                 <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
@@ -1208,14 +1208,14 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                         key={day.id}
                         type="button"
                         onClick={() => toggleDay(day.id)}
-                        className={`min-h-[44px] py-2 px-1 text-center border rounded-xl text-xs font-bold uppercase transition-all flex flex-col items-center justify-center cursor-pointer ${
+                        className={`min-h-[44px] py-2 px-1 text-center border rounded-xl text-sm font-bold uppercase transition-all flex flex-col items-center justify-center cursor-pointer ${
                           isSelected
                             ? 'border-[#258653] bg-[#258653] text-white shadow-xs'
                             : 'border-[#31343E] bg-[#22242B] text-[#9497A1] hover:border-[#327357]/60 hover:text-[#F2F3F5]'
                         }`}
                       >
                         <span>{day.short}</span>
-                        <span className="text-[10px] font-mono font-bold">
+                        <span className="text-sm font-mono font-bold">
                           {isSelected ? 'Activo' : 'Cerrado'}
                         </span>
                       </button>
@@ -1223,17 +1223,17 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   })}
                 </div>
                 {errors.schedules && (
-                  <p className="text-xs text-red-400 font-mono mt-1">{errors.schedules}</p>
+                  <p className="text-sm text-red-400 font-mono mt-1">{errors.schedules}</p>
                 )}
               </div>
 
               {!isAdvancedPricingMode && (
                 <div className="p-4 sm:p-5 border border-[#31343E] bg-[#1E2027] rounded-xl space-y-4">
                   <div className="flex items-center justify-between border-b border-[#31343E] pb-2">
-                    <span className="text-xs font-mono uppercase font-bold text-[#F2F3F5]">
+                    <span className="text-sm font-mono uppercase font-bold text-[#F2F3F5]">
                       Horario General de Funcionamiento
                     </span>
-                    <span className="text-xs font-mono font-semibold text-[#9497A1]">
+                    <span className="text-sm font-mono font-semibold text-[#9497A1]">
                       Aplica a los días seleccionados
                     </span>
                   </div>
@@ -1242,7 +1242,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                     <div className="space-y-1.5">
                       <label
                         htmlFor="opening-time"
-                        className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider flex items-center gap-1.5"
+                        className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider flex items-center gap-1.5"
                       >
                         <Clock className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
                         <span>Horario de Apertura *</span>
@@ -1264,7 +1264,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                           </option>
                         ))}
                       </select>
-                      <span className="text-[11px] font-mono text-[#9497A1] block">
+                      <span className="text-sm font-mono text-[#9497A1] block">
                         Comienzo de las actividades diarias
                       </span>
                     </div>
@@ -1272,7 +1272,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                     <div className="space-y-1.5">
                       <label
                         htmlFor="closing-time"
-                        className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider flex items-center gap-1.5"
+                        className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider flex items-center gap-1.5"
                       >
                         <Clock className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
                         <span>Horario de Cierre *</span>
@@ -1299,9 +1299,9 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                         ))}
                       </select>
                       {errors.closingTime ? (
-                        <p className="text-xs text-red-400 font-mono mt-1">{errors.closingTime}</p>
+                        <p className="text-sm text-red-400 font-mono mt-1">{errors.closingTime}</p>
                       ) : (
-                        <span className="text-[11px] font-mono text-[#9497A1] block">
+                        <span className="text-sm font-mono text-[#9497A1] block">
                           Fin de actividades (puede cruzar medianoche)
                         </span>
                       )}
@@ -1309,7 +1309,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   </div>
 
                   <div
-                    className={`border rounded-xl p-3 space-y-1 text-xs transition-colors ${
+                    className={`border rounded-xl p-3 space-y-1 text-sm transition-colors ${
                       scheduleSummary.crossesMidnight
                         ? 'bg-amber-950/20 border-amber-800/40 text-amber-300'
                         : 'bg-[#16181D] border-[#31343E] text-[#9497A1]'
@@ -1321,14 +1321,14 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                       ) : (
                         <AlertCircle className="h-4 w-4 text-[#327357] shrink-0" strokeWidth={2} />
                       )}
-                      <span className="text-xs font-mono uppercase tracking-wider text-[#F2F3F5]">
+                      <span className="text-sm font-mono uppercase tracking-wider text-[#F2F3F5]">
                         {scheduleSummary.crossesMidnight
                           ? 'Turno Trasnoche Activo (Cruce de Medianoche):'
                           : 'Cálculo Operativo:'}
                       </span>
                     </div>
 
-                    <p className="font-mono text-xs leading-relaxed pl-5">
+                    <p className="font-mono text-sm leading-relaxed pl-5">
                       {scheduleSummary.isSameTime ? (
                         <span className="text-red-400 font-bold">
                           El horario de apertura y cierre no pueden ser idénticos.
@@ -1370,11 +1370,11 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   className="w-full p-4 flex items-center justify-between text-left hover:bg-[#22242B] transition-colors cursor-pointer"
                 >
                   <div className="space-y-0.5">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#F2F3F5] flex items-center gap-2">
+                    <span className="text-sm font-bold uppercase tracking-wider text-[#F2F3F5] flex items-center gap-2">
                       <SlidersHorizontal className="h-4 w-4 text-[#327357]" strokeWidth={2} />
                       <span>Configuraciones avanzadas de franjas y tarifas</span>
                     </span>
-                    <span className="text-xs font-mono text-[#9497A1] block">
+                    <span className="text-sm font-mono text-[#9497A1] block">
                       {isAdvancedPricingMode
                         ? 'Modo avanzado activo: podés configurar múltiples franjas horarias y tarifas diferenciadas.'
                         : 'Hacé clic para configurar múltiples franjas por día (diurno/nocturno).'}
@@ -1406,7 +1406,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                       customSportConfigs={customSportConfigs}
                     />
                     {errors.pricingTiers && (
-                      <p className="text-xs text-red-400 font-mono mt-1">{errors.pricingTiers}</p>
+                      <p className="text-sm text-red-400 font-mono mt-1">{errors.pricingTiers}</p>
                     )}
                   </div>
                 )}
@@ -1419,7 +1419,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
               <button
                 type="button"
                 onClick={handlePrevStep}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl border border-[#31343E] bg-[#22242B] text-[#F2F3F5] text-xs font-bold uppercase tracking-wider hover:bg-[#2d3039] transition-colors inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[44px] px-5 py-2.5 rounded-xl border border-[#31343E] bg-[#22242B] text-[#F2F3F5] text-sm font-bold uppercase tracking-wider hover:bg-[#2d3039] transition-colors inline-flex items-center gap-2 cursor-pointer"
               >
                 <ArrowLeft className="h-4 w-4" strokeWidth={2} />
                 <span>Anterior</span>
@@ -1433,7 +1433,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                 key="btn-step-next"
                 type="button"
                 onClick={handleNextStep}
-                className="min-h-[44px] px-7 py-2.5 rounded-xl bg-[#258653] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#1E6E44] transition-all inline-flex items-center gap-2 shadow-md cursor-pointer ml-auto"
+                className="min-h-[44px] px-7 py-2.5 rounded-xl bg-[#258653] text-white text-sm font-bold uppercase tracking-wider hover:bg-[#1E6E44] transition-all inline-flex items-center gap-2 shadow-md cursor-pointer ml-auto"
               >
                 <span>Siguiente</span>
                 <ArrowRight className="h-4 w-4" strokeWidth={2} />
@@ -1443,7 +1443,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                 key="btn-step-submit"
                 type="submit"
                 disabled={createCourtMutation.isPending}
-                className="min-h-[44px] px-7 py-2.5 rounded-xl bg-[#258653] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#1E6E44] transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2 shadow-md cursor-pointer ml-auto"
+                className="min-h-[44px] px-7 py-2.5 rounded-xl bg-[#258653] text-white text-sm font-bold uppercase tracking-wider hover:bg-[#1E6E44] transition-all disabled:opacity-50 inline-flex items-center justify-center gap-2 shadow-md cursor-pointer ml-auto"
               >
                 <span>
                   {createCourtMutation.isPending ? 'Guardando Cancha...' : 'Crear Cancha'}

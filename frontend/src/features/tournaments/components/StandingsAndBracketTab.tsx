@@ -70,12 +70,12 @@ export const StandingsAndBracketTab: React.FC<StandingsAndBracketTabProps> = ({
               <div className="px-5 py-3.5 bg-[#111215] border-b border-[#31343E] flex items-center justify-between">
                 <h3 className="text-sm font-headline font-bold text-[#F2F3F5]">{table.groupName}</h3>
                 {qualifyCutoff > 0 && (
-                  <span className="text-xs text-[#A7B9A5]">Clasifican los primeros {qualifyCutoff}</span>
+                  <span className="text-sm text-[#A7B9A5]">Clasifican los primeros {qualifyCutoff}</span>
                 )}
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-xs text-left min-w-[600px]">
+                <table className="w-full text-sm text-left min-w-[600px]">
                   <thead>
                     <tr className="text-[#9497A1] border-b border-[#31343E] bg-[#17181C]">
                       <th className="py-2.5 pl-5 pr-2 w-10">#</th>
@@ -126,7 +126,7 @@ export const StandingsAndBracketTab: React.FC<StandingsAndBracketTabProps> = ({
                           <td className="py-3 px-2 font-bold text-[#F2F3F5]">
                             {row.teamName}
                             {row.teamStatus === 'withdrawn' && (
-                              <span className="ml-2 text-[10px] font-semibold text-[#9497A1]">(Baja)</span>
+                              <span className="ml-2 text-sm font-semibold text-[#9497A1]">(Baja)</span>
                             )}
                           </td>
                           <td className="py-3 px-2 text-center font-mono font-black text-sm text-[#4ADE80]">
@@ -179,7 +179,7 @@ export const StandingsAndBracketTab: React.FC<StandingsAndBracketTabProps> = ({
               <Trophy className="h-4 w-4 text-[#258653]" />
               <span>Llaves de Eliminación Directa</span>
             </h3>
-            <span className="text-xs text-[#9497A1]">Deslizá horizontalmente para recorrer rondas</span>
+            <span className="text-sm text-[#9497A1]">Deslizá horizontalmente para recorrer rondas</span>
           </div>
 
           <div className="p-5 overflow-x-auto touch-pan-x">
@@ -188,7 +188,7 @@ export const StandingsAndBracketTab: React.FC<StandingsAndBracketTabProps> = ({
                 const primaryLabel = roundMatches.find((m) => m.matchOrder === 1)?.roundLabel ?? `Ronda ${roundNum}`
                 return (
                   <div key={roundNum} className="w-64 flex flex-col gap-3">
-                    <h4 className="text-xs font-bold text-[#A7B9A5] text-center pb-1 border-b border-[#31343E]">
+                    <h4 className="text-sm font-bold text-[#A7B9A5] text-center pb-1 border-b border-[#31343E]">
                       {primaryLabel}
                     </h4>
                     <div className="flex-1 flex flex-col justify-around gap-3">
@@ -217,7 +217,7 @@ export const StandingsAndBracketTab: React.FC<StandingsAndBracketTabProps> = ({
                             )}
                           >
                             {(match.roundLabel === 'Tercer Puesto' || match.legNumber === 2 || timeInfo) && (
-                              <div className="px-3 py-1 bg-[#111215] border-b border-[#31343E]/70 flex items-center justify-between text-[10px] font-mono text-[#9497A1]">
+                              <div className="px-3 py-1 bg-[#111215] border-b border-[#31343E]/70 flex items-center justify-between text-sm font-mono text-[#9497A1]">
                                 <span>
                                   {match.roundLabel === 'Tercer Puesto'
                                     ? '3er Puesto'
@@ -234,7 +234,7 @@ export const StandingsAndBracketTab: React.FC<StandingsAndBracketTabProps> = ({
                             )}
                             <div
                               className={cn(
-                                'px-3 py-2 flex items-center justify-between gap-2 text-xs border-b border-[#31343E]/50',
+                                'px-3 py-2 flex items-center justify-between gap-2 text-sm border-b border-[#31343E]/50',
                                 match.winnerTeamId && match.winnerTeamId === match.homeTeamId
                                   ? 'bg-[#258653]/15 text-[#4ADE80] font-bold'
                                   : 'text-[#F2F3F5] font-medium'
@@ -251,7 +251,7 @@ export const StandingsAndBracketTab: React.FC<StandingsAndBracketTabProps> = ({
                             </div>
                             <div
                               className={cn(
-                                'px-3 py-2 flex items-center justify-between gap-2 text-xs',
+                                'px-3 py-2 flex items-center justify-between gap-2 text-sm',
                                 match.winnerTeamId && match.winnerTeamId === match.awayTeamId
                                   ? 'bg-[#258653]/15 text-[#4ADE80] font-bold'
                                   : 'text-[#9497A1] font-medium'

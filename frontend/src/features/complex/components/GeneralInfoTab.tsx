@@ -86,7 +86,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
                 <span className="text-xl sm:text-2xl font-black font-headline text-emerald-400 tracking-wider">
                   {initials || 'MS'}
                 </span>
-                <span className="text-[10px] font-mono text-[#9497A1] uppercase mt-0.5">Club</span>
+                <span className="text-sm font-mono text-[#9497A1] uppercase mt-0.5">Club</span>
               </div>
             )}
           </div>
@@ -96,17 +96,17 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
           <h3 className="text-lg font-black text-[#F2F3F5] font-headline uppercase tracking-tight">
             {formData.name || 'Nombre del Complejo'}
           </h3>
-          <p className="text-xs text-[#9497A1] font-medium leading-relaxed">
+          <p className="text-sm text-[#9497A1] font-medium leading-relaxed">
             Esta información se visualiza en los comprobantes de turnos, recibos de seña y en la cabecera del panel administrativo.
           </p>
           <div className="pt-2 flex flex-wrap justify-center sm:justify-start gap-2">
             {formData.city && (
-              <span className="text-[11px] font-mono text-[#9497A1] bg-[#16181D] px-2.5 py-1 rounded-md border border-[#31343E]">
+              <span className="text-sm font-mono text-[#9497A1] bg-[#16181D] px-2.5 py-1 rounded-md border border-[#31343E]">
                 {formData.city}
               </span>
             )}
             {formData.phone && (
-              <span className="text-[11px] font-mono text-emerald-400 bg-[#258653]/15 px-2.5 py-1 rounded-md border border-[#258653]/30">
+              <span className="text-sm font-mono text-emerald-400 bg-[#258653]/15 px-2.5 py-1 rounded-md border border-[#258653]/30">
                 {formData.phone}
               </span>
             )}
@@ -117,7 +117,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
       {/* Campos de Formulario */}
       <div className="bg-[#1E2027] border border-[#31343E] rounded-2xl p-5 sm:p-6 space-y-5">
         <div className="border-b border-[#31343E] pb-3">
-          <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-[#F2F3F5] flex items-center gap-2">
+          <h4 className="text-sm font-mono font-bold uppercase tracking-wider text-[#F2F3F5] flex items-center gap-2">
             <Building2 className="h-4 w-4 text-[#327357]" strokeWidth={2} />
             <span>Datos Institucionales y Contacto</span>
           </h4>
@@ -126,7 +126,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {/* Nombre */}
           <div className="sm:col-span-2 space-y-1.5">
-            <label className="text-xs font-mono uppercase font-bold text-[#9497A1] block">
+            <label className="text-sm font-mono uppercase font-bold text-[#9497A1] block">
               Nombre Oficial del Complejo *
             </label>
             <input
@@ -142,7 +142,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
 
           {/* CUIT */}
           <div className="space-y-1.5">
-            <label className="text-xs font-mono uppercase font-bold text-[#9497A1] flex items-center gap-1.5">
+            <label className="text-sm font-mono uppercase font-bold text-[#9497A1] flex items-center gap-1.5">
               <Hash className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
               <span>CUIT / Identificación Tributaria</span>
             </label>
@@ -158,7 +158,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
 
           {/* Teléfono WhatsApp */}
           <div className="space-y-1.5">
-            <label className="text-xs font-mono uppercase font-bold text-[#9497A1] flex items-center gap-1.5">
+            <label className="text-sm font-mono uppercase font-bold text-[#9497A1] flex items-center gap-1.5">
               <Phone className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
               <span>Teléfono WhatsApp de Contacto</span>
             </label>
@@ -174,7 +174,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
 
           {/* Dirección */}
           <div className="space-y-1.5">
-            <label className="text-xs font-mono uppercase font-bold text-[#9497A1] flex items-center gap-1.5">
+            <label className="text-sm font-mono uppercase font-bold text-[#9497A1] flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
               <span>Dirección Física</span>
             </label>
@@ -190,7 +190,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
 
           {/* Ciudad */}
           <div className="space-y-1.5">
-            <label className="text-xs font-mono uppercase font-bold text-[#9497A1] block">
+            <label className="text-sm font-mono uppercase font-bold text-[#9497A1] block">
               Ciudad / Localidad
             </label>
             <input
@@ -205,7 +205,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
 
           {/* URL de Logo */}
           <div className="sm:col-span-2 space-y-1.5">
-            <label className="text-xs font-mono uppercase font-bold text-[#9497A1] flex items-center gap-1.5">
+            <label className="text-sm font-mono uppercase font-bold text-[#9497A1] flex items-center gap-1.5">
               <ImageIcon className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
               <span>URL del Logo Institucional (Opcional)</span>
             </label>
@@ -219,7 +219,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
               placeholder="https://ejemplo.com/logo.png"
               className="w-full bg-[#16181D] border border-[#31343E] rounded-xl px-4 py-2.5 text-sm font-mono text-[#F2F3F5] focus:outline-hidden focus:border-[#258653]"
             />
-            <span className="text-[11px] font-mono text-[#9497A1] block">
+            <span className="text-sm font-mono text-[#9497A1] block">
               Podés ingresar un enlace directo a tu logo en formato PNG o SVG con fondo transparente.
             </span>
           </div>
@@ -230,7 +230,7 @@ export const GeneralInfoTab: React.FC<GeneralInfoTabProps> = ({ profile }) => {
           <button
             type="submit"
             disabled={updateMutation.isPending}
-            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 transition-colors cursor-pointer shadow-md disabled:opacity-50"
+            className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold uppercase tracking-wider inline-flex items-center gap-2 transition-colors cursor-pointer shadow-md disabled:opacity-50"
           >
             <Save className="h-4 w-4" strokeWidth={2} />
             <span>{updateMutation.isPending ? 'Guardando...' : 'Guardar Datos Generales'}</span>

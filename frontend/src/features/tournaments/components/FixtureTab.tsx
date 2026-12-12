@@ -135,7 +135,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
                 setSelectedGroupId('all')
               }}
               className={cn(
-                'min-h-[40px] px-3.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer',
+                'min-h-[40px] px-3.5 rounded-xl border text-sm font-bold transition-colors cursor-pointer',
                 activeStage?.id === stage.id
                   ? 'border-[#258653] bg-[#258653]/20 text-white'
                   : 'border-[#31343E] bg-[#22242B] text-[#9497A1] hover:text-white'
@@ -149,7 +149,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
             <select
               value={selectedGroupId}
               onChange={(e) => setSelectedGroupId(e.target.value)}
-              className="min-h-[40px] text-base sm:text-xs rounded-xl border border-[#31343E] bg-[#22242B] px-3 text-[#F2F3F5] outline-hidden"
+              className="min-h-[40px] text-base sm:text-sm rounded-xl border border-[#31343E] bg-[#22242B] px-3 text-[#F2F3F5] outline-hidden"
             >
               <option value="all">Todas las zonas</option>
               {tournament.groups.map((g) => (
@@ -166,7 +166,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
             {!tournament.hasCompletedMatches && (
               <>
                 {tournament.format === 'groups_playoffs' && (
-                  <label className="inline-flex items-center gap-1.5 text-xs text-[#9497A1] mr-1 cursor-pointer">
+                  <label className="inline-flex items-center gap-1.5 text-sm text-[#9497A1] mr-1 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={assignGroupsRandomly}
@@ -186,7 +186,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
                       handleGenerateRandom(false)
                     }
                   }}
-                  className="min-h-[44px] px-4 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+                  className="min-h-[44px] px-4 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
                 >
                   <Shuffle className="h-4 w-4" strokeWidth={2} />
                   <span>{matches.length > 0 ? 'Regenerar sorteo' : 'Sortear fixture'}</span>
@@ -197,7 +197,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
             <button
               type="button"
               onClick={() => onOpenManualMatch(activeStage.id, nextManualRound, null)}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[#31343E] bg-[#22242B] hover:border-[#258653] text-xs font-bold text-[#F2F3F5] inline-flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-3.5 rounded-xl border border-[#31343E] bg-[#22242B] hover:border-[#258653] text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="h-4 w-4 text-[#258653]" strokeWidth={2} />
               <span>Cruce manual</span>
@@ -207,7 +207,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenPublishPlayoffs(playoffStage.id)}
-                className="min-h-[44px] px-4 rounded-xl bg-[#164734] hover:bg-[#258653] border border-[#258653] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl bg-[#164734] hover:bg-[#258653] border border-[#258653] text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Trophy className="h-4 w-4" strokeWidth={2} />
                 <span>Publicar Playoffs</span>
@@ -219,14 +219,14 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
 
       {confirmRegenerate && (
         <div className="p-4 rounded-2xl bg-red-950/30 border border-red-500/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <p className="text-xs text-red-200">
+          <p className="text-sm text-red-200">
             Se eliminarán los cruces sin disputar actuales y se liberarán sus canchas asignadas para generar un nuevo sorteo.
           </p>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setConfirmRegenerate(false)}
-              className="min-h-[40px] px-3.5 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-semibold text-[#F2F3F5] cursor-pointer"
+              className="min-h-[40px] px-3.5 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-semibold text-[#F2F3F5] cursor-pointer"
             >
               Cancelar
             </button>
@@ -234,7 +234,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
               type="button"
               disabled={generateMutation.isPending}
               onClick={() => handleGenerateRandom(true)}
-              className="min-h-[40px] px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+              className="min-h-[40px] px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer"
             >
               Confirmar regeneración
             </button>
@@ -246,7 +246,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
         <div className="rounded-2xl border border-[#31343E] bg-[#16181D] p-10 text-center space-y-2">
           <Calendar className="h-8 w-8 text-[#9497A1] mx-auto" strokeWidth={1.75} />
           <p className="text-sm font-semibold text-[#F2F3F5]">No hay partidos generados en esta fase</p>
-          <p className="text-xs text-[#9497A1] max-w-md mx-auto">
+          <p className="text-sm text-[#9497A1] max-w-md mx-auto">
             {activeStage?.stageType === 'knockout' && playoffStage?.id === activeStage.id
               ? 'Completá los partidos de la fase regular para pre-armar y publicar las llaves de Playoffs.'
               : 'Usá "Sortear fixture" para generar las fechas automáticamente o cargá cruces con "Cruce manual".'}
@@ -266,7 +266,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
                     <button
                       type="button"
                       onClick={() => onBatchScheduleRound(activeStage.id, roundNumber, label, pendingSchedule)}
-                      className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1.5 cursor-pointer"
+                      className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <CalendarRange className="h-3.5 w-3.5 text-[#258653]" />
                       <span>Asignar jornada ({pendingSchedule})</span>
@@ -283,7 +283,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
 
                     if (match.isBye) {
                       return (
-                        <div key={match.id} className="px-5 py-3 flex items-center justify-between text-xs text-[#9497A1]">
+                        <div key={match.id} className="px-5 py-3 flex items-center justify-between text-sm text-[#9497A1]">
                           <div className="flex items-center gap-2">
                             {match.groupName && <span className="font-semibold text-[#A7B9A5]">{match.groupName}</span>}
                             <span className="font-bold text-[#F2F3F5]">{homeLabel}</span>
@@ -302,7 +302,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
                         className="px-5 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
                       >
                         <div className="space-y-1 min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#9497A1]">
+                          <div className="flex flex-wrap items-center gap-2 text-sm text-[#9497A1]">
                             {match.groupName && (
                               <span className="px-1.5 py-0.5 rounded bg-[#164734]/50 text-[#A7B9A5] font-semibold">
                                 {match.groupName}
@@ -354,7 +354,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
                                   : ''}
                               </span>
                             ) : (
-                              <span className="text-xs font-mono text-[#9497A1] shrink-0">vs</span>
+                              <span className="text-sm font-mono text-[#9497A1] shrink-0">vs</span>
                             )}
 
                             <span
@@ -370,7 +370,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
                           </div>
 
                           {match.sets.length > 0 && (
-                            <p className="text-xs font-mono text-[#9497A1]">
+                            <p className="text-sm font-mono text-[#9497A1]">
                               Sets:{' '}
                               {match.sets
                                 .map((s) => `${s.homeGames}-${s.awayGames}`)
@@ -385,7 +385,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onScheduleMatch(match)}
-                                className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1.5 cursor-pointer"
+                                className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1.5 cursor-pointer"
                               >
                                 <Calendar className="h-3.5 w-3.5 text-[#258653]" />
                                 <span>{match.bookingId ? 'Reprogramar' : 'Asignar cancha'}</span>
@@ -397,7 +397,7 @@ export const FixtureTab: React.FC<FixtureTabProps> = ({
                                 type="button"
                                 onClick={() => onRecordResult(match, activeStage.stageType)}
                                 className={cn(
-                                  'min-h-[40px] px-3 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors',
+                                  'min-h-[40px] px-3 rounded-lg text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors',
                                   isFinished
                                     ? 'bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-[#F2F3F5]'
                                     : 'bg-[#258653] hover:bg-[#1E6E44] text-white'

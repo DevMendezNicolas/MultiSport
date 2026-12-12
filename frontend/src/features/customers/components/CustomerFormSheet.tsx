@@ -106,7 +106,7 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
             <h2 className="text-lg font-headline font-bold text-[#F2F3F5] leading-tight">
               {isEditing ? 'Editar Cliente' : 'Nuevo Cliente'}
             </h2>
-            <p className="text-xs text-[#9497A1]">
+            <p className="text-sm text-[#9497A1]">
               {isEditing
                 ? 'Actualizá los datos de contacto e identificación'
                 : 'Registrá una persona u organización en el directorio del complejo'}
@@ -119,13 +119,13 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
         <SheetBody className="space-y-5 bg-[#17181C]">
           {/* Tipo de cliente */}
           <div className="space-y-2">
-            <label className="text-xs font-bold text-[#9497A1] block">Tipo de cliente</label>
+            <label className="text-sm font-bold text-[#9497A1] block">Tipo de cliente</label>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => setCustomerType('individual')}
                 className={cn(
-                  'min-h-[44px] px-3 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer',
+                  'min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer',
                   customerType === 'individual'
                     ? 'bg-[#258653] border-[#258653] text-white'
                     : 'bg-[#22242B] border-[#31343E] text-[#9497A1] hover:text-white'
@@ -138,7 +138,7 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
                 type="button"
                 onClick={() => setCustomerType('organization')}
                 className={cn(
-                  'min-h-[44px] px-3 py-2.5 rounded-xl border text-xs font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer',
+                  'min-h-[44px] px-3 py-2.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer',
                   customerType === 'organization'
                     ? 'bg-[#258653] border-[#258653] text-white'
                     : 'bg-[#22242B] border-[#31343E] text-[#9497A1] hover:text-white'
@@ -151,7 +151,7 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="customer-name" className="text-xs font-bold text-[#9497A1] block">
+            <label htmlFor="customer-name" className="text-sm font-bold text-[#9497A1] block">
               {customerType === 'organization' ? 'Razón social / Organización *' : 'Nombre completo *'}
             </label>
             <input
@@ -168,7 +168,7 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="customer-doc" className="text-xs font-bold text-[#9497A1] block">
+              <label htmlFor="customer-doc" className="text-sm font-bold text-[#9497A1] block">
                 {customerType === 'organization' ? 'CUIT (opcional)' : 'DNI (opcional)'}
               </label>
               <input
@@ -184,7 +184,7 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="customer-phone" className="text-xs font-bold text-[#9497A1] block">
+              <label htmlFor="customer-phone" className="text-sm font-bold text-[#9497A1] block">
                 Teléfono *
               </label>
               <input
@@ -201,7 +201,7 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="customer-email" className="text-xs font-bold text-[#9497A1] block">
+            <label htmlFor="customer-email" className="text-sm font-bold text-[#9497A1] block">
               Correo electrónico (opcional)
             </label>
             <input
@@ -216,7 +216,7 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="customer-notes" className="text-xs font-bold text-[#9497A1] block">
+            <label htmlFor="customer-notes" className="text-sm font-bold text-[#9497A1] block">
               Notas internas (opcional)
             </label>
             <textarea
@@ -231,7 +231,7 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
           </div>
 
           {formError && (
-            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-xs font-semibold text-red-300">
+            <div className="p-3 rounded-xl bg-red-950/40 border border-red-500/40 text-sm font-semibold text-red-300">
               {formError}
             </div>
           )}
@@ -242,14 +242,14 @@ export const CustomerFormSheet: React.FC<CustomerFormSheetProps> = ({
             type="button"
             onClick={onClose}
             disabled={isSubmitting}
-            className="min-h-[44px] px-4 py-2 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#F2F3F5] hover:bg-[#2B2E36] transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 py-2 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#F2F3F5] hover:bg-[#2B2E36] transition-colors cursor-pointer"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={isSubmitting}
-            className="min-h-[44px] px-5 py-2 rounded-xl bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-xs font-bold text-white transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 py-2 rounded-xl bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-sm font-bold text-white transition-colors cursor-pointer"
           >
             {isSubmitting ? 'Guardando...' : isEditing ? 'Guardar cambios' : 'Registrar cliente'}
           </button>

@@ -202,7 +202,7 @@ export const DailyOperationalCalendar: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate('/admin')}
-              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-neutral-300 bg-white text-neutral-800 hover:text-neutral-950 hover:bg-neutral-50 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              className="min-h-[38px] px-3.5 py-1.5 rounded-xl border border-neutral-300 bg-white text-neutral-800 hover:text-neutral-950 hover:bg-neutral-50 text-sm font-bold uppercase tracking-wider inline-flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
               title="Volver al panel general"
             >
               <ArrowLeft className="h-4 w-4" strokeWidth={2} />
@@ -222,7 +222,7 @@ export const DailyOperationalCalendar: React.FC = () => {
               <button
                 type="button"
                 onClick={handleToday}
-                className="px-3 h-9 text-xs font-semibold text-neutral-700 hover:text-neutral-950 hover:bg-white rounded-lg transition-all cursor-pointer"
+                className="px-3 h-9 text-sm font-semibold text-neutral-700 hover:text-neutral-950 hover:bg-white rounded-lg transition-all cursor-pointer"
               >
                 Hoy
               </button>
@@ -243,7 +243,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                 type="date"
                 value={selectedDate}
                 onChange={(e) => setSelectedDate(e.target.value)}
-                className="text-xs sm:text-sm font-semibold text-neutral-900 bg-transparent outline-hidden cursor-pointer capitalize"
+                className="text-base sm:text-sm font-semibold text-neutral-900 bg-transparent outline-hidden cursor-pointer capitalize"
               />
             </div>
 
@@ -267,7 +267,7 @@ export const DailyOperationalCalendar: React.FC = () => {
             <button
               type="button"
               onClick={() => openNewBooking()}
-              className="min-h-[44px] px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white bg-brand-sport hover:bg-brand-sport-hover active:bg-brand-british transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
+              className="min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-brand-sport hover:bg-brand-sport-hover active:bg-brand-british transition-colors shadow-xs flex items-center gap-2 cursor-pointer"
             >
               <Plus className="h-4 w-4" strokeWidth={2.5} />
               <span>Nuevo Turno</span>
@@ -277,13 +277,13 @@ export const DailyOperationalCalendar: React.FC = () => {
 
         {/* Pestañas de Selección de Canchas (Switcher rápido entre canchas) */}
         <div className="flex items-center gap-2 mt-3 pt-3 border-t border-neutral-200 overflow-x-auto no-scrollbar">
-          <span className="text-xs font-mono font-bold text-neutral-500 uppercase tracking-wider mr-1 shrink-0">
+          <span className="text-sm font-mono font-bold text-neutral-500 uppercase tracking-wider mr-1 shrink-0">
             Canchas:
           </span>
           <button
             type="button"
             onClick={() => handleSelectCourt(null)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+            className={`px-3.5 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
               !focusedCourt
                 ? 'bg-neutral-950 text-white shadow-xs'
                 : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
@@ -298,7 +298,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                 key={c.courtId}
                 type="button"
                 onClick={() => handleSelectCourt(c.courtId)}
-                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                className={`px-3.5 py-1.5 rounded-lg text-sm font-bold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                   isSelected
                     ? 'bg-brand-sport text-white shadow-xs'
                     : 'bg-neutral-100 text-neutral-800 hover:bg-neutral-200'
@@ -312,7 +312,7 @@ export const DailyOperationalCalendar: React.FC = () => {
 
         {/* Resumen Contextual de la Cancha Focalizada */}
         {focusedCourt && (
-          <div className="mt-3 p-3 bg-neutral-50 border border-neutral-200 rounded-xl flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="mt-3 p-3 bg-neutral-50 border border-neutral-200 rounded-xl flex flex-wrap items-center justify-between gap-3 text-sm">
             <div className="flex flex-wrap items-center gap-3">
               <span className="font-black text-sm text-neutral-950 uppercase">{focusedCourt.courtName}</span>
               <span className="font-mono bg-white px-2 py-0.5 border border-neutral-300 font-bold text-neutral-800">
@@ -366,7 +366,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                 }}
               >
                 {/* Cabecera: Eje de Tiempo */}
-                <div className="p-3.5 border-b border-r border-neutral-300 bg-neutral-100/90 text-xs font-mono font-black uppercase text-neutral-800 flex items-center justify-center sticky left-0 z-10">
+                <div className="p-3.5 border-b border-r border-neutral-300 bg-neutral-100/90 text-sm font-mono font-black uppercase text-neutral-800 flex items-center justify-center sticky left-0 z-10">
                   Horario
                 </div>
 
@@ -379,7 +379,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                     <span className="text-sm sm:text-base font-black text-neutral-950 block truncate">
                       {court.courtName}
                     </span>
-                    <span className="text-xs font-medium text-neutral-700 truncate block mt-0.5">
+                    <span className="text-sm font-medium text-neutral-700 truncate block mt-0.5">
                       {court.surface} {court.isIndoor ? '· Techada' : ''}
                     </span>
                   </div>
@@ -395,7 +395,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                         <div
                           key={slot}
                           style={{ height: `${SLOT_HEIGHT_PX}px` }}
-                          className={`flex items-center justify-center text-xs font-mono border-b border-neutral-200 ${
+                          className={`flex items-center justify-center text-sm font-mono border-b border-neutral-200 ${
                             isFullHour ? 'text-neutral-950 font-black bg-neutral-100/80' : 'text-neutral-800 font-bold'
                           }`}
                         >
@@ -420,7 +420,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                             <div
                               key={slot}
                               style={{ height: `${SLOT_HEIGHT_PX}px` }}
-                              className="border-b border-neutral-200 bg-neutral-100/90 text-neutral-400 cursor-not-allowed select-none flex items-center justify-center px-2.5 text-[11px] font-mono"
+                              className="border-b border-neutral-200 bg-neutral-100/90 text-neutral-400 cursor-not-allowed select-none flex items-center justify-center px-2.5 text-sm font-mono"
                               title="Cancha sin actividad operativa en este horario"
                             >
                               <span>Cerrado</span>
@@ -434,7 +434,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                             style={{ height: `${SLOT_HEIGHT_PX}px` }}
                             className="border-b border-neutral-100 hover:bg-brand-sport/10 transition-colors cursor-pointer group flex items-center justify-end px-2.5"
                           >
-                            <span className="text-xs text-brand-british font-bold opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span className="text-sm text-brand-british font-bold opacity-0 group-hover:opacity-100 transition-opacity">
                               + Reservar
                             </span>
                           </div>
@@ -456,7 +456,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                               openBookingDetail(booking.id)
                             }}
                             style={style}
-                            className={`absolute left-1 right-1 rounded-xl p-2.5 text-xs shadow-xs transition-all hover:shadow-md cursor-pointer flex flex-col justify-between overflow-hidden border ${
+                            className={`absolute left-1 right-1 rounded-xl p-2.5 text-sm shadow-xs transition-all hover:shadow-md cursor-pointer flex flex-col justify-between overflow-hidden border ${
                               isConfirmed
                                 ? 'bg-emerald-50/95 border-emerald-400 text-neutral-950 hover:border-emerald-600'
                                 : isBlocked
@@ -483,24 +483,38 @@ export const DailyOperationalCalendar: React.FC = () => {
                                   </span>
                                 </div>
                                 {!isBlocked && (
-                                  <span className="text-xs text-neutral-700 font-medium block truncate mt-0.5">
+                                  <span className="text-sm text-neutral-700 font-medium block truncate mt-0.5">
                                     {booking.sportName} · {booking.customerPhone}
                                   </span>
                                 )}
                               </div>
 
                               {booking.isRecurring && (
-                                <Repeat className="h-3.5 w-3.5 shrink-0 text-brand-british" />
+                                <span
+                                  className={
+                                    booking.isLastInSeries
+                                      ? 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#D46211] text-white text-sm font-bold shrink-0'
+                                      : 'inline-flex items-center gap-1 text-sm font-bold text-brand-british shrink-0'
+                                  }
+                                >
+                                  <Repeat className="h-3 w-3 shrink-0" strokeWidth={2} />
+                                  {booking.seriesPosition && booking.seriesTotal && (
+                                    <span>
+                                      {booking.seriesPosition}/{booking.seriesTotal}
+                                      {booking.isLastInSeries ? ' Último' : ''}
+                                    </span>
+                                  )}
+                                </span>
                               )}
                             </div>
 
                             {!isBlocked && (
-                              <div className="flex items-center justify-between text-xs pt-1">
-                                <span className="font-mono font-black text-xs sm:text-sm text-neutral-950">
+                              <div className="flex items-center justify-between text-sm pt-1">
+                                <span className="font-mono font-black text-sm text-neutral-950">
                                   ${booking.totalPrice.toLocaleString('es-AR')}
                                 </span>
                                 {isPending && (
-                                  <span className="text-xs px-2 py-0.5 rounded-md bg-amber-200 text-amber-950 font-bold border border-amber-300">
+                                  <span className="text-sm px-2 py-0.5 rounded-md bg-amber-200 text-amber-950 font-bold border border-amber-300">
                                     Seña Pendiente
                                   </span>
                                 )}
@@ -523,7 +537,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                     <span className="text-base font-black text-neutral-950 block">
                       {activeMobileCourt.courtName}
                     </span>
-                    <span className="text-xs font-semibold text-neutral-700 mt-0.5 block">
+                    <span className="text-sm font-semibold text-neutral-700 mt-0.5 block">
                       {activeMobileCourt.surface} {activeMobileCourt.isIndoor ? '· Techada' : ''}
                     </span>
                   </div>
@@ -538,7 +552,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                         <div
                           key={slot}
                           style={{ height: `${SLOT_HEIGHT_PX}px` }}
-                          className="flex items-center justify-center text-xs font-mono font-bold text-neutral-800 border-b border-neutral-200"
+                          className="flex items-center justify-center text-sm font-mono font-bold text-neutral-800 border-b border-neutral-200"
                         >
                           {slot}
                         </div>
@@ -557,7 +571,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                             <div
                               key={slot}
                               style={{ height: `${SLOT_HEIGHT_PX}px` }}
-                              className="border-b border-neutral-200 bg-neutral-100/90 text-neutral-400 cursor-not-allowed select-none flex items-center justify-center px-3 text-[11px] font-mono"
+                              className="border-b border-neutral-200 bg-neutral-100/90 text-neutral-400 cursor-not-allowed select-none flex items-center justify-center px-3 text-sm font-mono"
                             >
                               <span>Cerrado</span>
                             </div>
@@ -570,7 +584,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                             style={{ height: `${SLOT_HEIGHT_PX}px` }}
                             className="border-b border-neutral-100 hover:bg-brand-sport/10 transition-colors cursor-pointer flex items-center justify-end px-3"
                           >
-                            <span className="text-xs text-brand-british font-bold">
+                            <span className="text-sm text-brand-british font-bold">
                               + Reservar
                             </span>
                           </div>
@@ -590,7 +604,7 @@ export const DailyOperationalCalendar: React.FC = () => {
                               openBookingDetail(booking.id)
                             }}
                             style={style}
-                            className={`absolute left-1.5 right-1.5 rounded-xl p-2.5 text-xs shadow-xs transition-all cursor-pointer flex flex-col justify-between border ${
+                            className={`absolute left-1.5 right-1.5 rounded-xl p-2.5 text-sm shadow-xs transition-all cursor-pointer flex flex-col justify-between border ${
                               isConfirmed
                                 ? 'bg-emerald-50/95 border-emerald-400 text-neutral-950'
                                 : isBlocked
@@ -608,18 +622,32 @@ export const DailyOperationalCalendar: React.FC = () => {
                                   {isBlocked ? booking.notes || 'Bloqueo Operativo' : booking.customerName}
                                 </span>
                                 {!isBlocked && (
-                                  <span className="text-xs text-neutral-700 font-medium block truncate mt-0.5">
+                                  <span className="text-sm text-neutral-700 font-medium block truncate mt-0.5">
                                     {booking.sportName} · {booking.customerPhone}
                                   </span>
                                 )}
                               </div>
                               {booking.isRecurring && (
-                                <Repeat className="h-4 w-4 text-brand-british shrink-0" />
+                                <span
+                                  className={
+                                    booking.isLastInSeries
+                                      ? 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#D46211] text-white text-sm font-bold shrink-0'
+                                      : 'inline-flex items-center gap-1 text-sm font-bold text-brand-british shrink-0'
+                                  }
+                                >
+                                  <Repeat className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                                  {booking.seriesPosition && booking.seriesTotal && (
+                                    <span>
+                                      {booking.seriesPosition}/{booking.seriesTotal}
+                                      {booking.isLastInSeries ? ' Último' : ''}
+                                    </span>
+                                  )}
+                                </span>
                               )}
                             </div>
 
                             {!isBlocked && (
-                              <div className="flex items-center justify-between text-xs pt-1">
+                              <div className="flex items-center justify-between text-sm pt-1">
                                 <span className="font-mono font-black text-sm text-neutral-950">
                                   ${booking.totalPrice.toLocaleString('es-AR')}
                                 </span>

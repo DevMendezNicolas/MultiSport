@@ -17,7 +17,7 @@ export const ComplexSettingsPage: React.FC = () => {
       <section className="bg-[#16181D] border border-[#31343E] rounded-2xl p-6 sm:p-8 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-[#31343E]">
           <div>
-            <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1">
+            <div className="flex items-center gap-2 text-sm font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1">
               <span>Administración</span>
               <span>/</span>
               <span className="text-[#F2F3F5]">Configuración</span>
@@ -26,7 +26,7 @@ export const ComplexSettingsPage: React.FC = () => {
               <Settings className="h-7 w-7 text-[#327357]" strokeWidth={2} />
               <span>Configuración del Complejo</span>
             </h1>
-            <p className="text-xs sm:text-sm text-[#9497A1] mt-1 font-medium">
+            <p className="text-sm text-[#9497A1] mt-1 font-medium">
               Gestioná la identidad institucional, datos de contacto, cuentas bancarias de señas y horarios generales de atención.
             </p>
           </div>
@@ -37,7 +37,7 @@ export const ComplexSettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('general')}
-            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center gap-2 cursor-pointer ${
+            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider transition-all inline-flex items-center gap-2 cursor-pointer ${
               activeTab === 'general'
                 ? 'bg-[#258653] text-white shadow-md shadow-[#258653]/20'
                 : 'bg-[#22242B] text-[#9497A1] border border-[#31343E] hover:text-[#F2F3F5] hover:bg-[#2d3039]'
@@ -50,7 +50,7 @@ export const ComplexSettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('banking')}
-            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center gap-2 cursor-pointer ${
+            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider transition-all inline-flex items-center gap-2 cursor-pointer ${
               activeTab === 'banking'
                 ? 'bg-[#258653] text-white shadow-md shadow-[#258653]/20'
                 : 'bg-[#22242B] text-[#9497A1] border border-[#31343E] hover:text-[#F2F3F5] hover:bg-[#2d3039]'
@@ -63,7 +63,7 @@ export const ComplexSettingsPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('hours')}
-            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all inline-flex items-center gap-2 cursor-pointer ${
+            className={`min-h-[44px] px-5 py-2.5 rounded-xl text-sm font-bold uppercase tracking-wider transition-all inline-flex items-center gap-2 cursor-pointer ${
               activeTab === 'hours'
                 ? 'bg-[#258653] text-white shadow-md shadow-[#258653]/20'
                 : 'bg-[#22242B] text-[#9497A1] border border-[#31343E] hover:text-[#F2F3F5] hover:bg-[#2d3039]'

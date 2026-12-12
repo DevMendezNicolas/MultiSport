@@ -159,7 +159,7 @@ export const RegisterPage: React.FC = () => {
 
         <Link
           to="/login"
-          className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-[#9497A1] hover:text-[#F2F3F5] transition-colors py-2 px-3 rounded-lg hover:bg-[#22242B] border border-transparent hover:border-[#31343E]"
+          className="inline-flex items-center gap-2 text-sm font-mono uppercase tracking-wider text-[#9497A1] hover:text-[#F2F3F5] transition-colors py-2 px-3 rounded-lg hover:bg-[#22242B] border border-transparent hover:border-[#31343E]"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={1.75} />
           <span>Ya tengo cuenta</span>
@@ -189,7 +189,7 @@ export const RegisterPage: React.FC = () => {
 
               {/* Indicador de Tiempo Restante */}
               <div className="w-full bg-[#111215] border border-[#31343E] rounded-xl p-4 mb-6 flex items-center justify-between">
-                <span className="text-xs text-[#9497A1] font-mono">Validez del enlace:</span>
+                <span className="text-sm text-[#9497A1] font-mono">Validez del enlace:</span>
                 <span className={`text-sm font-mono font-bold ${timeLeft > 120 ? 'text-[#92D4B3]' : 'text-[#D46211]'}`}>
                   {timeLeft > 0 ? formatCountdown(timeLeft) : 'Expirado'}
                 </span>
@@ -223,7 +223,7 @@ export const RegisterPage: React.FC = () => {
                 </button>
               </div>
 
-              <div className="mt-6 text-xs text-[#9497A1]">
+              <div className="mt-6 text-sm text-[#9497A1]">
                 ¿No encontrás el correo? Revisá la carpeta de spam o correo no deseado.
               </div>
             </div>
@@ -232,10 +232,10 @@ export const RegisterPage: React.FC = () => {
             <div>
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-6 h-6 rounded bg-[#D46211] flex items-center justify-center text-white font-bold text-xs">
+                  <div className="w-6 h-6 rounded bg-[#D46211] flex items-center justify-center text-white font-bold text-sm">
                     M
                   </div>
-                  <span className="font-mono text-xs uppercase text-[#D46211] tracking-widest font-bold">
+                  <span className="font-mono text-sm uppercase text-[#D46211] tracking-widest font-bold">
                     Registro de Complejo
                   </span>
                 </div>
@@ -250,7 +250,7 @@ export const RegisterPage: React.FC = () => {
               <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                 {/* Nombre del Complejo */}
                 <div>
-                  <label htmlFor="name" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-1.5">
+                  <label htmlFor="name" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-1.5">
                     Nombre del complejo deportivo
                   </label>
                   <input
@@ -267,7 +267,7 @@ export const RegisterPage: React.FC = () => {
 
                 {/* Correo Electrónico */}
                 <div>
-                  <label htmlFor="email" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-1.5">
+                  <label htmlFor="email" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-1.5">
                     Correo electrónico
                   </label>
                   <div className="relative">
@@ -289,7 +289,7 @@ export const RegisterPage: React.FC = () => {
 
                 {/* Contraseña */}
                 <div>
-                  <label htmlFor="password" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-1.5">
+                  <label htmlFor="password" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-1.5">
                     Contraseña
                   </label>
                   <div className="relative">
@@ -317,7 +317,7 @@ export const RegisterPage: React.FC = () => {
                   </div>
 
                   {/* Indicador de requisitos de seguridad */}
-                  <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-mono">
+                  <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-sm font-mono">
                     <span className={`flex items-center gap-1 ${hasLength ? 'text-[#92D4B3] font-semibold' : 'text-[#9497A1]'}`}>
                       <Check className="h-3 w-3" strokeWidth={2} /> 8+ caract.
                     </span>
@@ -335,7 +335,7 @@ export const RegisterPage: React.FC = () => {
 
                 {/* Confirmar Contraseña */}
                 <div>
-                  <label htmlFor="confirmPassword" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-1.5">
+                  <label htmlFor="confirmPassword" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-1.5">
                     Confirmar Contraseña
                   </label>
                   <div className="relative">
@@ -381,7 +381,7 @@ export const RegisterPage: React.FC = () => {
               </form>
 
               {/* Pie de Formulario */}
-              <div className="mt-8 pt-6 border-t border-[#31343E] text-center text-xs text-[#9497A1]">
+              <div className="mt-8 pt-6 border-t border-[#31343E] text-center text-sm text-[#9497A1]">
                 ¿Ya tenés una cuenta registrada?{' '}
                 <Link to="/login" className="text-[#D46211] font-semibold hover:text-[#E37A24] hover:underline transition-colors">
                   Iniciá sesión acá
@@ -394,7 +394,7 @@ export const RegisterPage: React.FC = () => {
       </main>
 
       {/* Pie de Página */}
-      <footer className="relative z-10 py-6 px-4 text-center text-xs text-[#9497A1] font-mono flex items-center justify-center gap-2">
+      <footer className="relative z-10 py-6 px-4 text-center text-sm text-[#9497A1] font-mono flex items-center justify-center gap-2">
         <ShieldCheck className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
         <span>MultiSport 2026 &bull; Conexión segura TLS &bull; Todos los derechos reservados</span>
       </footer>

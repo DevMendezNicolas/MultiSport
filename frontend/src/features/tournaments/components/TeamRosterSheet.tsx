@@ -438,7 +438,7 @@ const TeamRosterFormContent: React.FC<{
           </div>
           <div className="min-w-0">
             <h2 className="text-lg font-headline font-bold text-[#F2F3F5] truncate">{title}</h2>
-            <p className="text-xs text-[#9497A1]">
+            <p className="text-sm text-[#9497A1]">
               {tournament.sportName} · Cupo: {tournament.minPlayersPerTeam} a {tournament.maxPlayersPerTeam} jugadores · DNI 8 dígitos
             </p>
           </div>
@@ -452,7 +452,7 @@ const TeamRosterFormContent: React.FC<{
               type="button"
               onClick={() => handleSwitchOrigin('new')}
               className={cn(
-                'min-h-[42px] px-3 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer',
+                'min-h-[42px] px-3 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer',
                 registrationOrigin === 'new'
                   ? 'bg-[#258653] text-white'
                   : 'text-[#9497A1] hover:text-[#F2F3F5]'
@@ -464,7 +464,7 @@ const TeamRosterFormContent: React.FC<{
               type="button"
               onClick={() => handleSwitchOrigin('reuse')}
               className={cn(
-                'min-h-[42px] px-3 py-2 rounded-lg text-xs font-bold transition-colors cursor-pointer',
+                'min-h-[42px] px-3 py-2 rounded-lg text-sm font-bold transition-colors cursor-pointer',
                 registrationOrigin === 'reuse'
                   ? 'bg-[#258653] text-white'
                   : 'text-[#9497A1] hover:text-[#F2F3F5]'
@@ -489,12 +489,12 @@ const TeamRosterFormContent: React.FC<{
             </div>
 
             {isLoadingReusable ? (
-              <div className="flex items-center gap-2 text-xs text-[#9497A1] py-2">
+              <div className="flex items-center gap-2 text-sm text-[#9497A1] py-2">
                 <Loader2 className="h-4 w-4 animate-spin text-[#258653]" />
                 <span>Buscando equipos compatibles de {tournament.sportName}...</span>
               </div>
             ) : reusableTeams.length === 0 ? (
-              <p className="text-xs text-[#9497A1] py-2">
+              <p className="text-sm text-[#9497A1] py-2">
                 No se encontraron equipos registrados para <strong>{tournament.sportName}</strong> en tu complejo.
               </p>
             ) : (
@@ -518,12 +518,12 @@ const TeamRosterFormContent: React.FC<{
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-bold text-[#F2F3F5] truncate">{item.name}</p>
-                        <p className="text-xs text-[#9497A1] truncate">
+                        <p className="text-sm text-[#9497A1] truncate">
                           Cap. habitual: {item.defaultCaptainName} · {item.activePlayersCount} jug. · {item.tournamentsPlayedCount} torneo(s)
                         </p>
                       </div>
                       {item.alreadyRegisteredInTournament ? (
-                        <span className="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#22242B] border border-[#31343E] text-[#9497A1]">
+                        <span className="shrink-0 px-2 py-0.5 rounded-md text-sm font-semibold bg-[#22242B] border border-[#31343E] text-[#9497A1]">
                           Ya inscripto
                         </span>
                       ) : isSelected ? (
@@ -536,14 +536,14 @@ const TeamRosterFormContent: React.FC<{
             )}
 
             {isLoadingMasterDetail && (
-              <div className="flex items-center gap-2 text-xs text-[#4ADE80]">
+              <div className="flex items-center gap-2 text-sm text-[#4ADE80]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 <span>Cargando plantel habitual del equipo...</span>
               </div>
             )}
 
             {selectedMasterTeam && !isLoadingMasterDetail && (
-              <div className="flex items-start gap-2 rounded-lg bg-[#22242B] border border-[#31343E] p-2.5 text-xs text-[#9497A1]">
+              <div className="flex items-start gap-2 rounded-lg bg-[#22242B] border border-[#31343E] p-2.5 text-sm text-[#9497A1]">
                 <Info className="h-4 w-4 text-[#258653] shrink-0 mt-0.5" strokeWidth={1.75} />
                 <span>
                   Se precargó el plantel habitual de <strong className="text-[#F2F3F5]">{selectedMasterTeam.name}</strong>.
@@ -556,7 +556,7 @@ const TeamRosterFormContent: React.FC<{
         )}
 
         {isEdit && (
-          <div className="flex items-start gap-2 rounded-xl bg-[#22242B] border border-[#31343E] p-3 text-xs text-[#9497A1]">
+          <div className="flex items-start gap-2 rounded-xl bg-[#22242B] border border-[#31343E] p-3 text-sm text-[#9497A1]">
             <Info className="h-4 w-4 text-[#258653] shrink-0 mt-0.5" strokeWidth={1.75} />
             <span>
               Los cambios realizados en esta pantalla afectan únicamente la participación de este equipo en el torneo actual.
@@ -565,21 +565,21 @@ const TeamRosterFormContent: React.FC<{
         )}
 
         {isReplace && (
-          <div className="p-3.5 rounded-xl bg-[#22242B] border border-[#258653]/50 text-xs text-[#F2F3F5]">
+          <div className="p-3.5 rounded-xl bg-[#22242B] border border-[#258653]/50 text-sm text-[#F2F3F5]">
             El nuevo equipo ocupará el lugar de <strong>{team.name}</strong> en la tabla y heredará automáticamente
             sus puntos, zona y partidos/canchas futuros sin modificar los pagos históricos.
           </div>
         )}
 
         {formError && (
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300 font-medium">
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-300 font-medium">
             {formError}
           </div>
         )}
 
         <div className="space-y-3.5">
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Nombre del equipo en este torneo *</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Nombre del equipo en este torneo *</label>
             <input
               type="text"
               required
@@ -593,7 +593,7 @@ const TeamRosterFormContent: React.FC<{
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Capitán / Delegado del torneo *</label>
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Capitán / Delegado del torneo *</label>
               <input
                 type="text"
                 required
@@ -605,7 +605,7 @@ const TeamRosterFormContent: React.FC<{
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Teléfono WhatsApp *</label>
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Teléfono WhatsApp *</label>
               <input
                 type="tel"
                 required
@@ -620,7 +620,7 @@ const TeamRosterFormContent: React.FC<{
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Correo electrónico</label>
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Correo electrónico</label>
               <input
                 type="email"
                 maxLength={255}
@@ -632,7 +632,7 @@ const TeamRosterFormContent: React.FC<{
             </div>
             {!isReplace && tournament.groups.length > 0 && (
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Zona asignada</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Zona asignada</label>
                 <select
                   value={groupId}
                   onChange={(e) => setGroupId(e.target.value)}
@@ -649,7 +649,7 @@ const TeamRosterFormContent: React.FC<{
             )}
             {!isReplace && tournament.format === 'knockout' && (
               <div>
-                <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Cabeza de serie (Seed)</label>
+                <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Cabeza de serie (Seed)</label>
                 <input
                   type="number"
                   min={1}
@@ -690,7 +690,7 @@ const TeamRosterFormContent: React.FC<{
           <div className="flex items-center justify-between gap-2">
             <div>
               <h3 className="text-sm font-bold text-[#F2F3F5]">Lista de Buena Fe del Torneo</h3>
-              <p className="text-xs text-[#9497A1]">
+              <p className="text-sm text-[#9497A1]">
                 {activePlayersCount} / {tournament.maxPlayersPerTeam} activos
                 {activePlayersCount < tournament.minPlayersPerTeam
                   ? ` (faltan ${tournament.minPlayersPerTeam - activePlayersCount} para iniciar fixture)`
@@ -700,7 +700,7 @@ const TeamRosterFormContent: React.FC<{
             <button
               type="button"
               onClick={handleAddPlayer}
-              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="min-h-[44px] px-3.5 py-2 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Plus className="h-4 w-4" strokeWidth={2} />
               <span>Agregar jugador</span>
@@ -781,7 +781,7 @@ const TeamRosterFormContent: React.FC<{
 
                 {/* Feedback inline de verificación por DNI */}
                 {row.lookup.status === 'found' && (
-                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#164734]/40 border border-[#258653] px-3 py-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#164734]/40 border border-[#258653] px-3 py-2 text-sm">
                     <div className="flex items-center gap-2 text-[#F2F3F5] min-w-0">
                       <UserCheck className="h-4 w-4 text-[#4ADE80] shrink-0" />
                       <span className="truncate">
@@ -802,7 +802,7 @@ const TeamRosterFormContent: React.FC<{
                 )}
 
                 {row.lookup.status === 'linked' && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-[#4ADE80]">
+                  <div className="flex items-center gap-1.5 text-sm text-[#4ADE80]">
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                     <span>
                       Vinculado a jugador registrado ({row.lookup.fullName})
@@ -811,7 +811,7 @@ const TeamRosterFormContent: React.FC<{
                 )}
 
                 {row.lookup.status === 'already_in_tournament' && (
-                  <div className="flex items-center gap-1.5 text-xs text-red-300 font-medium">
+                  <div className="flex items-center gap-1.5 text-sm text-red-300 font-medium">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     <span>
                       {row.lookup.result.fullName} ya está inscripto en este torneo en{' '}
@@ -821,19 +821,19 @@ const TeamRosterFormContent: React.FC<{
                 )}
 
                 {row.lookup.status === 'not_found' && (
-                  <p className="text-[11px] text-[#9497A1]">
+                  <p className="text-sm text-[#9497A1]">
                     DNI disponible: se registrará como nuevo jugador en el complejo al guardar.
                   </p>
                 )}
 
                 {(row.lookup.status === 'invalid' || row.lookup.status === 'error') && (
-                  <div className="flex items-center gap-1.5 text-xs text-red-300 font-medium">
+                  <div className="flex items-center gap-1.5 text-sm text-red-300 font-medium">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     <span>{row.lookup.message}</span>
                   </div>
                 )}
 
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-sm">
                   <div className="flex items-center gap-4">
                     <label className="inline-flex items-center gap-1.5 text-[#9497A1] cursor-pointer">
                       <input
@@ -871,7 +871,7 @@ const TeamRosterFormContent: React.FC<{
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Notas u observaciones</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Notas u observaciones</label>
           <textarea
             rows={2}
             value={notes}
@@ -887,14 +887,14 @@ const TeamRosterFormContent: React.FC<{
           type="button"
           onClick={onClose}
           disabled={isPending}
-          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white cursor-pointer"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={isPending || isLoadingMasterDetail}
-          className="min-h-[44px] px-6 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+          className="min-h-[44px] px-6 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold transition-colors disabled:opacity-50 cursor-pointer"
         >
           {isPending ? 'Guardando...' : isReplace ? 'Confirmar Reemplazo' : isEdit ? 'Guardar Cambios' : 'Inscribir Equipo'}
         </button>

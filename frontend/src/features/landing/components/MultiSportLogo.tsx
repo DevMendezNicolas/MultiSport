@@ -59,7 +59,7 @@ export const MultiSportLogo: React.FC<MultiSportLogoProps> = ({
             multisport
           </span>
           <span
-            className={`text-[10px] font-bold ${
+            className={`text-xs font-bold ${
               isSport ? 'text-brand-sport' : 'text-neutral-400'
             }`}
           >

@@ -48,19 +48,19 @@ export const TournamentCashTab: React.FC<TournamentCashTabProps> = ({
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="rounded-2xl border border-[#31343E] bg-[#16181D] p-5">
-          <span className="text-xs font-semibold text-[#9497A1]">Total a cobrar</span>
+          <span className="text-sm font-semibold text-[#9497A1]">Total a cobrar</span>
           <p className="text-2xl font-mono font-black text-[#F2F3F5] mt-1">
             {formatMoneyArs(ledger.totalExpected)}
           </p>
         </div>
         <div className="rounded-2xl border border-[#258653]/40 bg-[#16181D] p-5">
-          <span className="text-xs font-semibold text-[#A7B9A5]">Recaudado neto</span>
+          <span className="text-sm font-semibold text-[#A7B9A5]">Recaudado neto</span>
           <p className="text-2xl font-mono font-black text-[#4ADE80] mt-1">
             {formatMoneyArs(ledger.totalCollected)}
           </p>
         </div>
         <div className="rounded-2xl border border-[#31343E] bg-[#16181D] p-5">
-          <span className="text-xs font-semibold text-[#9497A1]">Saldo pendiente</span>
+          <span className="text-sm font-semibold text-[#9497A1]">Saldo pendiente</span>
           <p className="text-2xl font-mono font-black text-[#F2F3F5] mt-1">
             {formatMoneyArs(ledger.totalPending)}
           </p>
@@ -73,7 +73,7 @@ export const TournamentCashTab: React.FC<TournamentCashTabProps> = ({
           <h3 className="text-sm font-headline font-bold text-[#F2F3F5]">Cuenta Corriente por Equipo</h3>
         </div>
         {ledger.teams.length === 0 ? (
-          <p className="p-6 text-xs text-[#9497A1]">Inscribí equipos para gestionar inscripciones y cánones por partido.</p>
+          <p className="p-6 text-sm text-[#9497A1]">Inscribí equipos para gestionar inscripciones y cánones por partido.</p>
         ) : (
           <div className="divide-y divide-[#31343E]/60">
             {ledger.teams.map((account) => {
@@ -83,7 +83,7 @@ export const TournamentCashTab: React.FC<TournamentCashTabProps> = ({
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
                     <div>
                       <p className="text-sm font-bold text-[#F2F3F5]">{account.teamName}</p>
-                      <p className="text-xs text-[#9497A1] mt-0.5 font-mono">
+                      <p className="text-sm text-[#9497A1] mt-0.5 font-mono">
                         Inscripción: {formatMoneyArs(account.registrationPaid)} / {formatMoneyArs(account.registrationFee)} (
                         {PAYMENT_STATUS_LABELS[account.registrationPaymentStatus]}) · Partidos:{' '}
                         {formatMoneyArs(account.matchFeesPaid)} / {formatMoneyArs(account.matchFeesExpected)}
@@ -102,7 +102,7 @@ export const TournamentCashTab: React.FC<TournamentCashTabProps> = ({
                         <button
                           type="button"
                           onClick={() => setExpandedTeamId(isExpanded ? null : account.teamId)}
-                          className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] text-xs font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
+                          className="min-h-[40px] px-3 rounded-lg bg-[#22242B] border border-[#31343E] text-sm font-semibold text-[#F2F3F5] inline-flex items-center gap-1 cursor-pointer"
                         >
                           <span>Partidos ({account.matchFees.length})</span>
                           {isExpanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -111,7 +111,7 @@ export const TournamentCashTab: React.FC<TournamentCashTabProps> = ({
                       <button
                         type="button"
                         onClick={() => onOpenPayment(account, 'registration', null)}
-                        className="min-h-[40px] px-3.5 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="min-h-[40px] px-3.5 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <DollarSign className="h-3.5 w-3.5" />
                         <span>Registrar pago</span>
@@ -121,7 +121,7 @@ export const TournamentCashTab: React.FC<TournamentCashTabProps> = ({
 
                   {isExpanded && (
                     <div className="overflow-x-auto pt-2 border-t border-[#31343E]">
-                      <table className="w-full text-xs text-left min-w-[480px]">
+                      <table className="w-full text-sm text-left min-w-[480px]">
                         <thead>
                           <tr className="text-[#9497A1] border-b border-[#31343E]">
                             <th className="py-1.5 pr-2">Fecha</th>
@@ -146,7 +146,7 @@ export const TournamentCashTab: React.FC<TournamentCashTabProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onOpenPayment(account, 'match_fee', mf.matchId)}
-                                  className="px-2.5 py-1 rounded-md bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-xs font-semibold text-[#F2F3F5] cursor-pointer"
+                                  className="px-2.5 py-1 rounded-md bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-semibold text-[#F2F3F5] cursor-pointer"
                                 >
                                   Cobrar
                                 </button>
@@ -170,10 +170,10 @@ export const TournamentCashTab: React.FC<TournamentCashTabProps> = ({
           <h3 className="text-sm font-headline font-bold text-[#F2F3F5]">Historial de Movimientos (Solo lectura)</h3>
         </div>
         {ledger.payments.length === 0 ? (
-          <p className="p-6 text-xs text-[#9497A1]">Sin movimientos financieros registrados todavía.</p>
+          <p className="p-6 text-sm text-[#9497A1]">Sin movimientos financieros registrados todavía.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left min-w-[600px]">
+            <table className="w-full text-sm text-left min-w-[600px]">
               <thead>
                 <tr className="text-[#9497A1] border-b border-[#31343E]">
                   <th className="py-2.5 pl-5 pr-2">Fecha</th>

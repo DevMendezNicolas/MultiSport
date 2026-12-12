@@ -196,40 +196,82 @@ public sealed class BookingService : IBookingService
         };
 
         RecurringBookingRule? recurringRule = null;
-        if (request.IsRecurring)
-        {
-            recurringRule = new RecurringBookingRule
-            {
-                Id = Guid.NewGuid(),
-                ComplexId = complexId,
-                CourtId = request.CourtId,
-                SportId = request.SportId,
-                CustomerName = request.CustomerName.Trim(),
-                CustomerPhone = request.CustomerPhone.Trim(),
-                DayOfWeek = (int)localStartTime.DayOfWeek,
-                StartTime = TimeOnly.FromTimeSpan(localStartTime.TimeOfDay),
-                EndTime = TimeOnly.FromTimeSpan(localEndTime.TimeOfDay),
-                Price = totalPrice,
-                IsActive = true,
-                Notes = request.Notes?.Trim(),
-                CreatedAt = now,
-                CreatedBy = userId,
-                UpdatedAt = now,
-                UpdatedBy = userId
-            };
-        }
+        BookingWriteResult writeResult;
 
         try
         {
-            var writeResult = await _repository.CreateBookingWithOptionalPaymentAsync(
-                booking,
-                payment,
-                customer,
-                recurringRule,
-                ct);
+            if (request.IsRecurring)
+            {
+                var weeksCount = request.RecurringWeeks ?? 4;
+                var localDate = DateOnly.FromDateTime(localStartTime.DateTime);
+                var startSpan = localStartTime.TimeOfDay;
+                var duration = request.EndTimeUtc - request.StartTimeUtc;
+
+                var candidateSlots = new List<(DateTimeOffset StartTimeUtc, DateTimeOffset EndTimeUtc)>(weeksCount);
+                for (var k = 0; k < weeksCount; k++)
+                {
+                    var slotStartUtc = ComplexTimeHelper.CombineComplexLocalToUtc(localDate.AddDays(7 * k), startSpan);
+                    candidateSlots.Add((slotStartUtc, slotStartUtc.Add(duration)));
+                }
+
+                recurringRule = new RecurringBookingRule
+                {
+                    Id = Guid.NewGuid(),
+                    ComplexId = complexId,
+                    CourtId = request.CourtId,
+                    SportId = request.SportId,
+                    CustomerName = request.CustomerName.Trim(),
+                    CustomerPhone = request.CustomerPhone.Trim(),
+                    DayOfWeek = (int)localStartTime.DayOfWeek,
+                    StartTime = TimeOnly.FromTimeSpan(localStartTime.TimeOfDay),
+                    EndTime = TimeOnly.FromTimeSpan(localEndTime.TimeOfDay),
+                    Price = totalPrice,
+                    IsActive = true,
+                    GenerationMode = "finite_materialized",
+                    PlannedOccurrences = weeksCount,
+                    Notes = request.Notes?.Trim(),
+                    CreatedAt = now,
+                    CreatedBy = userId,
+                    UpdatedAt = now,
+                    UpdatedBy = userId
+                };
+
+                writeResult = await _repository.CreateRecurringSeriesWithBookingsAsync(
+                    booking,
+                    candidateSlots,
+                    payment,
+                    customer,
+                    recurringRule,
+                    request.SkipConflicts,
+                    ct);
+            }
+            else
+            {
+                writeResult = await _repository.CreateBookingWithOptionalPaymentAsync(
+                    booking,
+                    payment,
+                    customer,
+                    null,
+                    ct);
+            }
 
             if (writeResult.Status != BookingWriteStatus.Success)
             {
+                if (writeResult.Status == BookingWriteStatus.RecurringScheduleConflict)
+                {
+                    var problem = new ProblemDetails
+                    {
+                        Status = StatusCodes.Status409Conflict,
+                        Title = "Conflictos en fechas de la tanda semanal",
+                        Detail = writeResult.ErrorMessage
+                    };
+                    if (writeResult.Conflicts is { Count: > 0 })
+                    {
+                        problem.Extensions["conflicts"] = writeResult.Conflicts;
+                    }
+                    return TypedResults.Conflict(problem);
+                }
+
                 if (writeResult.Status == BookingWriteStatus.RecurringRuleConflict)
                 {
                     return TypedResults.Conflict(new ProblemDetails
@@ -262,7 +304,11 @@ public sealed class BookingService : IBookingService
         }
 
         var createdDetail = await _repository.GetBookingDetailByIdAsync(booking.Id, complexId, ct);
-        return TypedResults.Created($"/api/v1/bookings/{booking.Id}", createdDetail!);
+        var finalDetail = writeResult.SkippedDates is { Count: > 0 }
+            ? createdDetail! with { SkippedDates = writeResult.SkippedDates }
+            : createdDetail!;
+
+        return TypedResults.Created($"/api/v1/bookings/{booking.Id}", finalDetail);
     }
 
     public async Task<Results<Created<BookingResponse>, Conflict<ProblemDetails>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> CreateBlockAsync(
@@ -683,6 +729,104 @@ public sealed class BookingService : IBookingService
 
         var detail = await _repository.GetBookingDetailByIdAsync(bookingId, complexId, ct);
         return TypedResults.Ok(detail!);
+    }
+
+    public async Task<Results<Ok<ExtendRecurringSeriesResponse>, NotFound, Conflict<ProblemDetails>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ExtendRecurringSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        ExtendRecurringSeriesRequest request,
+        CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        try
+        {
+            var writeResult = await _repository.ExtendRecurringSeriesAsync(
+                groupId,
+                complexId,
+                userId,
+                request.Weeks,
+                request.PricePerBooking,
+                request.SkipConflicts,
+                now,
+                ct);
+
+            if (writeResult.Status == BookingWriteStatus.NotFound)
+            {
+                return TypedResults.NotFound();
+            }
+
+            if (writeResult.Status == BookingWriteStatus.RecurringScheduleConflict)
+            {
+                var problem = new ProblemDetails
+                {
+                    Status = StatusCodes.Status409Conflict,
+                    Title = "Conflictos al extender tanda semanal",
+                    Detail = writeResult.ErrorMessage
+                };
+                if (writeResult.Conflicts is { Count: > 0 })
+                {
+                    problem.Extensions["conflicts"] = writeResult.Conflicts;
+                }
+                return TypedResults.Conflict(problem);
+            }
+
+            if (writeResult.Status != BookingWriteStatus.Success || writeResult.Response is null)
+            {
+                return TypedResults.BadRequest(new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "No se pudo extender la tanda semanal",
+                    Detail = writeResult.ErrorMessage
+                });
+            }
+
+            _logger.LogInformation("Tanda semanal {GroupId} extendida en {CreatedCount} turnos para complejo {ComplexId}",
+                groupId, writeResult.Response.CreatedCount, complexId);
+
+            return TypedResults.Ok(writeResult.Response);
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23P01")
+        {
+            _logger.LogWarning("Conflicto GiST al extender tanda semanal {GroupId}: {Message}", groupId, ex.Message);
+            return TypedResults.Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Horario no disponible",
+                Detail = "Una o más fechas propuestas se superpusieron concurrentemente con otra reserva."
+            });
+        }
+    }
+
+    public async Task<Results<Ok<CancelFutureSeriesResponse>, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> CancelFutureSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        CancelFutureSeriesRequest request,
+        CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var cancelledCount = await _repository.CancelFutureSeriesBookingsAsync(
+            groupId,
+            complexId,
+            request.FromStartTimeUtc,
+            request.Reason,
+            request.RefundDeposits,
+            request.RefundMethod,
+            userId,
+            now,
+            ct);
+
+        if (cancelledCount == 0)
+        {
+            return TypedResults.NotFound();
+        }
+
+        _logger.LogInformation("Cancelados {CancelledCount} turnos futuros de la tanda semanal {GroupId} en complejo {ComplexId}",
+            cancelledCount, groupId, complexId);
+
+        return TypedResults.Ok(new CancelFutureSeriesResponse(groupId, cancelledCount));
     }
 
     public async Task<Results<Ok<PriceQuoteResponse>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> GetPriceQuoteAsync(

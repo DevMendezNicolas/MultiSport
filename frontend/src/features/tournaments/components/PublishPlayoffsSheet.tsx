@@ -62,7 +62,7 @@ const PublishPlayoffsContent: React.FC<{
           </div>
           <div>
             <h2 className="text-lg font-headline font-bold text-[#F2F3F5]">Pre-armar y Publicar Playoffs</h2>
-            <p className="text-xs text-[#9497A1]">
+            <p className="text-sm text-[#9497A1]">
               Podés reordenar el sembrado (1° vs último, 2° vs anteúltimo) antes de publicar.
             </p>
           </div>
@@ -71,7 +71,7 @@ const PublishPlayoffsContent: React.FC<{
 
       <SheetBody className="space-y-3">
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300">
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-300">
             {errorMessage}
           </div>
         )}
@@ -85,12 +85,12 @@ const PublishPlayoffsContent: React.FC<{
               className="p-3 rounded-xl bg-[#22242B] border border-[#31343E] flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <span className="h-8 w-8 rounded-lg bg-[#164734] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                <span className="h-8 w-8 rounded-lg bg-[#164734] text-white font-mono text-sm font-bold flex items-center justify-center shrink-0">
                   #{idx + 1}
                 </span>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-[#F2F3F5] truncate">{item.teamName}</p>
-                  <p className="text-xs text-[#9497A1]">{item.sourceLabel}</p>
+                  <p className="text-sm text-[#9497A1]">{item.sourceLabel}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -122,7 +122,7 @@ const PublishPlayoffsContent: React.FC<{
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white cursor-pointer"
         >
           Cancelar
         </button>
@@ -130,7 +130,7 @@ const PublishPlayoffsContent: React.FC<{
           type="button"
           disabled={generateMutation.isPending || ordered.length < 2}
           onClick={handlePublish}
-          className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+          className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
         >
           {generateMutation.isPending ? 'Publicando...' : 'Publicar llaves'}
         </button>

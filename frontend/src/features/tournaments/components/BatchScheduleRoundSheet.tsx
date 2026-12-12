@@ -93,7 +93,7 @@ const BatchScheduleForm: React.FC<{
           </div>
           <div>
             <h2 className="text-lg font-headline font-bold text-[#F2F3F5]">Asignar Jornada en Lote</h2>
-            <p className="text-xs text-[#9497A1]">
+            <p className="text-sm text-[#9497A1]">
               {roundLabel} · {pendingCount} partido(s) sin cancha ({tournament.matchDurationMinutes} min c/u)
             </p>
           </div>
@@ -102,13 +102,13 @@ const BatchScheduleForm: React.FC<{
 
       <SheetBody className="space-y-4">
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300">
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-300">
             {errorMessage}
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Día de disputa</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Día de disputa</label>
           <input
             type="date"
             required
@@ -120,7 +120,7 @@ const BatchScheduleForm: React.FC<{
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Desde</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Desde</label>
             <select
               value={windowStart}
               onChange={(e) => setWindowStart(e.target.value)}
@@ -134,7 +134,7 @@ const BatchScheduleForm: React.FC<{
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Hasta</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Hasta</label>
             <select
               value={windowEnd}
               onChange={(e) => setWindowEnd(e.target.value)}
@@ -150,7 +150,7 @@ const BatchScheduleForm: React.FC<{
         </div>
 
         <div className="space-y-2">
-          <label className="block text-xs font-semibold text-[#9497A1]">
+          <label className="block text-sm font-semibold text-[#9497A1]">
             Canchas habilitadas ({tournament.sportName})
           </label>
           <div className="grid grid-cols-1 gap-2">
@@ -169,7 +169,7 @@ const BatchScheduleForm: React.FC<{
                   )}
                 >
                   <span className="text-sm font-semibold">{c.courtName}</span>
-                  <span className="text-xs">
+                  <span className="text-sm">
                     {c.surfaceType}{c.isCovered ? ' · Techada' : ''}
                   </span>
                 </button>
@@ -182,7 +182,7 @@ const BatchScheduleForm: React.FC<{
           <div className="space-y-3 pt-3 border-t border-[#31343E]">
             {result.scheduled.length > 0 && (
               <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#4ADE80]">
+                <div className="flex items-center gap-1.5 text-sm font-bold text-[#4ADE80]">
                   <CheckCircle2 className="h-4 w-4" strokeWidth={2} />
                   <span>Asignados ({result.scheduledCount})</span>
                 </div>
@@ -192,7 +192,7 @@ const BatchScheduleForm: React.FC<{
                   return (
                     <div
                       key={item.matchId}
-                      className="p-2.5 rounded-lg bg-[#22242B] border border-[#258653]/40 text-xs flex items-center justify-between gap-2"
+                      className="p-2.5 rounded-lg bg-[#22242B] border border-[#258653]/40 text-sm flex items-center justify-between gap-2"
                     >
                       <span className="font-medium text-[#F2F3F5] truncate">{item.matchLabel}</span>
                       <span className="font-mono text-[#A7B9A5] shrink-0">
@@ -206,17 +206,17 @@ const BatchScheduleForm: React.FC<{
 
             {result.unscheduled.length > 0 && (
               <div className="space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                <div className="flex items-center gap-1.5 text-sm font-bold text-amber-300">
                   <AlertCircle className="h-4 w-4" strokeWidth={2} />
                   <span>Sin espacio ({result.unscheduledCount})</span>
                 </div>
                 {result.unscheduled.map((item) => (
                   <div
                     key={item.matchId}
-                    className="p-2.5 rounded-lg bg-amber-950/20 border border-amber-700/40 text-xs text-amber-200"
+                    className="p-2.5 rounded-lg bg-amber-950/20 border border-amber-700/40 text-sm text-amber-200"
                   >
                     <p className="font-semibold">{item.matchLabel}</p>
-                    <p className="text-[11px] opacity-85">{item.reason}</p>
+                    <p className="text-sm opacity-85">{item.reason}</p>
                   </div>
                 ))}
               </div>
@@ -229,14 +229,14 @@ const BatchScheduleForm: React.FC<{
         <button
           type="button"
           onClick={onClose}
-          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white cursor-pointer"
         >
           Cerrar
         </button>
         <button
           type="submit"
           disabled={batchMutation.isPending || selectedCourtIds.length === 0 || pendingCount === 0}
-          className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+          className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
         >
           {batchMutation.isPending ? 'Asignando...' : 'Autocompletar horarios'}
         </button>

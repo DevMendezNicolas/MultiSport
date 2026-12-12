@@ -32,8 +32,11 @@ import {
   useCancelBooking,
   useRescheduleBooking,
   useUpdateBlock,
+  useExtendRecurringSeries,
+  useCancelFutureSeries,
+  extractRecurringConflicts,
 } from '../hooks/useBookings'
-import type { DailyGridCourtItem } from '../types'
+import type { DailyGridCourtItem, RecurringConflictItem } from '../types'
 import {
   localToUtcIso,
   utcToLocalParts,
@@ -66,9 +69,16 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
 
   // Estados de cancelación
   const [showCancelDialog, setShowCancelDialog] = useState(false)
+  const [cancelScope, setCancelScope] = useState<'single' | 'future'>('single')
   const [cancelReason, setCancelReason] = useState('')
   const [refundDeposit, setRefundDeposit] = useState(false)
   const [refundMethod, setRefundMethod] = useState<'cash' | 'transfer'>('cash')
+
+  // Estados de extensión de tanda semanal
+  const [extendWeeks, setExtendWeeks] = useState<4 | 8 | 12>(4)
+  const [extendPrice, setExtendPrice] = useState<number>(0)
+  const [extendSkipConflicts, setExtendSkipConflicts] = useState(false)
+  const [extendConflicts, setExtendConflicts] = useState<RecurringConflictItem[]>([])
 
   // Estados de reprogramación de horario (reservas comerciales)
   const [showRescheduleForm, setShowRescheduleForm] = useState(false)
@@ -90,6 +100,8 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
   const cancelBookingMutation = useCancelBooking()
   const rescheduleBookingMutation = useRescheduleBooking()
   const updateBlockMutation = useUpdateBlock()
+  const extendSeriesMutation = useExtendRecurringSeries()
+  const cancelFutureSeriesMutation = useCancelFutureSeries()
 
   // Sincronizar estado inicial al recibir reserva o bloqueo
   useEffect(() => {
@@ -100,8 +112,13 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
       setShowCancelDialog(Boolean(initialConfirmCancel))
       setShowRescheduleForm(false)
       setShowEditBlockForm(false)
+      setCancelScope('single')
       setCancelReason('')
       setRefundDeposit(false)
+      setExtendWeeks(4)
+      setExtendPrice(booking.seriesInfo?.defaultPrice ?? booking.totalPrice)
+      setExtendSkipConflicts(false)
+      setExtendConflicts([])
 
       const start = new Date(booking.startTimeUtc)
       const end = new Date(booking.endTimeUtc)
@@ -204,21 +221,54 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
     setShowEditBlockForm(false)
   }
 
+  const handleExtendSeries = async () => {
+    if (!booking?.seriesInfo) return
+    setExtendConflicts([])
+    try {
+      await extendSeriesMutation.mutateAsync({
+        groupId: booking.seriesInfo.groupId,
+        payload: {
+          weeks: extendWeeks,
+          pricePerBooking: extendPrice > 0 ? extendPrice : null,
+          skipConflicts: extendSkipConflicts,
+        },
+      })
+    } catch (error) {
+      const conflicts = extractRecurringConflicts(error)
+      if (conflicts.length > 0) {
+        setExtendConflicts(conflicts)
+      }
+    }
+  }
+
   const handleConfirmCancel = async () => {
     if (!booking) return
 
     const isBlocked = booking.status === 'blocked'
+    const reasonText =
+      cancelReason.trim() ||
+      (isBlocked ? 'Bloqueo levantado por el administrador' : 'Cancelado por el administrador')
 
-    await cancelBookingMutation.mutateAsync({
-      id: booking.id,
-      payload: {
-        reason:
-          cancelReason.trim() ||
-          (isBlocked ? 'Bloqueo levantado por el administrador' : 'Cancelado por el administrador'),
-        refundDeposit: isBlocked ? false : refundDeposit,
-        refundMethod: !isBlocked && refundDeposit ? refundMethod : null,
-      },
-    })
+    if (!isBlocked && cancelScope === 'future' && booking.seriesInfo) {
+      await cancelFutureSeriesMutation.mutateAsync({
+        groupId: booking.seriesInfo.groupId,
+        payload: {
+          fromStartTimeUtc: booking.startTimeUtc,
+          reason: reasonText,
+          refundDeposits: refundDeposit,
+          refundMethod: refundDeposit ? refundMethod : null,
+        },
+      })
+    } else {
+      await cancelBookingMutation.mutateAsync({
+        id: booking.id,
+        payload: {
+          reason: reasonText,
+          refundDeposit: isBlocked ? false : refundDeposit,
+          refundMethod: !isBlocked && refundDeposit ? refundMethod : null,
+        },
+      })
+    }
 
     setShowCancelDialog(false)
     onClose()
@@ -298,10 +348,10 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <CalendarRange className="h-4 w-4 text-[#4ADE80] shrink-0" strokeWidth={2} />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-white truncate">
+                      <p className="text-sm font-bold text-white truncate">
                         {booking.eventTitle || booking.customerName}
                       </p>
-                      <p className="text-[11px] text-[#A7B9A5]">
+                      <p className="text-sm text-[#A7B9A5]">
                         Reserva vinculada a un Evento Especial. Horarios, canchas, pagos y cancelación se gestionan desde Eventos.
                       </p>
                     </div>
@@ -309,7 +359,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                   <Link
                     to={`/admin/events/${booking.eventId}`}
                     onClick={onClose}
-                    className="min-h-[38px] px-3 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center shrink-0"
+                    className="min-h-[38px] px-3 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center shrink-0"
                   >
                     Ver evento
                   </Link>
@@ -321,10 +371,10 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                   <div className="flex items-center gap-2.5 min-w-0">
                     <Trophy className="h-4 w-4 text-[#4ADE80] shrink-0" strokeWidth={2} />
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-white truncate">
+                      <p className="text-sm font-bold text-white truncate">
                         {booking.tournamentName || 'Partido de Torneo'}
                       </p>
-                      <p className="text-[11px] text-[#A7B9A5]">
+                      <p className="text-sm text-[#A7B9A5]">
                         Podés reprogramar en canchas compatibles; la cancelación se gestiona desde el fixture.
                       </p>
                     </div>
@@ -332,7 +382,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                   <Link
                     to={`/admin/tournaments/${booking.tournamentId}?tab=fixture`}
                     onClick={onClose}
-                    className="min-h-[38px] px-3 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold inline-flex items-center shrink-0"
+                    className="min-h-[38px] px-3 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center shrink-0"
                   >
                     Ver torneo
                   </Link>
@@ -344,32 +394,40 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     {booking.status === 'confirmed' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#327357]/20 text-[#327357] border border-[#327357]/40">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-bold bg-[#327357]/20 text-[#327357] border border-[#327357]/40">
                         <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
                         Confirmado
                       </span>
                     )}
                     {booking.status === 'pending' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#D46211]/20 text-[#D46211] border border-[#D46211]/40">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-bold bg-[#D46211]/20 text-[#D46211] border border-[#D46211]/40">
                         <AlertCircle className="h-3.5 w-3.5" strokeWidth={2} />
                         Pendiente de Pago
                       </span>
                     )}
                     {booking.status === 'blocked' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-[#17181C] text-[#D46211] border border-[#D46211]/40">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-bold bg-[#17181C] text-[#D46211] border border-[#D46211]/40">
                         <ShieldAlert className="h-3.5 w-3.5" strokeWidth={2} />
                         Bloqueo Operativo
                       </span>
                     )}
                     {booking.status === 'cancelled' && (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-bold bg-red-950/60 text-red-400 border border-red-500/30">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-bold bg-red-950/60 text-red-400 border border-red-500/30">
                         Cancelado
                       </span>
                     )}
                     {booking.isRecurring && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-[#31343E] text-[#F2F3F5]">
-                        <Repeat className="h-3 w-3 text-[#D46211]" strokeWidth={2} />
-                        Turno Fijo
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sm font-bold bg-[#31343E] text-[#F2F3F5]">
+                        <Repeat className="h-3 w-3 text-[#258653]" strokeWidth={2} />
+                        {booking.seriesInfo && booking.seriesInfo.position > 0
+                          ? `Turno Fijo ${booking.seriesInfo.position}/${booking.seriesInfo.activeTotal}`
+                          : 'Turno Fijo'}
+                      </span>
+                    )}
+                    {booking.seriesInfo?.isLastInSeries && booking.status !== 'cancelled' && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sm font-bold bg-[#D46211]/25 text-[#F59E0B] border border-[#D46211]/50">
+                        <AlertCircle className="h-3 w-3" strokeWidth={2} />
+                        Último turno
                       </span>
                     )}
                   </div>
@@ -400,9 +458,114 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                 </div>
 
                 {isBlocked && (
-                  <div className="pt-2 border-t border-[#31343E] text-xs text-[#F2F3F5]">
+                  <div className="pt-2 border-t border-[#31343E] text-sm text-[#F2F3F5]">
                     <span className="text-[#9497A1] font-semibold">Motivo registrado: </span>
                     <span className="font-bold">{booking.notes || 'Mantenimiento'}</span>
+                  </div>
+                )}
+
+                {/* Información y Extensión de Tanda Semanal */}
+                {!isBlocked && booking.seriesInfo && (
+                  <div className="pt-3 border-t border-[#31343E] space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-sm">
+                      <span className="text-[#9497A1] font-semibold">
+                        Patrón base: {['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'][booking.seriesInfo.dayOfWeek]}{' '}
+                        {booking.seriesInfo.startTime} a {booking.seriesInfo.endTime} hs · {booking.seriesInfo.originalCourtName}
+                      </span>
+                      {booking.seriesInfo.position > 0 && (
+                        <span className="font-mono font-bold text-[#F2F3F5] shrink-0">
+                          {booking.seriesInfo.position}/{booking.seriesInfo.activeTotal}
+                        </span>
+                      )}
+                    </div>
+
+                    {booking.seriesInfo.isLastInSeries && booking.status !== 'cancelled' && (
+                      <div className="rounded-xl border border-[#D46211]/50 bg-[#D46211]/10 p-3.5 space-y-3">
+                        <div className="flex items-start gap-2">
+                          <AlertCircle className="h-4 w-4 text-[#D46211] shrink-0 mt-0.5" strokeWidth={2} />
+                          <div className="text-sm space-y-0.5">
+                            <p className="font-bold text-[#F2F3F5]">
+                              Último turno vigente de esta tanda semanal
+                            </p>
+                            <p className="text-[#9497A1]">
+                              Podés extender la tanda generando 4, 8 o 12 semanas consecutivas sobre el horario original.
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2">
+                          {([4, 8, 12] as const).map((weeks) => (
+                            <button
+                              key={`extend-${weeks}`}
+                              type="button"
+                              onClick={() => {
+                                setExtendWeeks(weeks)
+                                setExtendConflicts([])
+                              }}
+                              className={`min-h-[44px] rounded-xl border text-sm font-bold transition-colors cursor-pointer ${
+                                extendWeeks === weeks
+                                  ? 'bg-[#258653] border-[#258653] text-white'
+                                  : 'bg-[#17181C] border-[#31343E] text-[#9497A1] hover:text-white'
+                              }`}
+                            >
+                              +{weeks} semanas
+                            </button>
+                          ))}
+                        </div>
+
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <label className="text-sm text-[#9497A1] font-medium">
+                            Tarifa por turno (ARS):
+                          </label>
+                          <div className="relative sm:w-40">
+                            <span className="absolute left-2.5 top-2.5 text-sm font-bold text-[#9497A1]">$</span>
+                            <NumericInput
+                              min={1}
+                              value={extendPrice}
+                              onChange={(val) => setExtendPrice(val)}
+                              className="w-full min-h-[40px] pl-6 pr-3 py-1.5 rounded-lg bg-[#17181C] border border-[#31343E] text-base sm:text-sm font-mono font-bold text-[#F2F3F5] focus:border-[#258653] outline-none"
+                            />
+                          </div>
+                        </div>
+
+                        <label className="flex items-start gap-2 text-sm text-[#F2F3F5] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={extendSkipConflicts}
+                            onChange={(e) => setExtendSkipConflicts(e.target.checked)}
+                            className="h-4 w-4 mt-0.5 text-[#258653] rounded border-[#31343E] bg-[#17181C] cursor-pointer"
+                          />
+                          <span>Omitir fechas ocupadas y crear las disponibles</span>
+                        </label>
+
+                        {extendConflicts.length > 0 && (
+                          <div className="rounded-lg border border-red-500/40 bg-red-950/30 p-2.5 space-y-1 text-sm text-red-200">
+                            <p className="font-bold text-red-300">
+                              Fechas con conflicto ({extendConflicts.length}):
+                            </p>
+                            {extendConflicts.map((c) => (
+                              <p key={`ext-conf-${c.date}-${c.startTime}`}>
+                                <strong className="text-white">{c.date}</strong> ({c.startTime}-{c.endTime} hs): {c.reason}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+
+                        <button
+                          type="button"
+                          disabled={extendSeriesMutation.isPending}
+                          onClick={() => void handleExtendSeries()}
+                          className="w-full min-h-[44px] px-4 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                        >
+                          <Repeat className="h-4 w-4" strokeWidth={2} />
+                          <span>
+                            {extendSeriesMutation.isPending
+                              ? 'Generando extensión...'
+                              : `Extender tanda (+${extendWeeks} semanas)`}
+                          </span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -413,7 +576,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowEditBlockForm(true)}
-                        className="px-3 py-1.5 rounded-lg border border-[#31343E] bg-[#17181C] hover:bg-[#292A2E] text-xs font-bold text-[#F2F3F5] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-[#31343E] bg-[#17181C] hover:bg-[#292A2E] text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <Wrench className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={1.75} />
                         <span>Editar Bloqueo Operativo</span>
@@ -423,19 +586,19 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                         onSubmit={handleConfirmUpdateBlock}
                         className="p-3 bg-[#17181C] border border-[#31343E] rounded-xl space-y-3"
                       >
-                        <span className="text-xs font-mono font-bold text-[#D46211] uppercase block">
+                        <span className="text-sm font-mono font-bold text-[#D46211] uppercase block">
                           Modificar Rango y Motivo del Bloqueo
                         </span>
 
                         {courts.length > 0 && (
                           <div>
-                            <label className="text-[11px] font-bold text-[#9497A1] block mb-1">
+                            <label className="text-sm font-bold text-[#9497A1] block mb-1">
                               Cancha
                             </label>
                             <select
                               value={editBlockCourtId}
                               onChange={(e) => setEditBlockCourtId(e.target.value)}
-                              className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
+                              className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
                             >
                               {courts.map((c) => (
                                 <option
@@ -452,7 +615,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
 
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="text-[11px] font-bold text-[#9497A1] block mb-1">
+                            <label className="text-sm font-bold text-[#9497A1] block mb-1">
                               Fecha Inicio
                             </label>
                             <input
@@ -466,17 +629,17 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                                   setEditBlockEndDate(nextDate)
                                 }
                               }}
-                              className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211]"
+                              className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211]"
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-[#9497A1] block mb-1">
+                            <label className="text-sm font-bold text-[#9497A1] block mb-1">
                               Hora Inicio
                             </label>
                             <select
                               value={editBlockStartTime}
                               onChange={(e) => setEditBlockStartTime(e.target.value)}
-                              className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
+                              className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
                             >
                               {QUARTER_HOUR_TIME_SLOTS.map((t) => (
                                 <option
@@ -493,7 +656,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
 
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="text-[11px] font-bold text-[#9497A1] block mb-1">
+                            <label className="text-sm font-bold text-[#9497A1] block mb-1">
                               Fecha Fin
                             </label>
                             <input
@@ -502,17 +665,17 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                               min={editBlockStartDate}
                               value={editBlockEndDate}
                               onChange={(e) => setEditBlockEndDate(e.target.value)}
-                              className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211]"
+                              className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211]"
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-[#9497A1] block mb-1">
+                            <label className="text-sm font-bold text-[#9497A1] block mb-1">
                               Hora Fin
                             </label>
                             <select
                               value={editBlockEndTime}
                               onChange={(e) => setEditBlockEndTime(e.target.value)}
-                              className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
+                              className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
                             >
                               {QUARTER_HOUR_END_TIME_SLOTS.map((t) => (
                                 <option
@@ -528,7 +691,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-[11px] font-bold text-[#9497A1] block mb-1">
+                          <label className="text-sm font-bold text-[#9497A1] block mb-1">
                             Motivo del Bloqueo
                           </label>
                           <input
@@ -537,7 +700,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                             value={editBlockReason}
                             onChange={(e) => setEditBlockReason(e.target.value)}
                             placeholder="Ej: Mantenimiento de red, Iluminación"
-                            className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211]"
+                            className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211]"
                           />
                         </div>
 
@@ -545,14 +708,14 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                           <button
                             type="button"
                             onClick={() => setShowEditBlockForm(false)}
-                            className="px-3 py-1.5 text-xs text-[#9497A1] hover:text-white transition-colors cursor-pointer"
+                            className="px-3 py-1.5 text-sm text-[#9497A1] hover:text-white transition-colors cursor-pointer"
                           >
                             Cancelar
                           </button>
                           <button
                             type="submit"
                             disabled={updateBlockMutation.isPending}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#D46211] hover:bg-[#E37A24] text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+                            className="px-3.5 py-1.5 rounded-lg bg-[#D46211] hover:bg-[#E37A24] text-white text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
                           >
                             {updateBlockMutation.isPending ? 'Guardando...' : 'Guardar Cambios'}
                           </button>
@@ -569,7 +732,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                       <button
                         type="button"
                         onClick={() => setShowRescheduleForm(true)}
-                        className="flex items-center justify-center gap-1 bg-[#327357] hover:bg-[#285E46] text-white py-2.5 rounded-lg text-xs font-bold uppercase transition-colors shadow-sm w-full"
+                        className="flex items-center justify-center gap-1 bg-[#327357] hover:bg-[#285E46] text-white py-2.5 rounded-lg text-sm font-bold uppercase transition-colors shadow-sm w-full"
                       >
                         <Calendar className="h-3.5 w-4.5 text-[#D46211]" strokeWidth={1.75} />
                         <span>Reprogramar Horario Manualmente</span>
@@ -579,18 +742,18 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                         onSubmit={handleConfirmReschedule}
                         className="p-3 bg-[#17181C] border border-[#31343E] rounded-xl space-y-3"
                       >
-                        <span className="text-xs font-mono font-bold text-[#D46211] uppercase block">
+                        <span className="text-sm font-mono font-bold text-[#D46211] uppercase block">
                           Nueva Fecha y Horario
                         </span>
                         {courts.length > 0 && (
                           <div>
-                            <label className="text-[11px] font-bold text-[#9497A1] block mb-1">
+                            <label className="text-sm font-bold text-[#9497A1] block mb-1">
                               Cancha
                             </label>
                             <select
                               value={rescheduleCourtId}
                               onChange={(e) => setRescheduleCourtId(e.target.value)}
-                              className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
+                              className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
                             >
                               {courts.map((c) => (
                                 <option
@@ -606,21 +769,21 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                         )}
                         <div className="grid grid-cols-2 gap-2">
                           <div>
-                            <label className="text-[11px] font-bold text-[#9497A1] block mb-1">Fecha</label>
+                            <label className="text-sm font-bold text-[#9497A1] block mb-1">Fecha</label>
                             <input
                               type="date"
                               required
                               value={rescheduleDate}
                               onChange={(e) => setRescheduleDate(e.target.value)}
-                              className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211]"
+                              className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211]"
                             />
                           </div>
                           <div>
-                            <label className="text-[11px] font-bold text-[#9497A1] block mb-1">Hora Inicio</label>
+                            <label className="text-sm font-bold text-[#9497A1] block mb-1">Hora Inicio</label>
                             <select
                               value={rescheduleTime}
                               onChange={(e) => setRescheduleTime(e.target.value)}
-                              className="w-full text-base sm:text-xs font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
+                              className="w-full text-base sm:text-sm font-semibold p-2 bg-[#22242B] border border-[#31343E] text-[#F2F3F5] rounded-lg outline-none focus:border-[#D46211] cursor-pointer"
                             >
                               {QUARTER_HOUR_TIME_SLOTS.map((t) => (
                                 <option
@@ -638,14 +801,14 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                           <button
                             type="button"
                             onClick={() => setShowRescheduleForm(false)}
-                            className="px-3 py-1.5 text-xs text-[#9497A1] hover:text-white transition-colors cursor-pointer"
+                            className="px-3 py-1.5 text-sm text-[#9497A1] hover:text-white transition-colors cursor-pointer"
                           >
                             Cancelar
                           </button>
                           <button
                             type="submit"
                             disabled={rescheduleBookingMutation.isPending}
-                            className="px-3.5 py-1.5 rounded-lg bg-[#D46211] hover:bg-[#E37A24] text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+                            className="px-3.5 py-1.5 rounded-lg bg-[#D46211] hover:bg-[#E37A24] text-white text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
                           >
                             {rescheduleBookingMutation.isPending ? 'Reprogramando...' : 'Confirmar'}
                           </button>
@@ -678,7 +841,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                       href={`https://wa.me/549${cleanPhone}?text=${waMessage}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1 bg-[#327357] hover:bg-[#285E46] text-white py-2.5 rounded-lg text-xs font-bold uppercase transition-colors shadow-sm w-full"
+                      className="flex items-center justify-center gap-1 bg-[#327357] hover:bg-[#285E46] text-white py-2.5 rounded-lg text-sm font-bold uppercase transition-colors shadow-sm w-full"
                     >
                       <Send className="h-3.5 w-3.5" strokeWidth={2} />
                       <span>Avisar Saldo</span>
@@ -686,7 +849,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                   </div>
 
                   {booking.notes && (
-                    <div className="mt-2 pt-2 border-t border-[#31343E] text-xs text-[#9497A1]">
+                    <div className="mt-2 pt-2 border-t border-[#31343E] text-sm text-[#9497A1]">
                       <span className="font-bold text-[#F2F3F5]">Nota: </span>
                       {booking.notes}
                     </div>
@@ -698,7 +861,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
               {booking.status !== 'blocked' && !isEvent && (
                 <div className="p-4 rounded-xl bg-[#22242B] border border-[#31343E] space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-headline font-bold text-[#9497A1] uppercase tracking-wider">
+                    <span className="text-sm font-headline font-bold text-[#9497A1] uppercase tracking-wider">
                       Desglose de Caja & Pagos
                     </span>
                     <span className="text-[14px] font-bold text-[#327357] font-bold">
@@ -738,7 +901,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                       <Link
                         to={`/admin/tournaments/${booking.tournamentId}?tab=cash`}
                         onClick={onClose}
-                        className="w-full py-2.5 px-4 rounded-lg text-xs font-bold text-white bg-[#258653] hover:bg-[#1E6E44] transition-colors flex items-center justify-center gap-2 shadow-sm"
+                        className="w-full py-2.5 px-4 rounded-lg text-sm font-bold text-white bg-[#258653] hover:bg-[#1E6E44] transition-colors flex items-center justify-center gap-2 shadow-sm"
                       >
                         <DollarSign className="h-4 w-4" strokeWidth={2} />
                         <span>Gestionar cobro por equipo en Caja del Torneo</span>
@@ -752,7 +915,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowPaymentForm(true)}
-                          className="w-full py-2.5 px-4 rounded-lg text-xs font-bold text-white bg-[#D46211] hover:bg-[#E37A24] transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-sm"
+                          className="w-full py-2.5 px-4 rounded-lg text-sm font-bold text-white bg-[#D46211] hover:bg-[#E37A24] transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-sm"
                         >
                           <DollarSign className="h-4 w-4" strokeWidth={2} />
                           <span>Registrar Cobro de Saldo (${booking.balance.toLocaleString('es-AR')})</span>
@@ -763,13 +926,13 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                           className="p-3.5 rounded-xl bg-[#17181C] border border-[#31343E] space-y-3"
                         >
                           <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-[#F2F3F5]">
+                            <span className="text-sm font-bold text-[#F2F3F5]">
                               Cobro en Mostrador
                             </span>
                             <button
                               type="button"
                               onClick={() => setShowPaymentForm(false)}
-                              className="text-xs text-[#9497A1] hover:text-white cursor-pointer"
+                              className="text-sm text-[#9497A1] hover:text-white cursor-pointer"
                             >
                               Cancelar
                             </button>
@@ -789,13 +952,13 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                                   key={item.id}
                                   type="button"
                                   onClick={() => setPaymentMethod(item.id as typeof paymentMethod)}
-                                  className={`flex flex-col items-center gap-1 p-2 rounded-lg text-xs font-semibold cursor-pointer transition-all border ${isSelected
+                                  className={`flex flex-col items-center gap-1 p-2 rounded-lg text-sm font-semibold cursor-pointer transition-all border ${isSelected
                                     ? 'border-[#D46211] bg-[#D46211] text-white shadow-sm'
                                     : 'border-[#31343E] bg-[#22242B] text-[#9497A1] hover:text-white'
                                     }`}
                                 >
                                   <Icon className="h-3.5 w-3.5" strokeWidth={1.75} />
-                                  <span className="text-[11px] truncate">{item.label}</span>
+                                  <span className="text-sm truncate">{item.label}</span>
                                 </button>
                               )
                             })}
@@ -805,9 +968,9 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                           {paymentMethod === 'cash' && (
                             <div className="bg-[#22242B] p-2.5 rounded-lg border border-[#31343E] flex items-center justify-between gap-3">
                               <div className="flex flex-col flex-1">
-                                <label className="text-[10px] text-[#9497A1]">Efectivo entregado:</label>
+                                <label className="text-sm text-[#9497A1]">Efectivo entregado:</label>
                                 <div className="relative mt-0.5">
-                                  <span className="absolute left-2.5 top-1.5 font-bold text-[#9497A1] text-xs">$</span>
+                                  <span className="absolute left-2.5 top-1.5 font-bold text-[#9497A1] text-sm">$</span>
                                   <NumericInput
                                     min={paymentAmount}
                                     value={cashReceived}
@@ -817,7 +980,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                                 </div>
                               </div>
                               <div className="flex flex-col items-end shrink-0 pl-2">
-                                <span className="text-[10px] text-[#9497A1]">Vuelto a devolver:</span>
+                                <span className="text-sm text-[#9497A1]">Vuelto a devolver:</span>
                                 <span className="font-headline text-base font-extrabold text-[#327357] mt-0.5">
                                   ${changeAmount.toLocaleString('es-AR')}
                                 </span>
@@ -828,7 +991,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                           <button
                             type="submit"
                             disabled={recordPaymentMutation.isPending}
-                            className="w-full py-2.5 rounded-lg text-xs font-bold text-white bg-[#D46211] hover:bg-[#E37A24] transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
+                            className="w-full py-2.5 rounded-lg text-sm font-bold text-white bg-[#D46211] hover:bg-[#E37A24] transition-colors cursor-pointer disabled:opacity-50 shadow-sm"
                           >
                             {recordPaymentMutation.isPending
                               ? 'Registrando...'
@@ -847,12 +1010,12 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                   <div className="flex items-start gap-2.5">
                     <Trash2 className="h-4 w-4 text-red-400 shrink-0 mt-0.5" strokeWidth={2} />
                     <div className="space-y-1">
-                      <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-red-300">
+                      <h3 className="text-sm font-mono font-bold uppercase tracking-wider text-red-300">
                         {booking.status === 'blocked'
                           ? 'Confirmar Eliminación de Bloqueo Operativo'
                           : 'Confirmar Cancelación de Reserva'}
                       </h3>
-                      <p className="text-xs text-[#F2F3F5] leading-relaxed">
+                      <p className="text-sm text-[#F2F3F5] leading-relaxed">
                         {booking.status === 'blocked' ? (
                           <>
                             Se levantará el bloqueo operativo en{' '}
@@ -869,8 +1032,34 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                     </div>
                   </div>
 
-                  {booking.status !== 'blocked' && booking.depositAmount > 0 && (
-                    <div className="p-3 rounded-xl bg-[#17181C] border border-[#31343E] text-xs text-[#F2F3F5] space-y-2">
+                  {booking.status !== 'blocked' && booking.seriesInfo && booking.seriesInfo.futureActiveCount > 1 && (
+                    <div className="p-3 rounded-xl bg-[#17181C] border border-[#31343E] space-y-2 text-sm text-[#F2F3F5]">
+                      <span className="font-semibold text-[#9497A1] block">Alcance de la cancelación:</span>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="radio"
+                          name="cancelScopeInline"
+                          checked={cancelScope === 'single'}
+                          onChange={() => setCancelScope('single')}
+                        />
+                        <span>Solo este turno (mantiene el resto de la tanda semanal)</span>
+                      </label>
+                      <label className="flex items-center gap-2 cursor-pointer text-red-200">
+                        <input
+                          type="radio"
+                          name="cancelScopeInline"
+                          checked={cancelScope === 'future'}
+                          onChange={() => setCancelScope('future')}
+                        />
+                        <span>
+                          Toda la tanda futura restante ({booking.seriesInfo.futureActiveCount} turnos desde esta fecha)
+                        </span>
+                      </label>
+                    </div>
+                  )}
+
+                  {booking.status !== 'blocked' && (booking.depositAmount > 0 || cancelScope === 'future') && (
+                    <div className="p-3 rounded-xl bg-[#17181C] border border-[#31343E] text-sm text-[#F2F3F5] space-y-2">
                       <div className="flex items-center gap-2">
                         <input
                           type="checkbox"
@@ -880,13 +1069,15 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                           className="h-4 w-4 text-[#D46211] rounded border-[#31343E] cursor-pointer"
                         />
                         <label htmlFor="refundDepositInline" className="font-semibold cursor-pointer">
-                          Reembolsar seña (${booking.depositAmount.toLocaleString('es-AR')})
+                          {cancelScope === 'future'
+                            ? 'Reembolsar señas abonadas en los turnos futuros cancelados'
+                            : `Reembolsar seña ($${booking.depositAmount.toLocaleString('es-AR')})`}
                         </label>
                       </div>
                       {refundDeposit && (
                         <div className="flex items-center gap-3 pt-1">
-                          <span className="text-[11px] text-[#9497A1]">Método de devolución:</span>
-                          <label className="flex items-center gap-1 text-[11px] cursor-pointer text-[#F2F3F5]">
+                          <span className="text-sm text-[#9497A1]">Método de devolución:</span>
+                          <label className="flex items-center gap-1 text-sm cursor-pointer text-[#F2F3F5]">
                             <input
                               type="radio"
                               name="refundMethodInline"
@@ -895,7 +1086,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                             />
                             Efectivo
                           </label>
-                          <label className="flex items-center gap-1 text-[11px] cursor-pointer text-[#F2F3F5]">
+                          <label className="flex items-center gap-1 text-sm cursor-pointer text-[#F2F3F5]">
                             <input
                               type="radio"
                               name="refundMethodInline"
@@ -910,7 +1101,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                   )}
 
                   <div>
-                    <label className="block text-xs font-medium text-[#9497A1] mb-1">
+                    <label className="block text-sm font-medium text-[#9497A1] mb-1">
                       {booking.status === 'blocked'
                         ? 'Observación de liberación (opcional):'
                         : 'Motivo de cancelación:'}
@@ -924,30 +1115,32 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                           ? 'Ej: Mantenimiento finalizado'
                           : 'Ej: Solicitud del cliente, lluvia, etc.'
                       }
-                      className="w-full text-base sm:text-xs rounded-lg border border-[#31343E] bg-[#17181C] px-3 py-2 text-[#F2F3F5] focus:border-red-500 outline-none"
+                      className="w-full text-base sm:text-sm rounded-lg border border-[#31343E] bg-[#17181C] px-3 py-2 text-[#F2F3F5] focus:border-red-500 outline-none"
                     />
                   </div>
 
                   <div className="flex items-center justify-end gap-2 pt-1">
                     <button
                       type="button"
-                      disabled={cancelBookingMutation.isPending}
+                      disabled={cancelBookingMutation.isPending || cancelFutureSeriesMutation.isPending}
                       onClick={() => setShowCancelDialog(false)}
-                      className="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-[#31343E] bg-[#22242B] hover:bg-[#292A2E] text-xs font-semibold text-[#F2F3F5] transition-colors cursor-pointer"
+                      className="min-h-[40px] px-3.5 py-1.5 rounded-lg border border-[#31343E] bg-[#22242B] hover:bg-[#292A2E] text-sm font-semibold text-[#F2F3F5] transition-colors cursor-pointer"
                     >
                       Volver
                     </button>
                     <button
                       type="button"
-                      disabled={cancelBookingMutation.isPending}
+                      disabled={cancelBookingMutation.isPending || cancelFutureSeriesMutation.isPending}
                       onClick={handleConfirmCancel}
-                      className="min-h-[40px] px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
+                      className="min-h-[40px] px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer shadow-sm"
                     >
-                      {cancelBookingMutation.isPending
+                      {cancelBookingMutation.isPending || cancelFutureSeriesMutation.isPending
                         ? 'Procesando...'
                         : booking.status === 'blocked'
                           ? 'Confirmar Liberación'
-                          : 'Confirmar Cancelación'}
+                          : cancelScope === 'future'
+                            ? 'Cancelar Tanda Futura'
+                            : 'Confirmar Cancelación'}
                     </button>
                   </div>
                 </div>
@@ -961,17 +1154,17 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
             <button
               type="button"
               onClick={() => setShowCancelDialog(true)}
-              className="min-h-[44px] px-4 py-2 rounded-lg text-xs font-semibold text-red-400 bg-red-950/40 hover:bg-red-900/60 border border-red-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="min-h-[44px] px-4 py-2 rounded-lg text-sm font-semibold text-red-400 bg-red-950/40 hover:bg-red-900/60 border border-red-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.75} />
               <span>{booking.status === 'blocked' ? 'Levantar Bloqueo' : 'Cancelar Reserva'}</span>
             </button>
           ) : booking && isEvent ? (
-            <span className="text-[11px] text-[#9497A1]">
+            <span className="text-sm text-[#9497A1]">
               Gestionar cambios y cancelación desde Eventos
             </span>
           ) : booking && isTournamentMatch ? (
-            <span className="text-[11px] text-[#9497A1]">
+            <span className="text-sm text-[#9497A1]">
               Cancelar/liberar solo desde Torneos
             </span>
           ) : (
@@ -981,7 +1174,7 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[44px] px-5 py-2.5 rounded-lg border border-[#31343E] text-xs font-medium text-[#F2F3F5] bg-[#22242B] hover:bg-[#292A2E] transition-colors cursor-pointer"
+            className="min-h-[44px] px-5 py-2.5 rounded-lg border border-[#31343E] text-sm font-medium text-[#F2F3F5] bg-[#22242B] hover:bg-[#292A2E] transition-colors cursor-pointer"
           >
             Cerrar
           </button>

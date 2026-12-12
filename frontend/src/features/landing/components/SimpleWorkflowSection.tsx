@@ -35,7 +35,7 @@ export const SimpleWorkflowSection: React.FC<SimpleWorkflowSectionProps> = ({
           {/* Columna Derecha: Copywriting y Checklist */}
           <div className="lg:col-span-6 flex flex-col justify-center">
             {/* Kicker */}
-            <div className="text-xs font-mono font-bold tracking-widest text-[#D46211] uppercase">
+            <div className="text-sm font-mono font-bold tracking-widest text-[#D46211] uppercase">
               FLUJO OPERATIVO AGIL
             </div>
 

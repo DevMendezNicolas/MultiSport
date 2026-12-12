@@ -199,22 +199,22 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#31343E] pb-3">
         <div>
-          <span className="text-xs font-mono uppercase font-bold text-[#F2F3F5] tracking-wider">
+          <span className="text-sm font-mono uppercase font-bold text-[#F2F3F5] tracking-wider">
             Franjas Tarifarias por Día y Horario
           </span>
-          <p className="text-xs font-medium text-[#9497A1] mt-0.5">
+          <p className="text-sm font-medium text-[#9497A1] mt-0.5">
             {customizePricesBySport
               ? 'Cada franja hereda la tarifa y duración de su disciplina salvo que la edites manualmente.'
               : 'Cada franja hereda el precio y duración general salvo que personalices un turno específico (ej. nocturno).'}
           </p>
         </div>
-        <span className="text-xs font-mono font-bold text-[#327357] bg-[#258653]/15 px-3 py-1 rounded-lg border border-[#327357]/30">
+        <span className="text-sm font-mono font-bold text-[#327357] bg-[#258653]/15 px-3 py-1 rounded-lg border border-[#327357]/30">
           {tiers.length} franja(s) configurada(s)
         </span>
       </div>
 
       {selectedDays.length === 0 ? (
-        <div className="p-4 border border-dashed border-[#31343E] rounded-xl text-center text-xs font-medium text-[#9497A1] bg-[#1E2027]/50">
+        <div className="p-4 border border-dashed border-[#31343E] rounded-xl text-center text-sm font-medium text-[#9497A1] bg-[#1E2027]/50">
           Seleccioná al menos un día habilitado en la sección anterior para configurar franjas.
         </div>
       ) : (
@@ -232,10 +232,10 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
               >
                 <div className="flex items-center justify-between border-b border-[#31343E] pb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-xs font-black uppercase text-[#F2F3F5] font-mono tracking-wide">
+                    <span className="text-sm font-black uppercase text-[#F2F3F5] font-mono tracking-wide">
                       {dayMeta?.name}
                     </span>
-                    <span className="text-xs font-mono font-bold text-[#9497A1] bg-[#16181D] px-2 py-0.5 border border-[#31343E] rounded-md">
+                    <span className="text-sm font-mono font-bold text-[#9497A1] bg-[#16181D] px-2 py-0.5 border border-[#31343E] rounded-md">
                       {dayTierIndices.length} franja(s)
                     </span>
                   </div>
@@ -243,7 +243,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                   <button
                     type="button"
                     onClick={() => addTierForDay(dayId)}
-                    className="min-h-[38px] px-3.5 py-1.5 bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg transition-colors cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-1.5 bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold uppercase tracking-wider inline-flex items-center gap-1.5 rounded-lg transition-colors cursor-pointer"
                   >
                     <Plus className="h-4 w-4" strokeWidth={2.5} />
                     <span>Agregar Franja</span>
@@ -251,7 +251,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                 </div>
 
                 {dayTierIndices.length === 0 ? (
-                  <p className="text-xs text-[#9497A1] font-mono py-1">
+                  <p className="text-sm text-[#9497A1] font-mono py-1">
                     Sin franjas asignadas para este día. Presioná &quot;Agregar Franja&quot; para definir disponibilidad.
                   </p>
                 ) : (
@@ -283,7 +283,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 flex-1 items-end">
                               {/* Desde */}
                               <div className="space-y-1">
-                                <label className="text-[11px] font-mono uppercase font-bold text-[#9497A1] block">
+                                <label className="text-sm font-mono uppercase font-bold text-[#9497A1] block">
                                   Desde (hs)
                                 </label>
                                 <select
@@ -303,7 +303,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
 
                               {/* Hasta */}
                               <div className="space-y-1">
-                                <label className="text-[11px] font-mono uppercase font-bold text-[#9497A1] block">
+                                <label className="text-sm font-mono uppercase font-bold text-[#9497A1] block">
                                   Hasta (hs)
                                 </label>
                                 <select
@@ -324,17 +324,17 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                               {/* Precio */}
                               <div className="space-y-1">
                                 <div className="flex items-center justify-between gap-1">
-                                  <label className="text-[11px] font-mono uppercase font-bold text-[#9497A1]">
+                                  <label className="text-sm font-mono uppercase font-bold text-[#9497A1]">
                                     Precio ($)
                                   </label>
                                   {tier.isPriceCustom && (
-                                    <span className="text-[9px] font-mono uppercase font-bold text-emerald-400">
+                                    <span className="text-sm font-mono uppercase font-bold text-emerald-400">
                                       Personalizado
                                     </span>
                                   )}
                                 </div>
                                 <div className="relative">
-                                  <span className="absolute left-2.5 top-2 text-xs text-[#327357] font-mono font-bold">
+                                  <span className="absolute left-2.5 top-2 text-sm text-[#327357] font-mono font-bold">
                                     $
                                   </span>
                                   <NumericInput
@@ -355,11 +355,11 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                               {/* Duración */}
                               <div className="space-y-1">
                                 <div className="flex items-center justify-between gap-1">
-                                  <label className="text-[11px] font-mono uppercase font-bold text-[#9497A1]">
+                                  <label className="text-sm font-mono uppercase font-bold text-[#9497A1]">
                                     Duración (min)
                                   </label>
                                   {tier.isDurationCustom && (
-                                    <span className="text-[9px] font-mono uppercase font-bold text-emerald-400">
+                                    <span className="text-sm font-mono uppercase font-bold text-emerald-400">
                                       Personalizado
                                     </span>
                                   )}
@@ -404,7 +404,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                                         : {}),
                                     })
                                   }}
-                                  className="min-h-[38px] bg-[#22242B] border border-[#31343E] rounded-lg px-2.5 py-1.5 text-xs font-bold uppercase text-[#F2F3F5] focus:outline-hidden focus:border-[#258653] cursor-pointer"
+                                  className="min-h-[38px] bg-[#22242B] border border-[#31343E] rounded-lg px-2.5 py-1.5 text-base sm:text-sm font-bold uppercase text-[#F2F3F5] focus:outline-hidden focus:border-[#258653] cursor-pointer"
                                 >
                                   {selectableSports.map((s) => (
                                     <option key={s.id} value={s.id} className="bg-[#22242B]">
@@ -413,7 +413,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                                   ))}
                                 </select>
                               ) : (
-                                <span className="text-[11px] font-mono font-bold text-[#9497A1] bg-[#22242B] px-2.5 py-1.5 rounded-lg border border-[#31343E]">
+                                <span className="text-sm font-mono font-bold text-[#9497A1] bg-[#22242B] px-2.5 py-1.5 rounded-lg border border-[#31343E]">
                                   Todas las disciplinas
                                 </span>
                               )}
@@ -423,7 +423,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                                   type="button"
                                   onClick={() => resetTierToBase(index)}
                                   title="Restablecer al precio y duración base"
-                                  className="min-h-[38px] px-2.5 py-1.5 bg-[#22242B] hover:bg-[#2d3039] border border-[#31343E] rounded-lg text-[11px] font-mono font-bold text-[#9497A1] hover:text-[#F2F3F5] inline-flex items-center gap-1 transition-colors cursor-pointer"
+                                  className="min-h-[38px] px-2.5 py-1.5 bg-[#22242B] hover:bg-[#2d3039] border border-[#31343E] rounded-lg text-sm font-mono font-bold text-[#9497A1] hover:text-[#F2F3F5] inline-flex items-center gap-1 transition-colors cursor-pointer"
                                 >
                                   <RotateCcw className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
                                   <span>Base</span>
@@ -431,7 +431,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                               )}
 
                               {crossesMidnight && (
-                                <span className="text-[11px] font-mono uppercase font-bold bg-amber-950/40 text-amber-400 px-2 py-1 border border-amber-800/40 rounded-md flex items-center gap-1">
+                                <span className="text-sm font-mono uppercase font-bold bg-amber-950/40 text-amber-400 px-2 py-1 border border-amber-800/40 rounded-md flex items-center gap-1">
                                   <Clock className="h-3 w-3 text-amber-500" strokeWidth={2} />
                                   <span>Cruza 00hs</span>
                                 </span>
@@ -449,7 +449,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                           </div>
 
                           {tier.startTime === tier.endTime && (
-                            <div className="w-full flex items-center gap-1.5 text-red-400 text-xs font-mono">
+                            <div className="w-full flex items-center gap-1.5 text-red-400 text-sm font-mono">
                               <AlertCircle className="h-3.5 w-3.5" strokeWidth={2} />
                               <span>
                                 Error: el horario de inicio y fin no pueden ser idénticos.
@@ -458,14 +458,14 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                           )}
 
                           {invalidPrice && (
-                            <div className="w-full flex items-center gap-1.5 text-red-400 text-xs font-mono">
+                            <div className="w-full flex items-center gap-1.5 text-red-400 text-sm font-mono">
                               <AlertCircle className="h-3.5 w-3.5" strokeWidth={2} />
                               <span>El precio de la franja debe ser mayor a $0.</span>
                             </div>
                           )}
 
                           {invalidDuration && (
-                            <div className="w-full flex items-center gap-1.5 text-red-400 text-xs font-mono">
+                            <div className="w-full flex items-center gap-1.5 text-red-400 text-sm font-mono">
                               <AlertCircle className="h-3.5 w-3.5" strokeWidth={2} />
                               <span>
                                 La duración debe ser múltiplo de 15 min (entre 30 y 480 min).
@@ -474,7 +474,7 @@ export const PricingTiersEditor: React.FC<PricingTiersEditorProps> = ({
                           )}
 
                           {isOverlapping && tier.startTime !== tier.endTime && (
-                            <div className="w-full flex items-center gap-1.5 text-red-400 text-xs font-mono">
+                            <div className="w-full flex items-center gap-1.5 text-red-400 text-sm font-mono">
                               <AlertCircle className="h-3.5 w-3.5" strokeWidth={2} />
                               <span>
                                 Advertencia: esta franja se superpone con otra franja del mismo día y deporte.

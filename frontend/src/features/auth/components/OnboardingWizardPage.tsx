@@ -83,7 +83,7 @@ export const OnboardingWizardPage: React.FC = () => {
           
           {/* Encabezado */}
           <div className="mb-8">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-british/50 border border-brand-sport/40 text-brand-soft text-xs font-semibold mb-3">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-british/50 border border-brand-sport/40 text-brand-soft text-sm font-semibold mb-3">
               <Sparkles className="h-3.5 w-3.5 text-brand-sport" strokeWidth={2} />
               <span>Configuración inicial opcional</span>
             </div>
@@ -100,7 +100,7 @@ export const OnboardingWizardPage: React.FC = () => {
             
             {/* Sección de Datos de Ubicación y Contacto */}
             <div className="border border-neutral-800 rounded-xl p-5 bg-neutral-950/50">
-              <div className="flex items-center gap-2 mb-4 text-xs font-mono font-bold text-neutral-300 uppercase tracking-wider">
+              <div className="flex items-center gap-2 mb-4 text-sm font-mono font-bold text-neutral-300 uppercase tracking-wider">
                 <Building2 className="h-4 w-4 text-brand-sport" strokeWidth={2} />
                 <span>Ubicación y Contacto</span>
               </div>
@@ -108,7 +108,7 @@ export const OnboardingWizardPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Dirección física */}
                 <div>
-                  <label htmlFor="address" className="block text-xs font-medium text-neutral-300 mb-1.5">
+                  <label htmlFor="address" className="block text-sm font-medium text-neutral-300 mb-1.5">
                     Dirección física (opcional)
                   </label>
                   <div className="relative">
@@ -129,7 +129,7 @@ export const OnboardingWizardPage: React.FC = () => {
 
                 {/* Ciudad */}
                 <div>
-                  <label htmlFor="city" className="block text-xs font-medium text-neutral-300 mb-1.5">
+                  <label htmlFor="city" className="block text-sm font-medium text-neutral-300 mb-1.5">
                     Ciudad o Localidad (opcional)
                   </label>
                   <input
@@ -145,7 +145,7 @@ export const OnboardingWizardPage: React.FC = () => {
 
                 {/* Teléfono / WhatsApp */}
                 <div className="sm:col-span-2">
-                  <label htmlFor="phone" className="block text-xs font-medium text-neutral-300 mb-1.5">
+                  <label htmlFor="phone" className="block text-sm font-medium text-neutral-300 mb-1.5">
                     Teléfono / WhatsApp oficial (opcional)
                   </label>
                   <div className="relative">
@@ -168,7 +168,7 @@ export const OnboardingWizardPage: React.FC = () => {
 
             {/* Sección de Datos Financieros / Señas */}
             <div className="border border-neutral-800 rounded-xl p-5 bg-neutral-950/50">
-              <div className="flex items-center gap-2 mb-4 text-xs font-mono font-bold text-neutral-300 uppercase tracking-wider">
+              <div className="flex items-center gap-2 mb-4 text-sm font-mono font-bold text-neutral-300 uppercase tracking-wider">
                 <CreditCard className="h-4 w-4 text-brand-sport" strokeWidth={2} />
                 <span>Datos de Cobro y Facturación</span>
               </div>
@@ -176,7 +176,7 @@ export const OnboardingWizardPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* CUIT */}
                 <div>
-                  <label htmlFor="taxId" className="block text-xs font-medium text-neutral-300 mb-1.5">
+                  <label htmlFor="taxId" className="block text-sm font-medium text-neutral-300 mb-1.5">
                     CUIT o Identificación Fiscal (opcional)
                   </label>
                   <input
@@ -192,7 +192,7 @@ export const OnboardingWizardPage: React.FC = () => {
 
                 {/* CBU / Alias */}
                 <div>
-                  <label htmlFor="cbuAlias" className="block text-xs font-medium text-neutral-300 mb-1.5">
+                  <label htmlFor="cbuAlias" className="block text-sm font-medium text-neutral-300 mb-1.5">
                     CBU, CVU o Alias para señas (opcional)
                   </label>
                   <input

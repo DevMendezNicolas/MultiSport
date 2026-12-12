@@ -30,6 +30,7 @@ public sealed class EventRepository : IEventRepository
         public Guid? TournamentMatchId { get; set; }
         public Guid? EventId { get; set; }
         public string? EventTitle { get; set; }
+        public bool IsRecurring { get; set; }
         public string? Notes { get; set; }
     }
 
@@ -1037,6 +1038,7 @@ public sealed class EventRepository : IEventRepository
                 b.tournament_match_id AS TournamentMatchId,
                 b.event_id AS EventId,
                 ev.title AS EventTitle,
+                b.is_recurring AS IsRecurring,
                 b.notes AS Notes
             FROM bookings b
             JOIN courts c ON c.id = b.court_id
@@ -1080,6 +1082,9 @@ public sealed class EventRepository : IEventRepository
                 { Status: "blocked" } => (
                     "operational_block",
                     $"La cancha {row.CourtName} posee un bloqueo operativo ({row.Notes ?? "Mantenimiento"}) de {rangeLabel}."),
+                { IsRecurring: true } => (
+                    "recurring_booking",
+                    $"La cancha {row.CourtName} ya tiene un turno fijo reservado a nombre de {row.CustomerName} ({rangeLabel})."),
                 _ => (
                     "booking",
                     $"La cancha {row.CourtName} ya tiene un turno reservado a nombre de {row.CustomerName} ({rangeLabel}).")
@@ -1121,6 +1126,7 @@ public sealed class EventRepository : IEventRepository
             WHERE complex_id = @ComplexId
               AND court_id = ANY(@CourtIds)
               AND is_active = TRUE
+              AND generation_mode = 'legacy_infinite'
               AND deleted_at IS NULL;";
 
         var recurringRules = (await connection.QueryAsync<RecurringBookingRule>(new CommandDefinition(

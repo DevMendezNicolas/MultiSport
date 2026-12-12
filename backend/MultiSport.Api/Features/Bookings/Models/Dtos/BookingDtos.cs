@@ -26,7 +26,57 @@ public record BookingResponse(
     Guid? TournamentId = null,
     string? TournamentName = null,
     Guid? EventId = null,
-    string? EventTitle = null
+    string? EventTitle = null,
+    RecurringSeriesInfoResponse? SeriesInfo = null,
+    IReadOnlyList<DateOnly>? SkippedDates = null
+);
+
+public record RecurringSeriesInfoResponse(
+    Guid GroupId,
+    int Position,
+    int ActiveTotal,
+    int PlannedOccurrences,
+    bool IsLastInSeries,
+    Guid OriginalCourtId,
+    string OriginalCourtName,
+    int DayOfWeek,
+    string StartTime,
+    string EndTime,
+    decimal DefaultPrice,
+    int FutureActiveCount
+);
+
+public record RecurringConflictItem(
+    DateOnly Date,
+    string StartTime,
+    string EndTime,
+    string Reason
+);
+
+public record ExtendRecurringSeriesRequest(
+    int Weeks,
+    decimal? PricePerBooking = null,
+    bool SkipConflicts = false
+);
+
+public record ExtendRecurringSeriesResponse(
+    Guid GroupId,
+    int CreatedCount,
+    int RequestedCount,
+    IReadOnlyList<DateOnly> SkippedDates,
+    int NewActiveTotal
+);
+
+public record CancelFutureSeriesRequest(
+    DateTimeOffset FromStartTimeUtc,
+    string Reason,
+    bool RefundDeposits = false,
+    string? RefundMethod = null
+);
+
+public record CancelFutureSeriesResponse(
+    Guid GroupId,
+    int CancelledCount
 );
 
 public record PaymentResponse
@@ -79,7 +129,9 @@ public record CreateBookingRequest(
     string? PaymentMethod,
     bool IsRecurring,
     string? Notes,
-    Guid? CustomerId = null
+    Guid? CustomerId = null,
+    int? RecurringWeeks = null,
+    bool SkipConflicts = false
 );
 
 public record CreateBlockRequest(
@@ -174,6 +226,10 @@ public record GridBookingItem
     public decimal DepositAmount { get; init; }
     public string Status { get; init; } = string.Empty;
     public bool IsRecurring { get; init; }
+    public Guid? RecurringGroupId { get; init; }
+    public int? SeriesPosition { get; init; }
+    public int? SeriesTotal { get; init; }
+    public bool IsLastInSeries { get; init; }
     public string? Notes { get; init; }
     public Guid? TournamentMatchId { get; init; }
     public Guid? TournamentId { get; init; }
@@ -201,7 +257,11 @@ public record GridBookingItem
         Guid? TournamentId = null,
         string? TournamentName = null,
         Guid? EventId = null,
-        string? EventTitle = null)
+        string? EventTitle = null,
+        Guid? RecurringGroupId = null,
+        int? SeriesPosition = null,
+        int? SeriesTotal = null,
+        bool IsLastInSeries = false)
     {
         this.Id = Id;
         this.CourtId = CourtId;
@@ -215,6 +275,10 @@ public record GridBookingItem
         this.DepositAmount = DepositAmount;
         this.Status = Status;
         this.IsRecurring = IsRecurring;
+        this.RecurringGroupId = RecurringGroupId;
+        this.SeriesPosition = SeriesPosition;
+        this.SeriesTotal = SeriesTotal;
+        this.IsLastInSeries = IsLastInSeries;
         this.Notes = Notes;
         this.TournamentMatchId = TournamentMatchId;
         this.TournamentId = TournamentId;

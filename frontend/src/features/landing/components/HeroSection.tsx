@@ -17,7 +17,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenDemo }) => {
         {/* Cabecera Principal de Impacto */}
         <div className="max-w-4xl mx-auto text-center flex flex-col items-center">
           {/* Status Indicator Pill */}
-          <div className="inline-flex items-center gap-2 pl-2 pr-3.5 py-1 rounded-full bg-[#22242B] border border-[#31343E] text-[#9497A1] text-xs font-mono tracking-wide shadow-sm mb-6">
+          <div className="inline-flex items-center gap-2 pl-2 pr-3.5 py-1 rounded-full bg-[#22242B] border border-[#31343E] text-[#9497A1] text-sm font-mono tracking-wide shadow-sm mb-6">
             <span className="w-2 h-2 rounded-full bg-[#327357] animate-pulse" />
             <span className="font-semibold text-[#F2F3F5] uppercase tracking-wider">MultiSport OS</span>
             <span className="text-[#9497A1] hidden sm:inline">• Pistas y recintos de alta rotación</span>
@@ -53,7 +53,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOpenDemo }) => {
           </div>
 
           {/* Métricas Flotantes con Iconos de Lucide */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-[#9497A1] text-xs font-mono">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-[#9497A1] text-sm font-mono">
             <div className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-[#327357]" strokeWidth={2} />
               <span>Sincronización menor a 120ms</span>

@@ -131,7 +131,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
       <form onSubmit={handleSave} className="rounded-2xl border border-[#31343E] bg-[#16181D] p-6 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Nombre</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Nombre</label>
             <input
               type="text"
               required
@@ -142,7 +142,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Inicio</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Inicio</label>
             <input
               type="date"
               disabled={isClosed}
@@ -152,7 +152,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Fin estimado</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Fin estimado</label>
             <input
               type="date"
               disabled={isClosed}
@@ -162,7 +162,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Duración estándar</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Duración estándar</label>
             <select
               disabled={isClosed}
               value={matchDurationMinutes}
@@ -177,7 +177,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">
               Amarillas para suspensión
             </label>
             <input
@@ -191,7 +191,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Mín. jugadores</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Mín. jugadores</label>
             <input
               type="number"
               min={1}
@@ -203,7 +203,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Máx. jugadores</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Máx. jugadores</label>
             <input
               type="number"
               min={minPlayersPerTeam}
@@ -215,7 +215,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Inscripción por equipo</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Inscripción por equipo</label>
             <NumericInput
               min={0}
               allowZero
@@ -226,7 +226,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Canon partido por equipo</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Canon partido por equipo</label>
             <NumericInput
               min={0}
               allowZero
@@ -240,7 +240,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
 
         <div className="grid grid-cols-3 gap-3">
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Pts. victoria</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Pts. victoria</label>
             <input
               type="number"
               disabled={isClosed}
@@ -251,7 +251,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
           </div>
           {!isSets && (
             <div>
-              <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Pts. empate</label>
+              <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Pts. empate</label>
               <input
                 type="number"
                 disabled={isClosed}
@@ -262,7 +262,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             </div>
           )}
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Pts. derrota</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Pts. derrota</label>
             <input
               type="number"
               disabled={isClosed}
@@ -287,7 +287,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Descripción</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Descripción</label>
           <textarea
             rows={2}
             disabled={isClosed}
@@ -302,7 +302,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             <button
               type="submit"
               disabled={updateMutation.isPending}
-              className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+              className="min-h-[44px] px-5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold disabled:opacity-50 cursor-pointer"
             >
               {updateMutation.isPending ? 'Guardando...' : 'Guardar cambios'}
             </button>
@@ -316,14 +316,14 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-red-300">Cancelar torneo</h3>
-                <p className="text-xs text-[#9497A1] mt-0.5">
+                <p className="text-sm text-[#9497A1] mt-0.5">
                   Liberará automáticamente todas las reservas futuras asociadas en el calendario diario.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowCancelConfirm(true)}
-                className="min-h-[44px] px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                className="min-h-[44px] px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Ban className="h-4 w-4" />
                 <span>Cancelar torneo</span>
@@ -331,7 +331,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
             </div>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs text-red-200 font-medium">
+              <p className="text-sm text-red-200 font-medium">
                 Confirmá la cancelación de <strong>{tournament.name}</strong> indicando el motivo:
               </p>
               <input
@@ -345,7 +345,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
                 <button
                   type="button"
                   onClick={() => setShowCancelConfirm(false)}
-                  className="min-h-[40px] px-3.5 rounded-lg border border-[#31343E] bg-[#22242B] text-xs font-semibold text-[#F2F3F5] cursor-pointer"
+                  className="min-h-[40px] px-3.5 rounded-lg border border-[#31343E] bg-[#22242B] text-sm font-semibold text-[#F2F3F5] cursor-pointer"
                 >
                   Volver
                 </button>
@@ -353,7 +353,7 @@ const TournamentSettingsForm: React.FC<{ tournament: TournamentDetailResponse }>
                   type="button"
                   disabled={cancelMutation.isPending}
                   onClick={handleCancelTournament}
-                  className="min-h-[40px] px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold cursor-pointer"
+                  className="min-h-[40px] px-4 rounded-lg bg-red-600 hover:bg-red-700 text-white text-sm font-bold cursor-pointer"
                 >
                   {cancelMutation.isPending ? 'Cancelando...' : 'Confirmar cancelación'}
                 </button>
@@ -431,7 +431,7 @@ export const TournamentDetailPage: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate('/admin/tournaments')}
-          className="min-h-[44px] px-5 rounded-xl bg-[#258653] text-white text-xs font-bold cursor-pointer"
+          className="min-h-[44px] px-5 rounded-xl bg-[#258653] text-white text-sm font-bold cursor-pointer"
         >
           Volver al listado
         </button>
@@ -477,7 +477,7 @@ export const TournamentDetailPage: React.FC = () => {
                 </h1>
                 <span
                   className={cn(
-                    'px-2.5 py-0.5 rounded-md text-xs font-bold border',
+                    'px-2.5 py-0.5 rounded-md text-sm font-bold border',
                     tournament.status === 'in_progress'
                       ? 'bg-[#258653]/20 text-[#4ADE80] border-[#258653]/40'
                       : tournament.status === 'completed'
@@ -490,7 +490,7 @@ export const TournamentDetailPage: React.FC = () => {
                   {TOURNAMENT_STATUS_LABELS[tournament.status]}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-[#9497A1] mt-1">
+              <p className="text-sm text-[#9497A1] mt-1">
                 {tournament.sportName} · {FORMAT_LABELS[tournament.format]} · Inicio{' '}
                 {formatShortDate(tournament.startDate)} · {tournament.matchDurationMinutes} min por partido
               </p>
@@ -498,7 +498,7 @@ export const TournamentDetailPage: React.FC = () => {
           </div>
 
           <div className="bg-[#22242B] border border-[#31343E] px-4 py-2.5 rounded-xl shrink-0">
-            <span className="text-xs text-[#9497A1] block">Partidos disputados</span>
+            <span className="text-sm text-[#9497A1] block">Partidos disputados</span>
             <span className="text-xl font-mono font-black text-[#F2F3F5]">
               {tournament.matchesCompleted} / {tournament.matchesTotal}
             </span>
@@ -521,7 +521,7 @@ export const TournamentDetailPage: React.FC = () => {
                 type="button"
                 onClick={() => setActiveTab(tab.key)}
                 className={cn(
-                  'min-h-[44px] px-4 rounded-xl text-xs font-bold inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer shrink-0',
+                  'min-h-[44px] px-4 rounded-xl text-sm font-bold inline-flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer shrink-0',
                   activeTab === tab.key
                     ? 'bg-[#258653] text-white'
                     : 'bg-[#22242B] text-[#9497A1] hover:text-white border border-[#31343E]'

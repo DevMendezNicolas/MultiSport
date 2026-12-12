@@ -118,7 +118,7 @@ const TournamentPaymentForm: React.FC<{
             <h2 className="text-lg font-headline font-bold text-[#F2F3F5] truncate">
               Registrar Movimiento
             </h2>
-            <p className="text-xs text-[#9497A1] truncate">
+            <p className="text-sm text-[#9497A1] truncate">
               {teamAccount.teamName} · Saldo actual: {formatMoneyArs(teamAccount.totalBalance)}
             </p>
           </div>
@@ -127,19 +127,19 @@ const TournamentPaymentForm: React.FC<{
 
       <SheetBody className="space-y-4">
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-xs text-red-300">
+          <div className="p-3.5 rounded-xl bg-red-950/30 border border-red-500/40 text-sm text-red-300">
             {errorMessage}
           </div>
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Concepto</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Concepto</label>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => handleConceptChange('registration')}
               className={cn(
-                'min-h-[44px] rounded-xl border text-xs font-bold cursor-pointer transition-colors',
+                'min-h-[44px] rounded-xl border text-sm font-bold cursor-pointer transition-colors',
                 chargeConcept === 'registration'
                   ? 'border-[#258653] bg-[#258653]/20 text-white'
                   : 'border-[#31343E] bg-[#22242B] text-[#9497A1]'
@@ -152,7 +152,7 @@ const TournamentPaymentForm: React.FC<{
               onClick={() => handleConceptChange('match_fee')}
               disabled={teamAccount.matchFees.length === 0}
               className={cn(
-                'min-h-[44px] rounded-xl border text-xs font-bold cursor-pointer transition-colors disabled:opacity-40',
+                'min-h-[44px] rounded-xl border text-sm font-bold cursor-pointer transition-colors disabled:opacity-40',
                 chargeConcept === 'match_fee'
                   ? 'border-[#258653] bg-[#258653]/20 text-white'
                   : 'border-[#31343E] bg-[#22242B] text-[#9497A1]'
@@ -165,7 +165,7 @@ const TournamentPaymentForm: React.FC<{
 
         {chargeConcept === 'match_fee' && (
           <div>
-            <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Partido</label>
+            <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Partido</label>
             <select
               value={matchId}
               onChange={(e) => {
@@ -185,7 +185,7 @@ const TournamentPaymentForm: React.FC<{
         )}
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Tipo de registro (inmutable)</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Tipo de registro (inmutable)</label>
           <div className="grid grid-cols-3 gap-2">
             {(
               [
@@ -199,7 +199,7 @@ const TournamentPaymentForm: React.FC<{
                 type="button"
                 onClick={() => setPaymentType(opt.id)}
                 className={cn(
-                  'min-h-[44px] rounded-xl border text-xs font-bold cursor-pointer transition-colors',
+                  'min-h-[44px] rounded-xl border text-sm font-bold cursor-pointer transition-colors',
                   paymentType === opt.id
                     ? opt.id === 'refund'
                       ? 'border-red-500 bg-red-950/40 text-red-200'
@@ -214,7 +214,7 @@ const TournamentPaymentForm: React.FC<{
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Monto (ARS)</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Monto (ARS)</label>
           <NumericInput
             min={0}
             value={amountInput}
@@ -222,14 +222,14 @@ const TournamentPaymentForm: React.FC<{
             className="w-full text-base font-mono font-bold rounded-xl border border-[#31343E] bg-[#22242B] px-3.5 py-2.5 text-[#F2F3F5] focus:border-[#258653] outline-hidden"
           />
           {paymentType === 'refund' && (
-            <p className="text-xs text-red-300 mt-1">
+            <p className="text-sm text-red-300 mt-1">
               Se asentará como asiento negativo ({formatMoneyArs(-amountInput)}) respetando la inmutabilidad contable.
             </p>
           )}
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Medio de pago</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Medio de pago</label>
           <div className="grid grid-cols-2 gap-2">
             {(Object.keys(PAYMENT_METHOD_LABELS) as TournamentPaymentMethod[]).map((method) => (
               <button
@@ -237,7 +237,7 @@ const TournamentPaymentForm: React.FC<{
                 type="button"
                 onClick={() => setPaymentMethod(method)}
                 className={cn(
-                  'min-h-[44px] rounded-xl border text-xs font-bold cursor-pointer transition-colors',
+                  'min-h-[44px] rounded-xl border text-sm font-bold cursor-pointer transition-colors',
                   paymentMethod === method
                     ? 'border-[#258653] bg-[#258653]/20 text-white'
                     : 'border-[#31343E] bg-[#22242B] text-[#9497A1]'
@@ -250,7 +250,7 @@ const TournamentPaymentForm: React.FC<{
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#9497A1] mb-1.5">Nota / Comprobante</label>
+          <label className="block text-sm font-semibold text-[#9497A1] mb-1.5">Nota / Comprobante</label>
           <input
             type="text"
             maxLength={255}
@@ -267,7 +267,7 @@ const TournamentPaymentForm: React.FC<{
           type="button"
           onClick={onClose}
           disabled={paymentMutation.isPending}
-          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-xs font-bold text-[#9497A1] hover:text-white cursor-pointer"
+          className="min-h-[44px] px-4 rounded-xl border border-[#31343E] bg-[#22242B] text-sm font-bold text-[#9497A1] hover:text-white cursor-pointer"
         >
           Cancelar
         </button>
@@ -275,7 +275,7 @@ const TournamentPaymentForm: React.FC<{
           type="submit"
           disabled={paymentMutation.isPending}
           className={cn(
-            'min-h-[44px] px-5 rounded-xl text-white text-xs font-bold disabled:opacity-50 cursor-pointer',
+            'min-h-[44px] px-5 rounded-xl text-white text-sm font-bold disabled:opacity-50 cursor-pointer',
             paymentType === 'refund' ? 'bg-red-600 hover:bg-red-700' : 'bg-[#258653] hover:bg-[#1E6E44]'
           )}
         >

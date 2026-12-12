@@ -78,14 +78,14 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <label className="text-xs font-bold text-[#9497A1]">Cliente responsable *</label>
+        <label className="text-sm font-bold text-[#9497A1]">Cliente responsable *</label>
         <button
           type="button"
           onClick={() => {
             setShowInlineCreate((v) => !v)
             setInlineError(null)
           }}
-          className="min-h-[36px] px-3 rounded-lg bg-[#17181C] border border-[#31343E] hover:border-[#258653] text-xs font-bold text-[#4ADE80] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+          className="min-h-[36px] px-3 rounded-lg bg-[#17181C] border border-[#31343E] hover:border-[#258653] text-sm font-bold text-[#4ADE80] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
         >
           {showInlineCreate ? (
             <>
@@ -114,7 +114,7 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
             </div>
             <div className="min-w-0">
               <p className="text-sm font-bold text-white truncate">{selectedCustomer.name}</p>
-              <p className="text-xs text-[#A7B9A5] truncate">
+              <p className="text-sm text-[#A7B9A5] truncate">
                 {selectedCustomer.phone}
                 {selectedCustomer.documentNumber ? ` · Doc: ${selectedCustomer.documentNumber}` : ''}
                 {selectedCustomer.email ? ` · ${selectedCustomer.email}` : ''}
@@ -124,7 +124,7 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
           <button
             type="button"
             onClick={() => onSelectCustomer('')}
-            className="min-h-[36px] px-3 rounded-lg bg-[#17181C] border border-[#31343E] text-xs font-semibold text-[#F2F3F5] hover:border-white/40 cursor-pointer shrink-0"
+            className="min-h-[36px] px-3 rounded-lg bg-[#17181C] border border-[#31343E] text-sm font-semibold text-[#F2F3F5] hover:border-white/40 cursor-pointer shrink-0"
           >
             Cambiar
           </button>
@@ -139,7 +139,7 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
               type="button"
               onClick={() => setNewType('individual')}
               className={cn(
-                'min-h-[40px] rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer',
+                'min-h-[40px] rounded-lg border text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer',
                 newType === 'individual'
                   ? 'bg-[#258653] border-[#258653] text-white'
                   : 'bg-[#22242B] border-[#31343E] text-[#9497A1]'
@@ -152,7 +152,7 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
               type="button"
               onClick={() => setNewType('organization')}
               className={cn(
-                'min-h-[40px] rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer',
+                'min-h-[40px] rounded-lg border text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer',
                 newType === 'organization'
                   ? 'bg-[#258653] border-[#258653] text-white'
                   : 'bg-[#22242B] border-[#31343E] text-[#9497A1]'
@@ -196,7 +196,7 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
           </div>
 
           {inlineError && (
-            <p className="text-xs font-semibold text-red-400">{inlineError}</p>
+            <p className="text-sm font-semibold text-red-400">{inlineError}</p>
           )}
 
           <div className="flex justify-end">
@@ -204,7 +204,7 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
               type="button"
               disabled={createCustomerMutation.isPending}
               onClick={handleCreateInlineCustomer}
-              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-xs font-bold text-white cursor-pointer"
+              className="min-h-[42px] px-4 py-2 rounded-xl bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-sm font-bold text-white cursor-pointer"
             >
               {createCustomerMutation.isPending ? 'Creando...' : 'Crear y seleccionar cliente'}
             </button>
@@ -231,9 +231,9 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
 
           <div className="max-h-52 overflow-y-auto rounded-xl border border-[#31343E] bg-[#17181C] divide-y divide-[#31343E]/60">
             {isSearching ? (
-              <p className="p-3 text-xs text-[#9497A1]">Buscando clientes...</p>
+              <p className="p-3 text-sm text-[#9497A1]">Buscando clientes...</p>
             ) : !searchResults || searchResults.items.length === 0 ? (
-              <p className="p-3 text-xs text-[#9497A1]">
+              <p className="p-3 text-sm text-[#9497A1]">
                 No hay clientes que coincidan. Usá el botón «Nuevo cliente aquí» para registrarlo sin perder este formulario.
               </p>
             ) : (
@@ -245,8 +245,8 @@ export const InlineCustomerSelector: React.FC<InlineCustomerSelectorProps> = ({
                   className="w-full px-3.5 py-2.5 text-left hover:bg-[#22242B] flex items-center justify-between gap-2 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#F2F3F5] truncate">{c.name}</p>
-                    <p className="text-[11px] text-[#9497A1] truncate">
+                    <p className="text-sm font-bold text-[#F2F3F5] truncate">{c.name}</p>
+                    <p className="text-sm text-[#9497A1] truncate">
                       {c.phone}
                       {c.documentNumber ? ` · ${c.documentNumber}` : ''}
                     </p>
