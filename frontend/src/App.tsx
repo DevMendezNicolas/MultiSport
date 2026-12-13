@@ -54,7 +54,7 @@ function App() {
                 <Route path="events/new" element={<CreateEventPage />} />
                 <Route path="events/:id" element={<EventDetailPage />} />
                 <Route path="events/:id/edit" element={<EditEventPage />} />
-                <Route path="finances" element={<DashboardOverview />} />
+                <Route path="finances" element={<Navigate to="/admin" replace />} />
                 <Route path="settings" element={<ComplexSettingsPage />} />
               </Route>
             </Route>

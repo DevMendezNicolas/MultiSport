@@ -1,11 +1,11 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Clock } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { CourtOperationalCards } from '@/features/courts'
 import { cn } from '@/lib/utils'
 
 import courtsTriptychImg from '@/assets/home-page/courts-triptych.jpg'
-import sportsEquipmentImg from '@/assets/home-page/sports-equipment.jpg'
+import eventsDashboardImg from '@/assets/home-page/events-dashboard.webp'
 import athleteActionImg from '@/assets/home-page/athlete-action.jpg'
 import courtPadelImg from '@/assets/home-page/court-padel.jpg'
 
@@ -17,7 +17,6 @@ interface OperationalModule {
   image: string
   imageAlt: string
   isPrimary?: boolean
-  isUpcoming?: boolean
 }
 
 export const DashboardOverview: React.FC = () => {
@@ -33,20 +32,19 @@ export const DashboardOverview: React.FC = () => {
       isPrimary: true,
     },
     {
-      to: '/admin/finances',
-      title: 'Caja y Cobros',
+      to: '/admin/events',
+      title: 'Eventos',
       description:
-        'Cobro en mostrador, registro de pagos con transferencia o efectivo y conciliaciones diarias.',
-      actionText: 'Consultar Caja y Pagos',
-      image: sportsEquipmentImg,
-      imageAlt: 'Equipamiento deportivo y gestión de activos',
-      isUpcoming: true,
+        'Reserva de eventos privados, cumpleaños y jornadas multicancha con precio personalizado y seguimiento de pagos.',
+      actionText: 'Gestionar Eventos',
+      image: eventsDashboardImg,
+      imageAlt: 'Encuentro deportivo privado y terraza de eventos junto a las canchas del complejo',
     },
     {
       to: '/admin/tournaments',
-      title: 'Torneos y Eventos',
+      title: 'Torneos',
       description:
-        'Organización de competencias, generación de fixtures, zonas y llaves de eliminación directa.',
+        'Organización de competencias, generación de fixtures, zonas, tablas y llaves de eliminación directa.',
       actionText: 'Organizar Torneos',
       image: athleteActionImg,
       imageAlt: 'Acción deportiva en cancha y torneos',
@@ -98,83 +96,46 @@ export const DashboardOverview: React.FC = () => {
           {modules.map((module) => (
             <article
               key={module.to}
-              className={cn(
-                'group relative bg-[#22242B] border border-[#31343E] rounded-xl shadow-md transition-all flex flex-col overflow-hidden',
-                module.isUpcoming ? 'border-[#31343E]/40' : 'hover:border-[#D46211]'
-              )}
+              className="group relative bg-[#22242B] border border-[#31343E] hover:border-[#D46211] rounded-xl shadow-md transition-all flex flex-col overflow-hidden"
             >
-              {/* Overlay y Cinta diagonal de Próximamente */}
-              {module.isUpcoming && (
-                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center overflow-hidden bg-[#17181C]/50 backdrop-blur-[2px] pointer-events-none select-none">
-                  <div className="w-[140%] -rotate-6 bg-gradient-to-r from-[#B84E08] via-[#D46211] to-[#B84E08] text-white py-2 px-4 shadow-2xl border-y-2 border-white/30 flex items-center justify-center gap-2">
-                    <Clock className="h-3.5 w-3.5" strokeWidth={2.5} />
-                    <span className="font-headline font-black text-sm tracking-widest uppercase text-white drop-shadow">
-                      Próximamente
-                    </span>
-                  </div>
-                  <span className="text-sm font-bold uppercase tracking-wider text-[#9497A1] bg-[#17181C]/90 px-3 py-1 rounded-full border border-[#31343E] mt-3 shadow-md">
-                    Módulo en desarrollo
-                  </span>
-                </div>
-              )}
+              {/* Fotografía de Cabecera */}
+              <div className="relative h-44 w-full overflow-hidden border-b border-[#31343E] bg-[#17181C]">
+                <img
+                  src={module.image}
+                  alt={module.imageAlt}
+                  className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
 
-              {/* Contenedor del contenido (Difuminado completo si es isUpcoming) */}
-              <div
-                className={cn(
-                  'flex flex-col flex-1 h-full',
-                  module.isUpcoming && 'filter blur-[1.5px] opacity-40 grayscale-[20%] pointer-events-none select-none'
-                )}
-              >
-                {/* Fotografía de Cabecera */}
-                <div className="relative h-44 w-full overflow-hidden border-b border-[#31343E] bg-[#17181C]">
-                  <img
-                    src={module.image}
-                    alt={module.imageAlt}
+              {/* Cuerpo de la Card */}
+              <div className="p-5 flex flex-col justify-between flex-1 space-y-4">
+                <div className="space-y-2">
+                  <h3 className="text-base font-headline font-bold text-[#F2F3F5] tracking-tight transition-colors group-hover:text-[#D46211]">
+                    {module.title}
+                  </h3>
+                  <p className="text-sm text-[#9497A1] leading-relaxed font-medium">
+                    {module.description}
+                  </p>
+                </div>
+
+                <div className="pt-2">
+                  <Link
+                    to={module.to}
                     className={cn(
-                      'w-full h-full object-cover transition-transform duration-700',
-                      !module.isUpcoming && 'group-hover:scale-105'
+                      'min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold uppercase tracking-wider inline-flex items-center justify-between w-full transition-all cursor-pointer',
+                      module.isPrimary
+                        ? 'bg-[#327357] text-white hover:bg-[#285E46] shadow-sm'
+                        : 'bg-[#17181C] text-[#F2F3F5] hover:bg-[#292A2E] border border-[#31343E]'
                     )}
-                    loading="lazy"
-                  />
-                </div>
-
-                {/* Cuerpo de la Card */}
-                <div className="p-5 flex flex-col justify-between flex-1 space-y-4">
-                  <div className="space-y-2">
-                    <h3
-                      className={cn(
-                        'text-base font-headline font-bold text-[#F2F3F5] tracking-tight transition-colors',
-                        !module.isUpcoming && 'group-hover:text-[#D46211]'
-                      )}
-                    >
-                      {module.title}
-                    </h3>
-                    <p className="text-sm text-[#9497A1] leading-relaxed font-medium">
-                      {module.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-2">
-                    {module.isUpcoming ? (
-                      <div className="min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold uppercase tracking-wider inline-flex items-center justify-between w-full bg-[#17181C] text-[#9497A1] border border-[#31343E]/60 cursor-not-allowed">
-                        <span>Próximamente</span>
-                        <Clock className="h-4 w-4 text-[#D46211]" strokeWidth={1.75} />
-                      </div>
-                    ) : (
-                      <Link
-                        to={module.to}
-                        className={cn(
-                          'min-h-[40px] px-4 py-2 rounded-xl text-sm font-bold uppercase tracking-wider inline-flex items-center justify-between w-full transition-all cursor-pointer',
-                          module.isPrimary
-                            ? 'bg-[#327357] text-white hover:bg-[#285E46] shadow-sm'
-                            : 'bg-[#17181C] text-[#F2F3F5] hover:bg-[#292A2E] border border-[#31343E]'
-                        )}
-                      >
-                        <span>{module.actionText}</span>
-                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" strokeWidth={2} />
-                      </Link>
-                    )}
-                  </div>
+                  >
+                    <span>{module.actionText}</span>
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform group-hover:translate-x-1"
+                      strokeWidth={2}
+                    />
+                  </Link>
                 </div>
               </div>
             </article>

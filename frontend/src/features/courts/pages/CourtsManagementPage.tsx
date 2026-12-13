@@ -9,6 +9,8 @@ import {
   Search,
   X,
 } from 'lucide-react'
+import { CourtImageFrame } from '../components/CourtImageFrame'
+import { resolveCourtImage } from '../components/CourtVisualSystem'
 import { CreateCourtForm } from '../components/CreateCourtForm'
 import { DeleteCourtSheet } from '../components/DeleteCourtSheet'
 import { useCourts } from '../hooks/useCourts'
@@ -215,32 +217,35 @@ export const CourtsManagementPage: React.FC = () => {
               {[1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="border border-[#31343E] rounded-2xl p-5 bg-[#1E2027] flex flex-col justify-between space-y-5 shadow-sm animate-pulse"
+                  className="border border-[#31343E] rounded-2xl bg-[#1E2027] flex flex-col overflow-hidden shadow-sm animate-pulse"
                 >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="h-4 w-24 bg-[#22242B] rounded" />
-                      <div className="h-4 w-12 bg-[#22242B] rounded" />
+                  <div className="aspect-video w-full bg-[#16181D] border-b border-[#31343E]" />
+                  <div className="p-5 flex flex-col justify-between flex-1 space-y-5">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div className="h-4 w-24 bg-[#22242B] rounded" />
+                        <div className="h-4 w-12 bg-[#22242B] rounded" />
+                      </div>
+                      <div className="h-6 w-3/4 bg-[#22242B] rounded" />
+                      <div className="h-4 w-1/2 bg-[#22242B] rounded" />
                     </div>
-                    <div className="h-6 w-3/4 bg-[#22242B] rounded" />
-                    <div className="h-4 w-1/2 bg-[#22242B] rounded" />
-                  </div>
-                  <div className="space-y-2 border-t border-[#31343E] pt-3">
-                    <div className="h-3 w-28 bg-[#22242B] rounded" />
-                    <div className="flex gap-1.5">
-                      <div className="h-5 w-8 bg-[#22242B] rounded" />
-                      <div className="h-5 w-8 bg-[#22242B] rounded" />
-                      <div className="h-5 w-8 bg-[#22242B] rounded" />
+                    <div className="space-y-2 border-t border-[#31343E] pt-3">
+                      <div className="h-3 w-28 bg-[#22242B] rounded" />
+                      <div className="flex gap-1.5">
+                        <div className="h-5 w-8 bg-[#22242B] rounded" />
+                        <div className="h-5 w-8 bg-[#22242B] rounded" />
+                        <div className="h-5 w-8 bg-[#22242B] rounded" />
+                      </div>
                     </div>
-                  </div>
-                  <div className="pt-3 border-t border-[#31343E] space-y-2">
-                    <div className="h-3 w-32 bg-[#22242B] rounded" />
-                    <div className="h-10 bg-[#22242B] rounded" />
-                  </div>
-                  <div className="pt-4 border-t border-[#31343E] flex gap-2">
-                    <div className="h-10 flex-1 bg-[#22242B] rounded" />
-                    <div className="h-10 flex-1 bg-[#22242B] rounded" />
-                    <div className="h-10 w-10 bg-[#22242B] rounded" />
+                    <div className="pt-3 border-t border-[#31343E] space-y-2">
+                      <div className="h-3 w-32 bg-[#22242B] rounded" />
+                      <div className="h-10 bg-[#22242B] rounded" />
+                    </div>
+                    <div className="pt-4 border-t border-[#31343E] flex gap-2">
+                      <div className="h-10 flex-1 bg-[#22242B] rounded" />
+                      <div className="h-10 flex-1 bg-[#22242B] rounded" />
+                      <div className="h-10 w-10 bg-[#22242B] rounded" />
+                    </div>
                   </div>
                 </div>
               ))}
@@ -291,11 +296,24 @@ export const CourtsManagementPage: React.FC = () => {
                   )
                 ).sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b))
 
+                const primarySport = court.sports[0]?.sportName || ''
+                const visual = resolveCourtImage(primarySport, court.surfaceType)
+
                 return (
                   <article
                     key={court.id}
-                    className="border border-[#31343E] rounded-2xl p-5 sm:p-6 bg-[#1E2027] flex flex-col justify-between space-y-5 shadow-lg hover:border-[#327357]/60 transition-all"
+                    className="group border border-[#31343E] rounded-2xl bg-[#1E2027] flex flex-col overflow-hidden shadow-lg hover:border-[#327357]/60 transition-all"
                   >
+                    <CourtImageFrame
+                      src={visual.imageUrl}
+                      alt={visual.caption}
+                      fallbackLabel={court.surfaceType}
+                      loading="lazy"
+                      className="border-b border-[#31343E]"
+                      imgClassName="transition-transform duration-500 group-hover:scale-105"
+                    />
+
+                    <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 space-y-5">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-mono font-bold uppercase bg-[#258653]/15 text-[#327357] border border-[#327357]/30 px-2.5 py-1 rounded-md tracking-wider">
@@ -394,6 +412,7 @@ export const CourtsManagementPage: React.FC = () => {
                       >
                         <Trash2 className="h-4 w-4" strokeWidth={2} />
                       </button>
+                    </div>
                     </div>
                   </article>
                 )

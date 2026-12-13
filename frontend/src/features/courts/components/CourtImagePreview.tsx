@@ -1,4 +1,5 @@
 import React from 'react'
+import { CourtImageFrame } from './CourtImageFrame'
 import { resolveCourtImage } from './CourtVisualSystem'
 
 interface CourtImagePreviewProps {
@@ -42,14 +43,15 @@ export const CourtImagePreview: React.FC<CourtImagePreviewProps> = ({
           </span>
         </div>
 
-        {/* Marco de Fotografía Horizontal de Borde a Borde */}
-        <div className="relative w-full aspect-[16/10] bg-[#16181D] overflow-hidden border border-[#31343E] rounded-xl">
-          <img
-            src={resolution.imageUrl}
-            alt={resolution.caption}
-            className="w-full h-full object-cover object-center transition-all duration-500"
-          />
-        </div>
+        {/* Marco de Fotografía Horizontal 16:9 de Borde a Borde */}
+        <CourtImageFrame
+          src={resolution.imageUrl}
+          alt={resolution.caption}
+          fallbackLabel={surfaceType || 'Vista previa de cancha'}
+          loading="eager"
+          className="border border-[#31343E] rounded-xl"
+          imgClassName="transition-all duration-500"
+        />
       </div>
 
       {/* Ficha Técnica de la Configuración en Tiempo Real */}

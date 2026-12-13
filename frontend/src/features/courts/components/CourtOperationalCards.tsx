@@ -12,6 +12,7 @@ import {
 import { useCourts } from '../hooks/useCourts'
 import { useDailyGrid } from '@/features/bookings/hooks/useBookings'
 import { getTodayLocalDateStr, utcToLocalParts } from '@/features/bookings/types/timeline.types'
+import { CourtImageFrame } from './CourtImageFrame'
 import { resolveCourtImage } from './CourtVisualSystem'
 import type { CourtResponse } from '../types'
 import type { DailyGridCourtItem } from '@/features/bookings/types'
@@ -229,7 +230,7 @@ export const CourtOperationalCards: React.FC = () => {
               key={n}
               className="bg-[#22242B] border border-[#31343E] rounded-xl shadow-sm flex flex-col overflow-hidden animate-pulse"
             >
-              <div className="h-48 w-full bg-[#17181C]" />
+              <div className="aspect-video w-full bg-[#17181C] border-b border-[#31343E]" />
               <div className="p-6 space-y-4">
                 <div className="flex justify-between items-center">
                   <div className="h-6 w-32 bg-[#17181C] rounded" />
@@ -289,14 +290,14 @@ export const CourtOperationalCards: React.FC = () => {
                 onClick={() => handleCardClick(court.id)}
                 className="group bg-[#22242B] border border-[#31343E] rounded-xl shadow-md hover:border-[#D46211] transition-all flex flex-col overflow-hidden cursor-pointer"
               >
-                <div className="relative h-48 w-full overflow-hidden border-b border-[#31343E] bg-[#17181C]">
-                  <img
-                    src={visual.imageUrl}
-                    alt={visual.caption}
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                </div>
+                <CourtImageFrame
+                  src={visual.imageUrl}
+                  alt={visual.caption}
+                  fallbackLabel={court.surfaceType}
+                  loading="lazy"
+                  className="border-b border-[#31343E] bg-[#17181C]"
+                  imgClassName="transition-transform duration-700 group-hover:scale-105"
+                />
 
                 <div className="p-5 flex flex-col justify-between flex-1 space-y-5">
                   <div className="space-y-2">

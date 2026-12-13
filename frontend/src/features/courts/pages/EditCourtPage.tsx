@@ -28,16 +28,8 @@ import {
   type UpdateCourtPayload,
 } from '../types'
 import { CourtImagePreview } from '../components/CourtImagePreview'
+import { SURFACE_OPTIONS } from '../components/CourtVisualSystem'
 import { PricingTiersEditor, QUARTER_HOUR_TIME_OPTIONS } from '../components/PricingTiersEditor'
-
-const SURFACE_OPTIONS = [
-  'Césped Sintético',
-  'Césped Natural',
-  'Cemento / Hormigón',
-  'Parquet / Madera',
-  'Polvo de Ladrillo',
-  'Cristal / Blindex',
-] as const
 
 const DAYS_OF_WEEK = [
   { id: 1, short: 'Lun', name: 'Lunes' },
