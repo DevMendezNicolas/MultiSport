@@ -54,6 +54,56 @@ internal static class EventValidationHelpers
     }
 }
 
+public sealed class EventAvailabilityRequestValidator : AbstractValidator<EventAvailabilityRequest>
+{
+    public EventAvailabilityRequestValidator()
+    {
+        RuleFor(x => x.StartTimeUtc)
+            .Must(ComplexTimeHelper.IsQuarterHourAligned)
+            .WithMessage("La hora de inicio del evento debe estar alineada a intervalos exactos de 15 minutos (:00, :15, :30, :45).");
+
+        RuleFor(x => x.EndTimeUtc)
+            .Must(ComplexTimeHelper.IsQuarterHourAligned)
+            .WithMessage("La hora de fin del evento debe estar alineada a intervalos exactos de 15 minutos (:00, :15, :30, :45).")
+            .GreaterThan(x => x.StartTimeUtc)
+            .WithMessage("La hora de fin del evento debe ser posterior a la hora de inicio.");
+
+        RuleFor(x => x)
+            .Must(x => EventValidationHelpers.HasValidDuration(x.StartTimeUtc, x.EndTimeUtc))
+            .WithName("EndTimeUtc")
+            .WithMessage("La duración continua de un evento no puede superar las 24 horas.");
+
+        RuleFor(x => x.CourtIds)
+            .Must(EventValidationHelpers.HasDistinctValidCourts)
+            .WithMessage("Debe seleccionar al menos una cancha válida y sin duplicados.");
+    }
+}
+
+public sealed class EventReferencePriceRequestValidator : AbstractValidator<EventReferencePriceRequest>
+{
+    public EventReferencePriceRequestValidator()
+    {
+        RuleFor(x => x.StartTimeUtc)
+            .Must(ComplexTimeHelper.IsQuarterHourAligned)
+            .WithMessage("La hora de inicio del evento debe estar alineada a intervalos exactos de 15 minutos (:00, :15, :30, :45).");
+
+        RuleFor(x => x.EndTimeUtc)
+            .Must(ComplexTimeHelper.IsQuarterHourAligned)
+            .WithMessage("La hora de fin del evento debe estar alineada a intervalos exactos de 15 minutos (:00, :15, :30, :45).")
+            .GreaterThan(x => x.StartTimeUtc)
+            .WithMessage("La hora de fin del evento debe ser posterior a la hora de inicio.");
+
+        RuleFor(x => x)
+            .Must(x => EventValidationHelpers.HasValidDuration(x.StartTimeUtc, x.EndTimeUtc))
+            .WithName("EndTimeUtc")
+            .WithMessage("La duración continua de un evento no puede superar las 24 horas.");
+
+        RuleFor(x => x.CourtIds)
+            .Must(EventValidationHelpers.HasDistinctValidCourts)
+            .WithMessage("Debe seleccionar al menos una cancha válida y sin duplicados.");
+    }
+}
+
 public sealed class EventQuoteRequestValidator : AbstractValidator<EventQuoteRequest>
 {
     public EventQuoteRequestValidator()
@@ -123,6 +173,14 @@ public sealed class CreateEventRequestValidator : AbstractValidator<CreateEventR
             .Must(EventValidationHelpers.HasDistinctValidCourts)
             .WithMessage("Debe seleccionar al menos una cancha válida y sin duplicados.");
 
+        RuleFor(x => x.CustomBasePrice)
+            .GreaterThan(0m)
+            .WithMessage("El precio base del evento debe ser mayor a 0.");
+
+        RuleFor(x => x.ReferenceBaseCost)
+            .GreaterThanOrEqualTo(0m).When(x => x.ReferenceBaseCost.HasValue)
+            .WithMessage("El valor de referencia no puede ser negativo.");
+
         RuleFor(x => x.EstimatedAttendees)
             .GreaterThan(0).When(x => x.EstimatedAttendees.HasValue)
             .WithMessage("La cantidad estimada de asistentes debe ser mayor a 0.");
@@ -184,6 +242,14 @@ public sealed class UpdateEventRequestValidator : AbstractValidator<UpdateEventR
         RuleFor(x => x.CourtIds)
             .Must(EventValidationHelpers.HasDistinctValidCourts)
             .WithMessage("Debe seleccionar al menos una cancha válida y sin duplicados.");
+
+        RuleFor(x => x.CustomBasePrice)
+            .GreaterThan(0m)
+            .WithMessage("El precio base del evento debe ser mayor a 0.");
+
+        RuleFor(x => x.ReferenceBaseCost)
+            .GreaterThanOrEqualTo(0m).When(x => x.ReferenceBaseCost.HasValue)
+            .WithMessage("El valor de referencia no puede ser negativo.");
 
         RuleFor(x => x.EstimatedAttendees)
             .GreaterThan(0).When(x => x.EstimatedAttendees.HasValue)

@@ -24,6 +24,12 @@ export const customersApi = {
     if (filters.isActive !== undefined && filters.isActive !== null) {
       params.isActive = filters.isActive
     }
+    if (filters.sortBy) {
+      params.sortBy = filters.sortBy
+    }
+    if (filters.sortDir) {
+      params.sortDir = filters.sortDir
+    }
 
     const response = await api.get<PagedCustomersResponse>('/customers', { params })
     return response.data

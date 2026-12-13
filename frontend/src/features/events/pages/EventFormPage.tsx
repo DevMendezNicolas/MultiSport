@@ -22,17 +22,22 @@ import {
 } from '@/features/bookings/types/timeline.types'
 import {
   useCreateEvent,
+  useEventAvailability,
   useEventDetail,
-  useEventQuote,
+  useEventReferencePrice,
   useUpdateEvent,
 } from '../hooks/useEvents'
 import { InlineCustomerSelector } from '../components/InlineCustomerSelector'
-import { EventPricingSummaryCard } from '../components/EventPricingSummaryCard'
+import {
+  EventPricingSummaryCard,
+  type CustomPricingPreview,
+} from '../components/EventPricingSummaryCard'
 import {
   EVENT_TYPE_LABELS,
+  type EventAvailabilityRequest,
   type EventDiscountType,
   type EventPaymentMethod,
-  type EventQuoteRequest,
+  type EventReferencePriceResponse,
   type EventType,
 } from '../types'
 
@@ -53,6 +58,8 @@ const isQuarterHourStr = (timeStr: string): boolean => {
   const m = Number(parts[1])
   return m === 0 || m === 15 || m === 30 || m === 45
 }
+
+const roundMoney = (value: number): number => Math.round(value * 100) / 100
 
 interface EventFormPageProps {
   mode: 'create' | 'edit'
@@ -81,7 +88,8 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
   const [estimatedAttendees, setEstimatedAttendees] = useState<number | null>(null)
   const [notes, setNotes] = useState('')
 
-  // Ajustes de precio
+  // Precio base manual definido por el administrador + ajustes
+  const [customBasePrice, setCustomBasePrice] = useState<number>(0)
   const [surchargePercentage, setSurchargePercentage] = useState<number>(0)
   const [discountType, setDiscountType] = useState<EventDiscountType | 'none'>('none')
   const [discountValue, setDiscountValue] = useState<number>(0)
@@ -90,14 +98,19 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
   const [initialPaymentAmount, setInitialPaymentAmount] = useState<number>(0)
   const [initialPaymentMethod, setInitialPaymentMethod] = useState<EventPaymentMethod>('cash')
 
+  // Estado de recomendación opcional bajo demanda (nunca sobreescribe customBasePrice)
+  const [referenceResult, setReferenceResult] = useState<EventReferencePriceResponse | null>(null)
+  const [referenceSignature, setReferenceSignature] = useState<string | null>(null)
+
   const [initializedFromExisting, setInitializedFromExisting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
 
   const createMutation = useCreateEvent()
   const updateMutation = useUpdateEvent()
+  const referencePriceMutation = useEventReferencePrice()
   const isSubmitting = createMutation.isPending || updateMutation.isPending
 
-  // Cargar datos iniciales en modo edición
+  // Cargar datos iniciales en modo edición (preservando el precio histórico si era automático)
   useEffect(() => {
     if (mode !== 'edit' || !existingEvent || initializedFromExisting) return
 
@@ -113,7 +126,10 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
     if (endParts.dateStr === startParts.dateStr) {
       setEndDateMode('same_day')
       setEndTime(endParts.timeStr)
-    } else if (endParts.timeStr === '00:00' && endParts.dateStr === addDaysToDateStr(startParts.dateStr, 1)) {
+    } else if (
+      endParts.timeStr === '00:00' &&
+      endParts.dateStr === addDaysToDateStr(startParts.dateStr, 1)
+    ) {
       setEndDateMode('same_day')
       setEndTime('24:00')
     } else {
@@ -124,6 +140,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
     setSelectedCourtIds(existingEvent.courts.map((c) => c.courtId))
     setEstimatedAttendees(existingEvent.estimatedAttendees ?? null)
     setNotes(existingEvent.notes || '')
+    setCustomBasePrice(existingEvent.baseCost)
     setSurchargePercentage(existingEvent.surchargePercentage)
     setDiscountType(existingEvent.discountType ?? 'none')
     setDiscountValue(existingEvent.discountValue)
@@ -133,13 +150,19 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
   // Construir timestamps UTC y validar alineación de 15 minutos + duración <= 24h
   const scheduleValidation = useMemo(() => {
     if (!startDate || !startTime || !endTime) {
-      return { isValid: false, error: 'Completá fecha y horarios de inicio y fin.', startUtc: '', endUtc: '' }
+      return {
+        isValid: false,
+        error: 'Completá fecha y horarios de inicio y fin.',
+        startUtc: '',
+        endUtc: '',
+      }
     }
 
     if (!isQuarterHourStr(startTime) || !isQuarterHourStr(endTime)) {
       return {
         isValid: false,
-        error: 'Los horarios del evento deben estar alineados exactamente a intervalos de 15 minutos (:00, :15, :30, :45).',
+        error:
+          'Los horarios del evento deben estar alineados exactamente a intervalos de 15 minutos (:00, :15, :30, :45).',
         startUtc: '',
         endUtc: '',
       }
@@ -154,14 +177,18 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
         endUtc = localToUtcIso(startDate, endTime)
       }
     } else {
-      endUtc = localToUtcIso(addDaysToDateStr(startDate, 1), endTime === '24:00' ? '00:00' : endTime)
+      endUtc = localToUtcIso(
+        addDaysToDateStr(startDate, 1),
+        endTime === '24:00' ? '00:00' : endTime
+      )
     }
 
     const diffMs = new Date(endUtc).getTime() - new Date(startUtc).getTime()
     if (diffMs <= 0) {
       return {
         isValid: false,
-        error: 'La hora de finalización debe ser posterior a la hora de inicio. Si el evento cruza medianoche, seleccioná «Día siguiente».',
+        error:
+          'La hora de finalización debe ser posterior a la hora de inicio. Si el evento cruza medianoche, seleccioná «Día siguiente».',
         startUtc,
         endUtc,
       }
@@ -179,39 +206,106 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
     return { isValid: true, error: null, startUtc, endUtc }
   }, [startDate, startTime, endDateMode, endTime])
 
-  // Payload reactivo para cotización en tiempo real
-  const quotePayload = useMemo<EventQuoteRequest | null>(() => {
+  // Firma actual de fecha/horario/canchas para detectar si la recomendación consultada quedó desactualizada
+  const currentScheduleSignature = useMemo(() => {
+    const sortedCourts = [...selectedCourtIds].sort().join(',')
+    return `${scheduleValidation.startUtc}|${scheduleValidation.endUtc}|${sortedCourts}`
+  }, [scheduleValidation.startUtc, scheduleValidation.endUtc, selectedCourtIds])
+
+  const isReferenceStale = Boolean(
+    referenceResult && referenceSignature && referenceSignature !== currentScheduleSignature
+  )
+
+  // Verificación reactiva únicamente de disponibilidad (nunca calcula precios automáticamente)
+  const availabilityPayload = useMemo<EventAvailabilityRequest | null>(() => {
     if (!scheduleValidation.isValid || selectedCourtIds.length === 0) return null
     return {
       startTimeUtc: scheduleValidation.startUtc,
       endTimeUtc: scheduleValidation.endUtc,
       courtIds: selectedCourtIds,
-      surchargePercentage: surchargePercentage || 0,
-      discountType: discountType === 'none' ? null : discountType,
-      discountValue: discountType === 'none' ? 0 : discountValue || 0,
       excludeEventId: mode === 'edit' ? id : null,
     }
+  }, [scheduleValidation, selectedCourtIds, mode, id])
+
+  const {
+    data: availability,
+    isFetching: isCheckingAvailability,
+    error: availabilityError,
+  } = useEventAvailability(availabilityPayload)
+
+  const availabilityErrorMessage = useMemo(() => {
+    if (!availabilityError) return null
+    if (axios.isAxiosError(availabilityError)) {
+      const data = availabilityError.response?.data as
+        | { detail?: string; title?: string }
+        | undefined
+      return data?.detail || data?.title || 'No se pudo verificar disponibilidad.'
+    }
+    return 'No se pudo verificar disponibilidad.'
+  }, [availabilityError])
+
+  // Vista previa en vivo del precio manual (el backend recalcula y valida autoritativamente al guardar)
+  const customPricingPreview = useMemo<CustomPricingPreview>(() => {
+    const baseCost = roundMoney(Math.max(0, customBasePrice || 0))
+    const surchargePct = roundMoney(Math.max(0, surchargePercentage || 0))
+    const surchargeAmount = roundMoney((baseCost * surchargePct) / 100)
+    const activeDiscountType = discountType === 'none' ? null : discountType
+    const activeDiscountValue =
+      activeDiscountType === null ? 0 : roundMoney(Math.max(0, discountValue || 0))
+
+    let discountAmount = 0
+    if (activeDiscountType === 'percentage') {
+      discountAmount = roundMoney(((baseCost + surchargeAmount) * activeDiscountValue) / 100)
+    } else if (activeDiscountType === 'fixed') {
+      discountAmount = activeDiscountValue
+    }
+
+    const finalPrice = roundMoney(baseCost + surchargeAmount - discountAmount)
+    let errorMessage: string | null = null
+
+    if (baseCost > 0) {
+      if (activeDiscountType === 'percentage' && activeDiscountValue > 100) {
+        errorMessage = 'El descuento porcentual no puede superar el 100%.'
+      } else if (finalPrice < 0) {
+        errorMessage = 'El descuento supera el subtotal con recargo. El precio final no puede ser negativo.'
+      } else if (mode === 'edit' && existingEvent && finalPrice < existingEvent.paidAmount) {
+        errorMessage = `El nuevo precio final no puede ser menor al monto ya abonado ($${existingEvent.paidAmount.toLocaleString('es-AR')}).`
+      } else if (mode === 'create' && initialPaymentAmount > finalPrice) {
+        errorMessage = 'La seña o pago inicial no puede superar el precio final del evento.'
+      }
+    }
+
+    return {
+      baseCost,
+      surchargePercentage: surchargePct,
+      surchargeAmount,
+      discountType: activeDiscountType,
+      discountValue: activeDiscountValue,
+      discountAmount,
+      finalPrice,
+      errorMessage,
+    }
   }, [
-    scheduleValidation,
-    selectedCourtIds,
+    customBasePrice,
     surchargePercentage,
     discountType,
     discountValue,
     mode,
-    id,
+    existingEvent,
+    initialPaymentAmount,
   ])
 
-  const { data: quote, isFetching: isQuoting, error: quoteError } = useEventQuote(quotePayload)
-
-  const quoteErrorMessage = useMemo(() => {
-    if (scheduleValidation.error) return scheduleValidation.error
-    if (!quoteError) return null
-    if (axios.isAxiosError(quoteError)) {
-      const data = quoteError.response?.data as { detail?: string; title?: string } | undefined
-      return data?.detail || data?.title || 'No se pudo cotizar el evento.'
-    }
-    return 'No se pudo cotizar el evento.'
-  }, [scheduleValidation.error, quoteError])
+  const handleRequestReferencePrice = async () => {
+    if (!scheduleValidation.isValid || selectedCourtIds.length === 0) return
+    const result = await referencePriceMutation.mutateAsync({
+      startTimeUtc: scheduleValidation.startUtc,
+      endTimeUtc: scheduleValidation.endUtc,
+      courtIds: selectedCourtIds,
+      excludeEventId: mode === 'edit' ? id : null,
+    })
+    setReferenceResult(result)
+    setReferenceSignature(currentScheduleSignature)
+  }
 
   const toggleCourt = (courtId: string) => {
     setSelectedCourtIds((prev) =>
@@ -242,12 +336,16 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
       setFormError('Seleccioná al menos una cancha para reservar.')
       return
     }
-    if (quote?.hasConflicts) {
-      setFormError('Existen conflictos de disponibilidad en una o más canchas seleccionadas.')
+    if (customBasePrice <= 0) {
+      setFormError('Ingresá un precio base del evento mayor a $0.')
       return
     }
-    if (mode === 'create' && quote && initialPaymentAmount > quote.finalPrice) {
-      setFormError('El pago inicial no puede superar el precio final del evento.')
+    if (customPricingPreview.errorMessage) {
+      setFormError(customPricingPreview.errorMessage)
+      return
+    }
+    if (availability?.hasConflicts) {
+      setFormError('Existen conflictos de disponibilidad en una o más canchas seleccionadas.')
       return
     }
 
@@ -258,11 +356,14 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
       startTimeUtc: scheduleValidation.startUtc,
       endTimeUtc: scheduleValidation.endUtc,
       courtIds: selectedCourtIds,
+      customBasePrice,
       estimatedAttendees: estimatedAttendees && estimatedAttendees > 0 ? estimatedAttendees : null,
       surchargePercentage: surchargePercentage || 0,
       discountType: discountType === 'none' ? null : discountType,
       discountValue: discountType === 'none' ? 0 : discountValue || 0,
       notes: notes.trim() || null,
+      referenceBaseCost:
+        referenceResult && !isReferenceStale ? referenceResult.exactBaseCost : null,
     }
 
     try {
@@ -306,7 +407,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
           {mode === 'edit' ? 'Editar Evento' : 'Nuevo Evento'}
         </h1>
         <p className="text-sm text-[#9497A1]">
-          Los eventos pueden operar fuera del horario habitual de las canchas, respetando la grilla de 15 minutos y sin superponer reservas activas.
+          Definí manualmente el precio del evento y consultá opcionalmente el valor de referencia de los turnos equivalentes.
         </p>
       </div>
 
@@ -390,7 +491,10 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="space-y-1.5">
-                <label htmlFor="event-start-date" className="text-sm font-bold text-[#9497A1] block">
+                <label
+                  htmlFor="event-start-date"
+                  className="text-sm font-bold text-[#9497A1] block"
+                >
                   Fecha de inicio *
                 </label>
                 <input
@@ -404,8 +508,11 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-start-time" className="text-sm font-bold text-[#9497A1] block">
-                  Hora inicio (cada 15m) *
+                <label
+                  htmlFor="event-start-time"
+                  className="text-sm font-bold text-[#9497A1] block"
+                >
+                  Hora inicio *
                 </label>
                 <select
                   id="event-start-time"
@@ -438,13 +545,15 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
                   className="w-full min-h-[44px] px-3 py-2 rounded-xl bg-[#17181C] border border-[#31343E] text-base sm:text-sm text-[#F2F3F5] outline-none focus:border-[#258653]"
                 >
                   <option value="same_day">Mismo día ({startDate})</option>
-                  <option value="next_day">Día siguiente ({addDaysToDateStr(startDate, 1)})</option>
+                  <option value="next_day">
+                    Día siguiente ({addDaysToDateStr(startDate, 1)})
+                  </option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
                 <label htmlFor="event-end-time" className="text-sm font-bold text-[#9497A1] block">
-                  Hora fin (cada 15m) *
+                  Hora fin *
                 </label>
                 <select
                   id="event-end-time"
@@ -473,7 +582,8 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
                 Canchas a reservar *
               </h2>
               <span className="text-sm font-bold text-[#4ADE80]">
-                {selectedCourtIds.length} {selectedCourtIds.length === 1 ? 'seleccionada' : 'seleccionadas'}
+                {selectedCourtIds.length}{' '}
+                {selectedCourtIds.length === 1 ? 'seleccionada' : 'seleccionadas'}
               </span>
             </div>
 
@@ -486,7 +596,7 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {courts.map((court) => {
                   const isSelected = selectedCourtIds.includes(court.id)
-                  const courtConflict = quote?.conflicts.find((c) => c.courtId === court.id)
+                  const courtConflict = availability?.conflicts.find((c) => c.courtId === court.id)
                   return (
                     <button
                       key={court.id}
@@ -524,11 +634,41 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
             )}
           </section>
 
-          {/* Ajustes comerciales y pago inicial */}
+          {/* Precio manual definido por el administrador + recargo/descuento */}
           <section className="bg-[#22242B] border border-[#31343E] rounded-2xl p-5 space-y-5">
-            <h2 className="text-sm font-headline font-bold text-[#F2F3F5]">
-              Ajustes comerciales y condiciones
-            </h2>
+            <div className="space-y-1">
+              <h2 className="text-sm font-headline font-bold text-[#F2F3F5]">
+                Precio del evento y ajustes comerciales
+              </h2>
+              {mode === 'edit' && existingEvent?.pricingMode === 'automatic_calculated' && (
+                <p className="text-sm text-[#F59E0B]">
+                  Este evento fue creado con el cálculo automático anterior. Al guardar los cambios pasará a gestionarse con precio manual.
+                </p>
+              )}
+            </div>
+
+            {/* Campo principal de Precio Base Manual */}
+            <div className="space-y-1.5">
+              <label
+                htmlFor="event-custom-base-price"
+                className="text-sm font-bold text-[#F2F3F5] block"
+              >
+                Precio base del evento ($) *
+              </label>
+              <div className="relative">
+                <DollarSign className="h-4 w-4 text-[#4ADE80] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <NumericInput
+                  id="event-custom-base-price"
+                  value={customBasePrice}
+                  onChange={(val) => setCustomBasePrice(Math.max(0, val))}
+                  placeholder="Ej. 250000"
+                  className="w-full min-h-[48px] pl-10 pr-4 py-2.5 rounded-xl bg-[#17181C] border border-[#31343E] text-base font-bold text-[#F2F3F5] outline-none focus:border-[#258653]"
+                />
+              </div>
+              <p className="text-sm text-[#9497A1]">
+                Ingresá el precio base acordado para el evento. Los recargos y descuentos se aplicarán sobre este monto.
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="space-y-1.5">
@@ -548,7 +688,10 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-discount-type" className="text-sm font-bold text-[#9497A1] block">
+                <label
+                  htmlFor="event-discount-type"
+                  className="text-sm font-bold text-[#9497A1] block"
+                >
                   Tipo de descuento
                 </label>
                 <select
@@ -568,7 +711,10 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="event-discount-value" className="text-sm font-bold text-[#9497A1] block">
+                <label
+                  htmlFor="event-discount-value"
+                  className="text-sm font-bold text-[#9497A1] block"
+                >
                   {discountType === 'percentage' ? 'Descuento (%)' : 'Descuento ($)'}
                 </label>
                 <NumericInput
@@ -585,7 +731,10 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
             {mode === 'create' && (
               <div className="pt-4 border-t border-[#31343E] grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="event-initial-payment" className="text-sm font-bold text-[#9497A1] block">
+                  <label
+                    htmlFor="event-initial-payment"
+                    className="text-sm font-bold text-[#9497A1] block"
+                  >
                     Seña o pago inicial (opcional)
                   </label>
                   <div className="relative">
@@ -601,7 +750,10 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="event-payment-method" className="text-sm font-bold text-[#9497A1] block">
+                  <label
+                    htmlFor="event-payment-method"
+                    className="text-sm font-bold text-[#9497A1] block"
+                  >
                     Medio de pago inicial
                   </label>
                   <select
@@ -652,7 +804,13 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
             </Link>
             <button
               type="submit"
-              disabled={isSubmitting || Boolean(quote?.hasConflicts) || !scheduleValidation.isValid}
+              disabled={
+                isSubmitting ||
+                Boolean(availability?.hasConflicts) ||
+                !scheduleValidation.isValid ||
+                customBasePrice <= 0 ||
+                Boolean(customPricingPreview.errorMessage)
+              }
               className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#258653] hover:bg-[#1E6E44] disabled:opacity-50 text-sm font-bold text-white inline-flex items-center gap-2 transition-colors cursor-pointer"
             >
               <CalendarRange className="h-4 w-4" strokeWidth={2} />
@@ -667,13 +825,21 @@ export const EventFormPage: React.FC<EventFormPageProps> = ({ mode }) => {
           </div>
         </div>
 
-        {/* Columna lateral de cotización en vivo */}
+        {/* Columna lateral: disponibilidad, resumen manual y referencia opcional */}
         <div className="xl:col-span-1">
           <EventPricingSummaryCard
-            quote={quote}
-            isLoading={isQuoting}
-            errorMessage={quoteErrorMessage}
             selectedCourtsCount={selectedCourtIds.length}
+            canEvaluateSchedule={scheduleValidation.isValid}
+            scheduleErrorMessage={scheduleValidation.error}
+            availability={availability}
+            isCheckingAvailability={isCheckingAvailability}
+            availabilityErrorMessage={availabilityErrorMessage}
+            customPricing={customPricingPreview}
+            paidAmount={mode === 'edit' ? existingEvent?.paidAmount ?? 0 : 0}
+            referencePrice={referenceResult}
+            isLoadingReferencePrice={referencePriceMutation.isPending}
+            isReferenceStale={isReferenceStale}
+            onRequestReferencePrice={handleRequestReferencePrice}
           />
         </div>
       </form>

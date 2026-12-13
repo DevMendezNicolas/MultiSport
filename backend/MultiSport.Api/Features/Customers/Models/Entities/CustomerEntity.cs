@@ -81,3 +81,70 @@ public static class CustomerConstants
         return true;
     }
 }
+
+public static class CustomerSortConstants
+{
+    public const string SortByName = "name";
+    public const string SortByTotalActivities = "total_activities";
+    public const string SortByTotalEvents = "total_events";
+    public const string SortByTotalBookings = "total_bookings";
+    public const string SortByTotalRecurringRules = "total_recurring_rules";
+    public const string SortByLastActivityAt = "last_activity_at";
+    public const string SortByCreatedAt = "created_at";
+    public const string SortByTotalPaidAmount = "total_paid_amount";
+
+    public const string DirAsc = "asc";
+    public const string DirDesc = "desc";
+
+    public static readonly IReadOnlySet<string> ValidSortBy = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        SortByName,
+        SortByTotalActivities,
+        SortByTotalEvents,
+        SortByTotalBookings,
+        SortByTotalRecurringRules,
+        SortByLastActivityAt,
+        SortByCreatedAt,
+        SortByTotalPaidAmount
+    };
+
+    public static readonly IReadOnlySet<string> ValidSortDir = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        DirAsc,
+        DirDesc
+    };
+
+    public static bool TryNormalizeSort(
+        string? rawSortBy,
+        string? rawSortDir,
+        out string sortBy,
+        out string sortDir,
+        out string? errorMessage)
+    {
+        errorMessage = null;
+        sortBy = string.IsNullOrWhiteSpace(rawSortBy) ? SortByName : rawSortBy.Trim().ToLowerInvariant();
+
+        if (!ValidSortBy.Contains(sortBy))
+        {
+            sortDir = DirAsc;
+            errorMessage =
+                $"Criterio de ordenamiento inválido '{rawSortBy}'. Valores permitidos: {string.Join(", ", ValidSortBy.OrderBy(v => v))}.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(rawSortDir))
+        {
+            sortDir = sortBy == SortByName ? DirAsc : DirDesc;
+            return true;
+        }
+
+        sortDir = rawSortDir.Trim().ToLowerInvariant();
+        if (!ValidSortDir.Contains(sortDir))
+        {
+            errorMessage = $"Dirección de ordenamiento inválida '{rawSortDir}'. Valores permitidos: asc, desc.";
+            return false;
+        }
+
+        return true;
+    }
+}

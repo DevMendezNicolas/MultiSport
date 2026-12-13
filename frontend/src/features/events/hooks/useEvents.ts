@@ -6,8 +6,10 @@ import { CUSTOMERS_QUERY_KEYS } from '@/features/customers'
 import type {
   CancelEventRequest,
   CreateEventRequest,
+  EventAvailabilityRequest,
   EventListFilters,
   EventQuoteRequest,
+  EventReferencePriceRequest,
   RecordEventPaymentRequest,
   UpdateEventRequest,
 } from '../types'
@@ -16,6 +18,8 @@ export const EVENTS_QUERY_KEYS = {
   all: ['events'] as const,
   list: (filters: EventListFilters) => ['events', 'list', filters] as const,
   detail: (id: string) => ['events', 'detail', id] as const,
+  availability: (payload: EventAvailabilityRequest | null) =>
+    ['events', 'availability', payload] as const,
   quote: (payload: EventQuoteRequest | null) => ['events', 'quote', payload] as const,
 }
 
@@ -59,6 +63,25 @@ export const useEventDetail = (id: string | undefined) => {
         return false
       }
       return Date.now() >= new Date(ev.endTimeUtc).getTime() ? 15000 : false
+    },
+  })
+}
+
+export const useEventAvailability = (payload: EventAvailabilityRequest | null) => {
+  return useQuery({
+    queryKey: EVENTS_QUERY_KEYS.availability(payload),
+    queryFn: () => eventsApi.checkAvailability(payload!),
+    enabled: Boolean(payload && payload.courtIds.length > 0),
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+}
+
+export const useEventReferencePrice = () => {
+  return useMutation({
+    mutationFn: (payload: EventReferencePriceRequest) => eventsApi.getReferencePrice(payload),
+    onError: (error: unknown) => {
+      toast.error(extractErrorMessage(error, 'No se pudo calcular el precio de referencia'))
     },
   })
 }

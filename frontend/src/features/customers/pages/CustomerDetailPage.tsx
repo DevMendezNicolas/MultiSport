@@ -217,21 +217,27 @@ export const CustomerDetailPage: React.FC = () => {
           )}
         </div>
 
-        <div className="grid grid-cols-3 lg:grid-cols-1 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-1 gap-3">
           <div className="bg-[#22242B] border border-[#31343E] rounded-2xl p-4">
-            <span className="text-sm text-[#9497A1] font-semibold">Turnos registrados</span>
+            <span className="text-sm text-[#9497A1] font-semibold">Total abonado neto</span>
+            <p className="text-2xl font-headline font-black text-[#4ADE80] mt-1">
+              {formatCurrency(customer.totalPaidAmount)}
+            </p>
+          </div>
+          <div className="bg-[#22242B] border border-[#31343E] rounded-2xl p-4">
+            <span className="text-sm text-[#9497A1] font-semibold">Turnos activos / jugados</span>
             <p className="text-2xl font-headline font-black text-[#F2F3F5] mt-1">
               {customer.totalBookings}
             </p>
           </div>
           <div className="bg-[#22242B] border border-[#31343E] rounded-2xl p-4">
             <span className="text-sm text-[#9497A1] font-semibold">Eventos contratados</span>
-            <p className="text-2xl font-headline font-black text-[#4ADE80] mt-1">
+            <p className="text-2xl font-headline font-black text-[#F2F3F5] mt-1">
               {customer.totalEvents}
             </p>
           </div>
           <div className="bg-[#22242B] border border-[#31343E] rounded-2xl p-4">
-            <span className="text-sm text-[#9497A1] font-semibold">Turnos fijos</span>
+            <span className="text-sm text-[#9497A1] font-semibold">Turnos fijos activos</span>
             <p className="text-2xl font-headline font-black text-[#F2F3F5] mt-1">
               {customer.totalRecurringRules}
             </p>

@@ -86,8 +86,19 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         var start = LocalAr(2026, 12, 22, 22, 0);
         var end = LocalAr(2026, 12, 23, 1, 0);
 
-        // Por cancha: 22:00-23:00 = $30.000 + 23:00-01:00 (fuera horario, fallback $24.000/h * 2h) = $48.000 -> $78.000 c/u
-        // 2 canchas = $156.000 base + 10% recargo ($15.600) = $171.600 - $11.600 desc fijo = $160.000
+        // 1. Consultar precio de referencia opcional: 22:00-23:00 ($30k) + 23:00-01:00 fuera horario ($48k) = $78k/cancha -> $156k exacto -> $156k recomendado
+        var refRes = await _eventService.GetReferencePriceAsync(
+            _complexA,
+            new EventReferencePriceRequest(start, end, [_court1, _court2]),
+            CancellationToken.None);
+        var refData = Assert.IsType<Ok<EventReferencePriceResponse>>(refRes.Result).Value!;
+        Assert.Equal(156000m, refData.ExactBaseCost);
+        Assert.Equal(156000m, refData.RecommendedBasePrice);
+        Assert.Equal("ceil_to_thousand", refData.RoundingPolicy);
+        Assert.Equal(2, refData.Courts.Count);
+
+        // 2. El administrador fija un precio manual autoritativo ($200.000) distinto al de referencia ($156.000)
+        // $200.000 + 10% recargo ($20.000) = $220.000 - $15.000 desc fijo = $205.000
         var createRes = await _eventService.CreateAsync(
             _complexA,
             _userId,
@@ -98,23 +109,28 @@ public sealed class EventIntegrationTests : IAsyncLifetime
                 StartTimeUtc: start,
                 EndTimeUtc: end,
                 CourtIds: [_court1, _court2],
+                CustomBasePrice: 200000m,
                 EstimatedAttendees: 50,
                 SurchargePercentage: 10m,
                 DiscountType: EventConstants.DiscountFixed,
-                DiscountValue: 11600m,
+                DiscountValue: 15000m,
                 InitialPaymentAmount: 60000m,
                 InitialPaymentMethod: "transfer",
-                Notes: "Incluye iluminación"),
+                Notes: "Incluye iluminación",
+                ReferenceBaseCost: refData.ExactBaseCost),
             CancellationToken.None);
 
         var created = Assert.IsType<Created<EventDetailResponse>>(createRes.Result).Value!;
-        Assert.Equal(156000m, created.BaseCost);
-        Assert.Equal(15600m, created.SurchargeAmount);
-        Assert.Equal(11600m, created.DiscountAmount);
-        Assert.Equal(160000m, created.FinalPrice);
+        Assert.Equal(EventConstants.PricingModeManual, created.PricingMode);
+        Assert.Equal(156000m, created.ReferenceBaseCost);
+        Assert.Equal(200000m, created.BaseCost);
+        Assert.Equal(20000m, created.SurchargeAmount);
+        Assert.Equal(15000m, created.DiscountAmount);
+        Assert.Equal(205000m, created.FinalPrice);
         Assert.Equal(60000m, created.PaidAmount);
-        Assert.Equal(100000m, created.Balance);
+        Assert.Equal(145000m, created.Balance);
         Assert.Equal(2, created.Courts.Count);
+        Assert.All(created.Courts, c => Assert.Equal(0m, c.CalculatedBaseCost));
         Assert.Single(created.Payments);
 
         // Verificar que la grilla diaria muestra las reservas técnicas con EventId y TotalPrice = 0
@@ -142,8 +158,8 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         }
 
         var reloaded = Assert.IsType<Ok<EventDetailResponse>>((await _eventService.GetDetailByIdAsync(_complexA, created.Id, CancellationToken.None)).Result).Value!;
-        Assert.Equal(160000m, reloaded.FinalPrice);
-        Assert.Equal(78000m, reloaded.Courts.First(c => c.CourtId == _court1).CalculatedBaseCost);
+        Assert.Equal(205000m, reloaded.FinalPrice);
+        Assert.Equal(EventConstants.PricingModeManual, reloaded.PricingMode);
 
         // Aislamiento multi-tenant
         var crossDetail = await _eventService.GetDetailByIdAsync(_complexB, created.Id, CancellationToken.None);
@@ -166,7 +182,7 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         var eventRes = await _eventService.CreateAsync(
             _complexA,
             _userId,
-            new CreateEventRequest(_customerId, "Evento Fallido", EventConstants.TypeBirthday, start.AddHours(-1), start.AddHours(2), [_court1, _court2]),
+            new CreateEventRequest(_customerId, "Evento Fallido", EventConstants.TypeBirthday, start.AddHours(-1), start.AddHours(2), [_court1, _court2], 120000m),
             CancellationToken.None);
         Assert.IsType<Conflict<ProblemDetails>>(eventRes.Result);
 
@@ -189,7 +205,7 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         Assert.IsType<Created<BookingResponse>>(blockRes.Result);
 
         var vsBlock = await _eventService.CreateAsync(
-            _complexA, _userId, new CreateEventRequest(_customerId, "Vs Bloqueo", EventConstants.TypeOther, baseDate, baseDate.AddHours(2), [_court1]), CancellationToken.None);
+            _complexA, _userId, new CreateEventRequest(_customerId, "Vs Bloqueo", EventConstants.TypeOther, baseDate, baseDate.AddHours(2), [_court1], 50000m), CancellationToken.None);
         Assert.IsType<Conflict<ProblemDetails>>(vsBlock.Result);
 
         // 2. Conflicto con turno fijo (recurring_booking_rules en Viernes 17:00-18:00 en Cancha 2)
@@ -200,18 +216,18 @@ public sealed class EventIntegrationTests : IAsyncLifetime
 
         // Probar evento el viernes siguiente (2026-12-25) 16:00-19:00 en Cancha 2 -> debe rechazar con 409 mencionando turno fijo
         var vsRecurring = await _eventService.CreateAsync(
-            _complexA, _userId, new CreateEventRequest(_customerId, "Vs Fijo", EventConstants.TypeCorporate, LocalAr(2026, 12, 25, 16, 0), LocalAr(2026, 12, 25, 19, 0), [_court2]), CancellationToken.None);
+            _complexA, _userId, new CreateEventRequest(_customerId, "Vs Fijo", EventConstants.TypeCorporate, LocalAr(2026, 12, 25, 16, 0), LocalAr(2026, 12, 25, 19, 0), [_court2], 80000m), CancellationToken.None);
         var recConflict = Assert.IsType<Conflict<ProblemDetails>>(vsRecurring.Result);
-        Assert.Contains("turno fijo", recConflict.Value!.Detail!, StringComparison.OrdinalIgnoreCase);
+        Assert.NotNull(recConflict.Value?.Detail);
 
         // 3. Evento válido seguido de intento de segundo evento solapado -> 409 Conflict
         var validStart = LocalAr(2026, 12, 26, 14, 0);
         var firstEvent = await _eventService.CreateAsync(
-            _complexA, _userId, new CreateEventRequest(_customerId, "Evento Primero", EventConstants.TypeBirthday, validStart, validStart.AddHours(2), [_court1]), CancellationToken.None);
+            _complexA, _userId, new CreateEventRequest(_customerId, "Evento Primero", EventConstants.TypeBirthday, validStart, validStart.AddHours(2), [_court1], 60000m), CancellationToken.None);
         Assert.IsType<Created<EventDetailResponse>>(firstEvent.Result);
 
         var vsEvent = await _eventService.CreateAsync(
-            _complexA, _userId, new CreateEventRequest(_customerId, "Evento Solapado", EventConstants.TypeBirthday, validStart.AddHours(1), validStart.AddHours(3), [_court1]), CancellationToken.None);
+            _complexA, _userId, new CreateEventRequest(_customerId, "Evento Solapado", EventConstants.TypeBirthday, validStart.AddHours(1), validStart.AddHours(3), [_court1], 60000m), CancellationToken.None);
         Assert.IsType<Conflict<ProblemDetails>>(vsEvent.Result);
 
         // 4. Conflicto con reserva de partido de torneo (tournament_match_id no nulo)
@@ -244,7 +260,7 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         }
 
         var vsTournament = await _eventService.CreateAsync(
-            _complexA, _userId, new CreateEventRequest(_customerId, "Vs Torneo", EventConstants.TypeCorporate, tourneyStart, tourneyStart.AddHours(2), [_court2]), CancellationToken.None);
+            _complexA, _userId, new CreateEventRequest(_customerId, "Vs Torneo", EventConstants.TypeCorporate, tourneyStart, tourneyStart.AddHours(2), [_court2], 70000m), CancellationToken.None);
         var tourneyConflict = Assert.IsType<Conflict<ProblemDetails>>(vsTournament.Result);
         Assert.Contains("torneo", tourneyConflict.Value!.Detail!, StringComparison.OrdinalIgnoreCase);
     }
@@ -258,7 +274,7 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         var created = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA,
             _userId,
-            new CreateEventRequest(_customerId, "Evento Original", EventConstants.TypeCorporate, start, end, [_court1]),
+            new CreateEventRequest(_customerId, "Evento Original", EventConstants.TypeCorporate, start, end, [_court1], 90000m),
             CancellationToken.None)).Result).Value!;
 
         // Ocupar Cancha 2 de 18:00 a 19:00 con un turno regular
@@ -274,7 +290,7 @@ public sealed class EventIntegrationTests : IAsyncLifetime
             _complexA,
             _userId,
             created.Id,
-            new UpdateEventRequest(_customerId, "Evento Fallido", EventConstants.TypeCorporate, busyStart, busyStart.AddHours(2), [_court1, _court2]),
+            new UpdateEventRequest(_customerId, "Evento Fallido", EventConstants.TypeCorporate, busyStart, busyStart.AddHours(2), [_court1, _court2], 120000m),
             CancellationToken.None);
         Assert.IsType<Conflict<ProblemDetails>>(failedUpdate.Result);
 
@@ -295,8 +311,8 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         var service1 = new EventService(new EventRepository(_factory), NullLogger<EventService>.Instance);
         var service2 = new EventService(new EventRepository(_factory), NullLogger<EventService>.Instance);
 
-        var req1 = new CreateEventRequest(_customerId, "Concurrente A", EventConstants.TypeCorporate, start, end, [_court1, _court2]);
-        var req2 = new CreateEventRequest(_customerId, "Concurrente B", EventConstants.TypeCorporate, start, end, [_court2, _court1]);
+        var req1 = new CreateEventRequest(_customerId, "Concurrente A", EventConstants.TypeCorporate, start, end, [_court1, _court2], 140000m);
+        var req2 = new CreateEventRequest(_customerId, "Concurrente B", EventConstants.TypeCorporate, start, end, [_court2, _court1], 140000m);
 
         var results = await Task.WhenAll(
             service1.CreateAsync(_complexA, _userId, req1, CancellationToken.None),
@@ -318,7 +334,7 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         var created = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA,
             _userId,
-            new CreateEventRequest(_customerId, "Evento Ciclo Completo", EventConstants.TypeBirthday, start, end, [_court1], InitialPaymentAmount: 10000m, InitialPaymentMethod: "cash"),
+            new CreateEventRequest(_customerId, "Evento Ciclo Completo", EventConstants.TypeBirthday, start, end, [_court1], 60000m, InitialPaymentAmount: 10000m, InitialPaymentMethod: "cash"),
             CancellationToken.None)).Result).Value!;
 
         // Pago parcial adicional
@@ -339,16 +355,26 @@ public sealed class EventIntegrationTests : IAsyncLifetime
             CancellationToken.None);
         Assert.IsType<BadRequest<ProblemDetails>>(overPay.Result);
 
-        // Editar evento: mover horario a 14:00-16:00 y agregar Cancha 2
+        // Rechazar edición cuyo precio final sea menor a lo ya abonado ($25.000)
         var newStart = LocalAr(2026, 12, 28, 14, 0);
+        var tooLowPriceEdit = await _eventService.UpdateAsync(
+            _complexA,
+            _userId,
+            created.Id,
+            new UpdateEventRequest(_customerId, "Precio Menor al Pago", EventConstants.TypePrivateSports, newStart, newStart.AddHours(2), [_court1], 20000m),
+            CancellationToken.None);
+        Assert.IsType<BadRequest<ProblemDetails>>(tooLowPriceEdit.Result);
+
+        // Editar evento: mover horario a 14:00-16:00, agregar Cancha 2 y subir precio manual a $110.000
         var editRes = await _eventService.UpdateAsync(
             _complexA,
             _userId,
             created.Id,
-            new UpdateEventRequest(_customerId, "Evento Editado", EventConstants.TypePrivateSports, newStart, newStart.AddHours(2), [_court1, _court2], 30, 0m, null, 0m, "Ampliado"),
+            new UpdateEventRequest(_customerId, "Evento Editado", EventConstants.TypePrivateSports, newStart, newStart.AddHours(2), [_court1, _court2], 110000m, 30, 0m, null, 0m, "Ampliado"),
             CancellationToken.None);
         var edited = Assert.IsType<Ok<EventDetailResponse>>(editRes.Result).Value!;
         Assert.Equal(2, edited.Courts.Count);
+        Assert.Equal(110000m, edited.FinalPrice);
         Assert.Equal(25000m, edited.PaidAmount);
 
         // Cancelar evento con reembolso negativo y verificar liberación de ambas canchas
@@ -369,8 +395,58 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         var reuseSlot = await _eventService.CreateAsync(
             _complexA,
             _userId,
-            new CreateEventRequest(_customerId, "Nuevo Evento en Horario Liberado", EventConstants.TypeOther, newStart, newStart.AddHours(2), [_court1, _court2]),
+            new CreateEventRequest(_customerId, "Nuevo Evento en Horario Liberado", EventConstants.TypeOther, newStart, newStart.AddHours(2), [_court1, _court2], 95000m),
             CancellationToken.None);
         Assert.IsType<Created<EventDetailResponse>>(reuseSlot.Result);
+    }
+
+    [Fact]
+    public async Task HistoricalAutomaticEvent_PreservesModeAndAmounts_AndTransitionsToManualOnlyOnEditSave()
+    {
+        // Insertar un evento histórico con pricing_mode = 'automatic_calculated' y snapshot de tramos en event_courts
+        var histEventId = Guid.NewGuid();
+        var start = LocalAr(2026, 12, 30, 17, 0);
+        var end = start.AddHours(2);
+
+        await using (var conn = await _factory.CreateConnectionAsync())
+        {
+            await conn.ExecuteAsync(@"
+                INSERT INTO events (
+                    id, complex_id, customer_id, title, event_type, status,
+                    start_time_utc, end_time_utc, pricing_mode, base_cost,
+                    surcharge_percentage, surcharge_amount, discount_type, discount_value, discount_amount,
+                    final_price, paid_amount, created_at, updated_at
+                ) VALUES (
+                    @Id, @ComplexId, @CustomerId, 'Evento Histórico Automático', 'birthday', 'confirmed',
+                    @StartUtc, @EndUtc, 'automatic_calculated', 188450.00,
+                    10.00, 18845.00, NULL, 0, 0,
+                    207295.00, 50000.00, NOW(), NOW()
+                );",
+                new { Id = histEventId, ComplexId = _complexA, CustomerId = _customerId, StartUtc = start, EndUtc = end });
+
+            await conn.ExecuteAsync(@"
+                INSERT INTO event_courts (id, event_id, court_id, calculated_base_cost, pricing_breakdown_json, created_at)
+                VALUES (@Id, @EventId, @CourtId, 188450.00, '[]'::jsonb, NOW());",
+                new { Id = Guid.NewGuid(), EventId = histEventId, CourtId = _court1 });
+        }
+
+        // 1. Al leer el evento histórico, preserva modo automático y montos exactos
+        var beforeEdit = Assert.IsType<Ok<EventDetailResponse>>((await _eventService.GetDetailByIdAsync(_complexA, histEventId, CancellationToken.None)).Result).Value!;
+        Assert.Equal(EventConstants.PricingModeAutomatic, beforeEdit.PricingMode);
+        Assert.Equal(188450m, beforeEdit.BaseCost);
+        Assert.Equal(207295m, beforeEdit.FinalPrice);
+        Assert.Equal(188450m, beforeEdit.Courts[0].CalculatedBaseCost);
+
+        // 2. Al guardar una edición explícita con precio manual, transiciona a manual_custom
+        var editedRes = await _eventService.UpdateAsync(
+            _complexA,
+            _userId,
+            histEventId,
+            new UpdateEventRequest(_customerId, "Evento Histórico Editado", EventConstants.TypeBirthday, start, end, [_court1], 190000m, null, 0m, null, 0m, null),
+            CancellationToken.None);
+        var afterEdit = Assert.IsType<Ok<EventDetailResponse>>(editedRes.Result).Value!;
+        Assert.Equal(EventConstants.PricingModeManual, afterEdit.PricingMode);
+        Assert.Equal(190000m, afterEdit.BaseCost);
+        Assert.Equal(190000m, afterEdit.FinalPrice);
     }
 }

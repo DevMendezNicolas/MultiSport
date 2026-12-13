@@ -92,7 +92,8 @@ public sealed class CustomerIntegrationTests : IAsyncLifetime
         Assert.IsType<Created<CustomerDetailResponse>>(noDoc2.Result);
 
         // Búsqueda y paginación
-        var paged = await _customerService.GetPagedAsync(_complexA, "Acme", CustomerConstants.Organization, true, 1, 10, CancellationToken.None);
+        var pagedRes = await _customerService.GetPagedAsync(_complexA, "Acme", CustomerConstants.Organization, true, 1, 10, null, null, CancellationToken.None);
+        var paged = Assert.IsType<Ok<PagedCustomersResponse>>(pagedRes.Result);
         Assert.Equal(1, paged.Value!.TotalCount);
         Assert.Equal("Acme Corp", paged.Value.Items[0].Name);
 
@@ -174,7 +175,8 @@ public sealed class CustomerIntegrationTests : IAsyncLifetime
                 EventType: EventConstants.TypeBirthday,
                 StartTimeUtc: eventStart,
                 EndTimeUtc: eventStart.AddHours(2),
-                CourtIds: [courtId]),
+                CourtIds: [courtId],
+                CustomBasePrice: 80000m),
             CancellationToken.None);
         Assert.IsType<Created<EventDetailResponse>>(eventRes.Result);
 

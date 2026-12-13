@@ -11,7 +11,10 @@ public record CustomerSummaryDto
     public string? Notes { get; init; }
     public bool IsActive { get; init; }
     public int TotalBookings { get; init; }
+    public int TotalRecurringRules { get; init; }
     public int TotalEvents { get; init; }
+    public int TotalActivities { get; init; }
+    public decimal TotalPaidAmount { get; init; }
     public DateTimeOffset? LastActivityAt { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }
@@ -40,6 +43,8 @@ public record CustomerDetailResponse
     public int TotalBookings { get; init; }
     public int TotalRecurringRules { get; init; }
     public int TotalEvents { get; init; }
+    public int TotalActivities { get; init; }
+    public decimal TotalPaidAmount { get; init; }
     public DateTimeOffset? LastActivityAt { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
     public DateTimeOffset UpdatedAt { get; init; }

@@ -88,7 +88,7 @@ public sealed class EventAutoCompletionIntegrationTests : IAsyncLifetime
         var expiredEvent = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA, _userId,
             new CreateEventRequest(_customerA, "Evento Expirado", EventConstants.TypeBirthday,
-                LocalAr(2026, 12, 20, 10, 0), LocalAr(2026, 12, 20, 12, 0), [_courtA],
+                LocalAr(2026, 12, 20, 10, 0), LocalAr(2026, 12, 20, 12, 0), [_courtA], 50000m,
                 InitialPaymentAmount: 15000m, InitialPaymentMethod: "cash"),
             CancellationToken.None)).Result).Value!;
 
@@ -96,21 +96,21 @@ public sealed class EventAutoCompletionIntegrationTests : IAsyncLifetime
         var ongoingEvent = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA, _userId,
             new CreateEventRequest(_customerA, "Evento En Curso", EventConstants.TypeCorporate,
-                LocalAr(2026, 12, 20, 14, 0), LocalAr(2026, 12, 20, 16, 0), [_courtA]),
+                LocalAr(2026, 12, 20, 14, 0), LocalAr(2026, 12, 20, 16, 0), [_courtA], 50000m),
             CancellationToken.None)).Result).Value!;
 
         // 3. Evento futuro (18:00 - 20:00) -> debe permanecer confirmed
         var futureEvent = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA, _userId,
             new CreateEventRequest(_customerA, "Evento Futuro", EventConstants.TypePrivateSports,
-                LocalAr(2026, 12, 20, 18, 0), LocalAr(2026, 12, 20, 20, 0), [_courtA]),
+                LocalAr(2026, 12, 20, 18, 0), LocalAr(2026, 12, 20, 20, 0), [_courtA], 50000m),
             CancellationToken.None)).Result).Value!;
 
         // 4. Evento expirado pero cancelado (07:00 - 09:00) -> debe permanecer cancelled
         var cancelledExpiredEvent = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA, _userId,
             new CreateEventRequest(_customerA, "Evento Cancelado Pasado", EventConstants.TypeOther,
-                LocalAr(2026, 12, 20, 7, 0), LocalAr(2026, 12, 20, 9, 0), [_courtA]),
+                LocalAr(2026, 12, 20, 7, 0), LocalAr(2026, 12, 20, 9, 0), [_courtA], 50000m),
             CancellationToken.None)).Result).Value!;
         Assert.IsType<NoContent>((await _eventService.CancelAsync(
             _complexA, _userId, cancelledExpiredEvent.Id, new CancelEventRequest("Cancelado antes del cierre", false, null), CancellationToken.None)).Result);
@@ -160,7 +160,7 @@ public sealed class EventAutoCompletionIntegrationTests : IAsyncLifetime
         var created = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA, _userId,
             new CreateEventRequest(_customerA, "Evento Nocturno AR", EventConstants.TypeCorporate,
-                LocalAr(2026, 12, 21, 21, 0), LocalAr(2026, 12, 21, 23, 30), [_courtA]),
+                LocalAr(2026, 12, 21, 21, 0), LocalAr(2026, 12, 21, 23, 30), [_courtA], 60000m),
             CancellationToken.None)).Result).Value!;
 
         // A las 23:15 local AR (02:15 UTC del día siguiente) ya cambió la fecha UTC, pero el evento sigue en curso
@@ -187,14 +187,14 @@ public sealed class EventAutoCompletionIntegrationTests : IAsyncLifetime
         var eventA = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA, _userId,
             new CreateEventRequest(_customerA, "Evento Complejo A", EventConstants.TypeBirthday,
-                LocalAr(2026, 12, 22, 10, 0), LocalAr(2026, 12, 22, 12, 0), [_courtA]),
+                LocalAr(2026, 12, 22, 10, 0), LocalAr(2026, 12, 22, 12, 0), [_courtA], 50000m),
             CancellationToken.None)).Result).Value!;
 
         // Complejo B: evento futuro (15:00 - 17:00)
         var eventB = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexB, _userId,
             new CreateEventRequest(_customerB, "Evento Complejo B", EventConstants.TypeBirthday,
-                LocalAr(2026, 12, 22, 15, 0), LocalAr(2026, 12, 22, 17, 0), [_courtB]),
+                LocalAr(2026, 12, 22, 15, 0), LocalAr(2026, 12, 22, 17, 0), [_courtB], 50000m),
             CancellationToken.None)).Result).Value!;
 
         await _backgroundService.ExecuteSweepAtAsync(referenceUtc, CancellationToken.None);
@@ -214,7 +214,7 @@ public sealed class EventAutoCompletionIntegrationTests : IAsyncLifetime
         var created = Assert.IsType<Created<EventDetailResponse>>((await _eventService.CreateAsync(
             _complexA, _userId,
             new CreateEventRequest(_customerA, "Evento Carrera Cancelación", EventConstants.TypeCorporate,
-                LocalAr(2026, 12, 23, 10, 0), LocalAr(2026, 12, 23, 12, 0), [_courtA]),
+                LocalAr(2026, 12, 23, 10, 0), LocalAr(2026, 12, 23, 12, 0), [_courtA], 50000m),
             CancellationToken.None)).Result).Value!;
 
         var sweepUtc = LocalAr(2026, 12, 23, 12, 5);

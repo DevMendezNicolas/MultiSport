@@ -12,6 +12,8 @@ public class EventEntity
     public DateTimeOffset EndTimeUtc { get; set; }
     public int? EstimatedAttendees { get; set; }
     public bool AllowOutsideOperatingHours { get; set; } = true;
+    public string PricingMode { get; set; } = EventConstants.PricingModeManual;
+    public decimal? ReferenceBaseCost { get; set; }
     public decimal BaseCost { get; set; }
     public decimal SurchargePercentage { get; set; }
     public decimal SurchargeAmount { get; set; }
@@ -65,6 +67,9 @@ public static class EventConstants
     public const string StatusConfirmed = "confirmed";
     public const string StatusCompleted = "completed";
     public const string StatusCancelled = "cancelled";
+
+    public const string PricingModeAutomatic = "automatic_calculated";
+    public const string PricingModeManual = "manual_custom";
 
     public const string DiscountPercentage = "percentage";
     public const string DiscountFixed = "fixed";

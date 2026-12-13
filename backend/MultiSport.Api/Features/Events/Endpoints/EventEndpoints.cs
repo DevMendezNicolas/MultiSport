@@ -31,6 +31,22 @@ public static class EventEndpoints
              .Produces(StatusCodes.Status404NotFound)
              .Produces(StatusCodes.Status401Unauthorized);
 
+        group.MapPost("/availability", CheckAvailability)
+             .WithName("CheckEventAvailability")
+             .WithSummary("Verifica disponibilidad y conflictos de las canchas seleccionadas sin calcular precios")
+             .Produces<EventAvailabilityResponse>(StatusCodes.Status200OK)
+             .ProducesValidationProblem()
+             .ProducesProblem(StatusCodes.Status400BadRequest)
+             .Produces(StatusCodes.Status401Unauthorized);
+
+        group.MapPost("/reference-price", GetReferencePrice)
+             .WithName("GetEventReferencePrice")
+             .WithSummary("Calcula opcionalmente el precio de referencia de turnos regulares redondeado hacia arriba a miles")
+             .Produces<EventReferencePriceResponse>(StatusCodes.Status200OK)
+             .ProducesValidationProblem()
+             .ProducesProblem(StatusCodes.Status400BadRequest)
+             .Produces(StatusCodes.Status401Unauthorized);
+
         group.MapPost("/quote", QuoteEvent)
              .WithName("QuoteEvent")
              .WithSummary("Cotiza el costo base por cancha, tramos fuera de horario, recargo/descuento y detecta conflictos")
@@ -128,6 +144,62 @@ public static class EventEndpoints
             Ok<EventDetailResponse> ok => ok,
             NotFound notFound => notFound,
             _ => throw new InvalidOperationException("Respuesta inesperada al obtener detalle del evento.")
+        };
+    }
+
+    private static async Task<Results<Ok<EventAvailabilityResponse>, ValidationProblem, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> CheckAvailability(
+        [FromBody] EventAvailabilityRequest request,
+        IValidator<EventAvailabilityRequest> validator,
+        IEventService service,
+        ClaimsPrincipal claimsPrincipal,
+        CancellationToken ct)
+    {
+        var validation = await validator.ValidateAsync(request, ct);
+        if (!validation.IsValid)
+        {
+            return TypedResults.ValidationProblem(validation.ToDictionary());
+        }
+
+        var complexClaim = claimsPrincipal.FindFirst("complex_id")?.Value;
+        if (!Guid.TryParse(complexClaim, out var complexId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var result = await service.CheckAvailabilityAsync(complexId, request, ct);
+        return result.Result switch
+        {
+            Ok<EventAvailabilityResponse> ok => ok,
+            BadRequest<ProblemDetails> badRequest => badRequest,
+            _ => throw new InvalidOperationException("Respuesta inesperada al verificar disponibilidad del evento.")
+        };
+    }
+
+    private static async Task<Results<Ok<EventReferencePriceResponse>, ValidationProblem, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> GetReferencePrice(
+        [FromBody] EventReferencePriceRequest request,
+        IValidator<EventReferencePriceRequest> validator,
+        IEventService service,
+        ClaimsPrincipal claimsPrincipal,
+        CancellationToken ct)
+    {
+        var validation = await validator.ValidateAsync(request, ct);
+        if (!validation.IsValid)
+        {
+            return TypedResults.ValidationProblem(validation.ToDictionary());
+        }
+
+        var complexClaim = claimsPrincipal.FindFirst("complex_id")?.Value;
+        if (!Guid.TryParse(complexClaim, out var complexId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var result = await service.GetReferencePriceAsync(complexId, request, ct);
+        return result.Result switch
+        {
+            Ok<EventReferencePriceResponse> ok => ok,
+            BadRequest<ProblemDetails> badRequest => badRequest,
+            _ => throw new InvalidOperationException("Respuesta inesperada al calcular precio de referencia del evento.")
         };
     }
 

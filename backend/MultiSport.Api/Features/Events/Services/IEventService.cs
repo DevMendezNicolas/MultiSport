@@ -20,6 +20,16 @@ public interface IEventService
         Guid eventId,
         CancellationToken ct);
 
+    Task<Results<Ok<EventAvailabilityResponse>, BadRequest<ProblemDetails>>> CheckAvailabilityAsync(
+        Guid complexId,
+        EventAvailabilityRequest request,
+        CancellationToken ct);
+
+    Task<Results<Ok<EventReferencePriceResponse>, BadRequest<ProblemDetails>>> GetReferencePriceAsync(
+        Guid complexId,
+        EventReferencePriceRequest request,
+        CancellationToken ct);
+
     Task<Results<Ok<EventQuoteResponse>, BadRequest<ProblemDetails>>> GetQuoteAsync(
         Guid complexId,
         EventQuoteRequest request,

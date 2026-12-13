@@ -2,11 +2,15 @@ import api from '@/lib/axios'
 import type {
   CancelEventRequest,
   CreateEventRequest,
+  EventAvailabilityRequest,
+  EventAvailabilityResponse,
   EventDetailResponse,
   EventListFilters,
   EventPaymentResponse,
   EventQuoteRequest,
   EventQuoteResponse,
+  EventReferencePriceRequest,
+  EventReferencePriceResponse,
   EventSummaryDto,
   RecordEventPaymentRequest,
   UpdateEventRequest,
@@ -27,6 +31,23 @@ export const eventsApi = {
 
   getById: async (id: string): Promise<EventDetailResponse> => {
     const response = await api.get<EventDetailResponse>(`/events/${id}`)
+    return response.data
+  },
+
+  checkAvailability: async (
+    payload: EventAvailabilityRequest
+  ): Promise<EventAvailabilityResponse> => {
+    const response = await api.post<EventAvailabilityResponse>('/events/availability', payload)
+    return response.data
+  },
+
+  getReferencePrice: async (
+    payload: EventReferencePriceRequest
+  ): Promise<EventReferencePriceResponse> => {
+    const response = await api.post<EventReferencePriceResponse>(
+      '/events/reference-price',
+      payload
+    )
     return response.data
   },
 

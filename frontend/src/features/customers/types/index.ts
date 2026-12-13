@@ -1,5 +1,17 @@
 export type CustomerType = 'individual' | 'organization'
 
+export type CustomerSortBy =
+  | 'name'
+  | 'total_activities'
+  | 'total_events'
+  | 'total_bookings'
+  | 'total_recurring_rules'
+  | 'last_activity_at'
+  | 'created_at'
+  | 'total_paid_amount'
+
+export type SortDirection = 'asc' | 'desc'
+
 export interface CustomerSummaryDto {
   id: string
   customerType: CustomerType
@@ -10,7 +22,10 @@ export interface CustomerSummaryDto {
   notes?: string | null
   isActive: boolean
   totalBookings: number
+  totalRecurringRules: number
   totalEvents: number
+  totalActivities: number
+  totalPaidAmount: number
   lastActivityAt?: string | null
   createdAt: string
   updatedAt: string
@@ -36,6 +51,8 @@ export interface CustomerDetailResponse {
   totalBookings: number
   totalRecurringRules: number
   totalEvents: number
+  totalActivities: number
+  totalPaidAmount: number
   lastActivityAt?: string | null
   createdAt: string
   updatedAt: string
@@ -89,4 +106,6 @@ export interface CustomerListFilters {
   isActive?: boolean | null
   page?: number
   pageSize?: number
+  sortBy?: CustomerSortBy
+  sortDir?: SortDirection
 }

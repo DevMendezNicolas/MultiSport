@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  ArrowUpDown,
   Building2,
   ChevronLeft,
   ChevronRight,
@@ -17,22 +18,72 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { useCustomersList } from '../hooks/useCustomers'
 import { CustomerFormSheet } from '../components/CustomerFormSheet'
-import type { CustomerSummaryDto, CustomerType } from '../types'
+import type {
+  CustomerSortBy,
+  CustomerSummaryDto,
+  CustomerType,
+  SortDirection,
+} from '../types'
+
+interface SortPresetOption {
+  key: string
+  sortBy: CustomerSortBy
+  sortDir: SortDirection
+  label: string
+}
+
+const SORT_PRESETS: SortPresetOption[] = [
+  { key: 'name:asc', sortBy: 'name', sortDir: 'asc', label: 'Nombre (A–Z)' },
+  { key: 'name:desc', sortBy: 'name', sortDir: 'desc', label: 'Nombre (Z–A)' },
+  { key: 'total_activities:desc', sortBy: 'total_activities', sortDir: 'desc', label: 'Más activos' },
+  { key: 'total_activities:asc', sortBy: 'total_activities', sortDir: 'asc', label: 'Menos activos' },
+  { key: 'last_activity_at:desc', sortBy: 'last_activity_at', sortDir: 'desc', label: 'Actividad más reciente' },
+  { key: 'last_activity_at:asc', sortBy: 'last_activity_at', sortDir: 'asc', label: 'Actividad más antigua' },
+  { key: 'total_events:desc', sortBy: 'total_events', sortDir: 'desc', label: 'Más eventos' },
+  { key: 'total_events:asc', sortBy: 'total_events', sortDir: 'asc', label: 'Menos eventos' },
+  { key: 'total_bookings:desc', sortBy: 'total_bookings', sortDir: 'desc', label: 'Más turnos' },
+  { key: 'total_bookings:asc', sortBy: 'total_bookings', sortDir: 'asc', label: 'Menos turnos' },
+  { key: 'total_recurring_rules:desc', sortBy: 'total_recurring_rules', sortDir: 'desc', label: 'Más turnos fijos' },
+  { key: 'total_paid_amount:desc', sortBy: 'total_paid_amount', sortDir: 'desc', label: 'Mayor monto abonado' },
+  { key: 'total_paid_amount:asc', sortBy: 'total_paid_amount', sortDir: 'asc', label: 'Menor monto abonado' },
+  { key: 'created_at:desc', sortBy: 'created_at', sortDir: 'desc', label: 'Registrados recientemente' },
+  { key: 'created_at:asc', sortBy: 'created_at', sortDir: 'asc', label: 'Registrados más antiguos' },
+]
+
+const formatCurrency = (value: number) =>
+  new Intl.NumberFormat('es-AR', {
+    style: 'currency',
+    currency: 'ARS',
+    maximumFractionDigits: 0,
+  }).format(value)
+
+const formatShortDateAR = (iso: string) =>
+  new Intl.DateTimeFormat('es-AR', {
+    timeZone: 'America/Argentina/Buenos_Aires',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(iso))
 
 export const CustomersListPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState<CustomerType | ''>('')
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('active')
+  const [sortPresetKey, setSortPresetKey] = useState<string>('name:asc')
   const [page, setPage] = useState(1)
   const pageSize = 15
 
   const [isSheetOpen, setIsSheetOpen] = useState(false)
   const [editingCustomer, setEditingCustomer] = useState<CustomerSummaryDto | null>(null)
 
+  const activeSort = SORT_PRESETS.find((p) => p.key === sortPresetKey) ?? SORT_PRESETS[0]
+
   const { data, isLoading } = useCustomersList({
     query: searchQuery,
     customerType: typeFilter,
     isActive: statusFilter === 'all' ? null : statusFilter === 'active',
+    sortBy: activeSort.sortBy,
+    sortDir: activeSort.sortDir,
     page,
     pageSize,
   })
@@ -48,6 +99,8 @@ export const CustomersListPage: React.FC = () => {
     setEditingCustomer(customer)
     setIsSheetOpen(true)
   }
+
+  const showPaidAmountSubtext = activeSort.sortBy === 'total_paid_amount'
 
   return (
     <div className="space-y-6 pb-10">
@@ -72,8 +125,8 @@ export const CustomersListPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Barra de búsqueda y filtros */}
-      <div className="bg-[#22242B] border border-[#31343E] rounded-2xl p-4 flex flex-col lg:flex-row gap-3">
+      {/* Barra de búsqueda, filtros y ordenamiento */}
+      <div className="bg-[#22242B] border border-[#31343E] rounded-2xl p-4 flex flex-col xl:flex-row gap-3">
         <div className="relative flex-1">
           <Search
             className="h-4 w-4 text-[#9497A1] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
@@ -119,6 +172,28 @@ export const CustomersListPage: React.FC = () => {
             <option value="inactive">Inactivos</option>
             <option value="all">Todos</option>
           </select>
+
+          <div className="relative flex items-center">
+            <ArrowUpDown
+              className="h-4 w-4 text-[#4ADE80] absolute left-3 pointer-events-none"
+              strokeWidth={1.75}
+            />
+            <select
+              value={sortPresetKey}
+              onChange={(e) => {
+                setSortPresetKey(e.target.value)
+                setPage(1)
+              }}
+              aria-label="Ordenar clientes"
+              className="min-h-[44px] pl-9 pr-4 py-2 rounded-xl bg-[#17181C] border border-[#31343E] text-base sm:text-sm font-semibold text-[#F2F3F5] outline-none focus:border-[#258653]"
+            >
+              {SORT_PRESETS.map((preset) => (
+                <option key={preset.key} value={preset.key}>
+                  Ordenar: {preset.label}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -147,9 +222,11 @@ export const CustomersListPage: React.FC = () => {
                 <tr className="border-b border-[#31343E] bg-[#17181C]/70 text-sm uppercase tracking-wider text-[#9497A1]">
                   <th className="py-3 px-4 font-bold">Cliente</th>
                   <th className="py-3 px-4 font-bold">Contacto</th>
-                  <th className="py-3 px-4 font-bold">DNI / CUIT</th>
                   <th className="py-3 px-4 font-bold text-center">Turnos</th>
                   <th className="py-3 px-4 font-bold text-center">Eventos</th>
+                  <th className="py-3 px-4 font-bold">
+                    {showPaidAmountSubtext ? 'Abonado neto' : 'Última actividad'}
+                  </th>
                   <th className="py-3 px-4 font-bold">Estado</th>
                   <th className="py-3 px-4 font-bold text-right">Acciones</th>
                 </tr>
@@ -173,8 +250,9 @@ export const CustomersListPage: React.FC = () => {
                           >
                             {c.name}
                           </Link>
-                          <span className="text-sm text-[#9497A1]">
+                          <span className="text-sm text-[#9497A1] block truncate">
                             {c.customerType === 'organization' ? 'Organización' : 'Persona'}
+                            {c.documentNumber ? ` · ${c.documentNumber}` : ''}
                           </span>
                         </div>
                       </div>
@@ -182,25 +260,62 @@ export const CustomersListPage: React.FC = () => {
                     <td className="py-3.5 px-4">
                       <div className="space-y-0.5 text-sm">
                         <div className="flex items-center gap-1.5 text-[#F2F3F5]">
-                          <Phone className="h-3.5 w-3.5 text-[#9497A1]" strokeWidth={1.75} />
+                          <Phone className="h-3.5 w-3.5 text-[#9497A1] shrink-0" strokeWidth={1.75} />
                           <span>{c.phone}</span>
                         </div>
                         {c.email && (
                           <div className="flex items-center gap-1.5 text-[#9497A1]">
-                            <Mail className="h-3.5 w-3.5" strokeWidth={1.75} />
+                            <Mail className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                             <span className="truncate max-w-[200px]">{c.email}</span>
                           </div>
                         )}
                       </div>
                     </td>
-                    <td className="py-3.5 px-4 text-sm font-mono text-[#F2F3F5]">
-                      {c.documentNumber || <span className="text-[#9497A1]">—</span>}
-                    </td>
-                    <td className="py-3.5 px-4 text-center text-sm font-bold text-[#F2F3F5]">
-                      {c.totalBookings}
+                    <td className="py-3.5 px-4 text-center">
+                      <span className="text-sm font-bold text-[#F2F3F5] block">
+                        {c.totalBookings}
+                      </span>
+                      {(c.totalRecurringRules > 0 ||
+                        activeSort.sortBy === 'total_recurring_rules') && (
+                        <span className="text-sm text-[#9497A1]">
+                          {c.totalRecurringRules}{' '}
+                          {c.totalRecurringRules === 1 ? 'fijo' : 'fijos'}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-center text-sm font-bold text-[#F2F3F5]">
                       {c.totalEvents}
+                    </td>
+                    <td className="py-3.5 px-4 text-sm">
+                      {showPaidAmountSubtext ? (
+                        <div>
+                          <span className="font-bold text-[#4ADE80] block">
+                            {formatCurrency(c.totalPaidAmount)}
+                          </span>
+                          <span className="text-sm text-[#9497A1]">
+                            {c.totalActivities}{' '}
+                            {c.totalActivities === 1 ? 'actividad' : 'actividades'}
+                          </span>
+                        </div>
+                      ) : (
+                        <div>
+                          <span className="text-[#F2F3F5] font-medium block">
+                            {c.lastActivityAt
+                              ? formatShortDateAR(c.lastActivityAt)
+                              : 'Sin actividad'}
+                          </span>
+                          {activeSort.sortBy === 'total_activities' && (
+                            <span className="text-sm text-[#9497A1]">
+                              Total: {c.totalActivities}
+                            </span>
+                          )}
+                          {activeSort.sortBy === 'created_at' && (
+                            <span className="text-sm text-[#9497A1]">
+                              Alta: {formatShortDateAR(c.createdAt)}
+                            </span>
+                          )}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4">
                       <span
@@ -240,9 +355,10 @@ export const CustomersListPage: React.FC = () => {
           </div>
 
           {/* Paginación */}
-          <div className="px-4 py-3 border-t border-[#31343E] flex items-center justify-between text-sm text-[#9497A1]">
+          <div className="px-4 py-3 border-t border-[#31343E] flex flex-wrap items-center justify-between gap-2 text-sm text-[#9497A1]">
             <span>
-              Mostrando {data.items.length} de {data.totalCount} clientes
+              Mostrando {data.items.length} de {data.totalCount} clientes · Orden:{' '}
+              <strong className="text-[#F2F3F5]">{activeSort.label}</strong>
             </span>
             <div className="flex items-center gap-2">
               <button

@@ -20,8 +20,9 @@ public static class CustomerEndpoints
 
         group.MapGet("/", GetPagedCustomers)
              .WithName("GetPagedCustomers")
-             .WithSummary("Lista clientes comerciales del complejo con búsqueda, filtros y paginación")
+             .WithSummary("Lista clientes comerciales del complejo con búsqueda, filtros, ordenamiento y paginación")
              .Produces<PagedCustomersResponse>(StatusCodes.Status200OK)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
              .Produces(StatusCodes.Status401Unauthorized);
 
         group.MapGet("/{id:guid}", GetCustomerById)
@@ -76,12 +77,14 @@ public static class CustomerEndpoints
         return okComplex && okUser;
     }
 
-    private static async Task<Results<Ok<PagedCustomersResponse>, UnauthorizedHttpResult>> GetPagedCustomers(
+    private static async Task<Results<Ok<PagedCustomersResponse>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> GetPagedCustomers(
         [FromQuery] string? query,
         [FromQuery] string? customerType,
         [FromQuery] bool? isActive,
         [FromQuery] int? page,
         [FromQuery] int? pageSize,
+        [FromQuery] string? sortBy,
+        [FromQuery] string? sortDir,
         ICustomerService service,
         ClaimsPrincipal claimsPrincipal,
         CancellationToken ct)
@@ -92,7 +95,23 @@ public static class CustomerEndpoints
             return TypedResults.Unauthorized();
         }
 
-        return await service.GetPagedAsync(complexId, query, customerType, isActive, page ?? 1, pageSize ?? 20, ct);
+        var result = await service.GetPagedAsync(
+            complexId,
+            query,
+            customerType,
+            isActive,
+            page ?? 1,
+            pageSize ?? 20,
+            sortBy,
+            sortDir,
+            ct);
+
+        return result.Result switch
+        {
+            Ok<PagedCustomersResponse> ok => ok,
+            BadRequest<ProblemDetails> badRequest => badRequest,
+            _ => throw new InvalidOperationException("Respuesta inesperada al listar clientes.")
+        };
     }
 
     private static async Task<Results<Ok<CustomerDetailResponse>, NotFound, UnauthorizedHttpResult>> GetCustomerById(

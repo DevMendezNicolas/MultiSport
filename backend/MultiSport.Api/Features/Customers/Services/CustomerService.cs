@@ -19,16 +19,43 @@ public sealed class CustomerService : ICustomerService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
-    public async Task<Ok<PagedCustomersResponse>> GetPagedAsync(
+    public async Task<Results<Ok<PagedCustomersResponse>, BadRequest<ProblemDetails>>> GetPagedAsync(
         Guid complexId,
         string? query,
         string? customerType,
         bool? isActive,
         int page,
         int pageSize,
+        string? sortBy,
+        string? sortDir,
         CancellationToken ct)
     {
-        var result = await _repository.GetPagedAsync(complexId, query, customerType, isActive, page, pageSize, ct);
+        if (!CustomerSortConstants.TryNormalizeSort(
+                sortBy,
+                sortDir,
+                out var normalizedSortBy,
+                out var normalizedSortDir,
+                out var errorMessage))
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Parámetro de ordenamiento inválido",
+                Detail = errorMessage
+            });
+        }
+
+        var result = await _repository.GetPagedAsync(
+            complexId,
+            query,
+            customerType,
+            isActive,
+            page,
+            pageSize,
+            normalizedSortBy,
+            normalizedSortDir,
+            ct);
+
         return TypedResults.Ok(result);
     }
 

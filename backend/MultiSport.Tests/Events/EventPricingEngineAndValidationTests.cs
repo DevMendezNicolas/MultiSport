@@ -191,6 +191,53 @@ public sealed class EventPricingEngineAndValidationTests
     }
 
     [Theory]
+    [InlineData(188450, 189000)]
+    [InlineData(193600, 194000)]
+    [InlineData(276700, 277000)]
+    [InlineData(200000, 200000)]
+    [InlineData(536257.50, 537000)]
+    [InlineData(1, 1000)]
+    [InlineData(0, 0)]
+    public void RoundUpToNextThousand_RoundsUpwardConsistently(decimal exact, decimal expected)
+    {
+        Assert.Equal(expected, EventPricingEngine.RoundUpToNextThousand(exact));
+    }
+
+    [Fact]
+    public void CalculateCustomPricing_ComputesSurchargeAndDiscountsAuthoritativelyFromCustomBase()
+    {
+        // Recargo 10% + Descuento fijo $15.000 sobre $200.000 -> $200k + $20k - $15k = $205.000
+        var withFixed = EventPricingEngine.CalculateCustomPricing(200000m, 10m, EventConstants.DiscountFixed, 15000m);
+        Assert.Null(withFixed.ValidationError);
+        Assert.Equal(200000m, withFixed.BaseCost);
+        Assert.Equal(20000m, withFixed.SurchargeAmount);
+        Assert.Equal(15000m, withFixed.DiscountAmount);
+        Assert.Equal(205000m, withFixed.FinalPrice);
+
+        // Recargo 20% + Descuento 10% sobre $100.000 -> ($100k + $20k) = $120k - 10% ($12k) = $108.000
+        var withPct = EventPricingEngine.CalculateCustomPricing(100000m, 20m, EventConstants.DiscountPercentage, 10m);
+        Assert.Null(withPct.ValidationError);
+        Assert.Equal(100000m, withPct.BaseCost);
+        Assert.Equal(20000m, withPct.SurchargeAmount);
+        Assert.Equal(12000m, withPct.DiscountAmount);
+        Assert.Equal(108000m, withPct.FinalPrice);
+
+        // Descuento 100% sobre precio base positivo -> evento bonificado $0 válido
+        var fullyDiscounted = EventPricingEngine.CalculateCustomPricing(150000m, 0m, EventConstants.DiscountPercentage, 100m);
+        Assert.Null(fullyDiscounted.ValidationError);
+        Assert.Equal(0m, fullyDiscounted.FinalPrice);
+
+        // Precio base <= 0 rechazado
+        var zeroBase = EventPricingEngine.CalculateCustomPricing(0m, 0m, null, 0m);
+        Assert.NotNull(zeroBase.ValidationError);
+
+        // Precio final negativo rechazado
+        var negativeFinal = EventPricingEngine.CalculateCustomPricing(50000m, 0m, EventConstants.DiscountFixed, 60000m);
+        Assert.NotNull(negativeFinal.ValidationError);
+        Assert.True(negativeFinal.FinalPrice < 0m);
+    }
+
+    [Theory]
     [InlineData(7, 0, 8, 15, true)]
     [InlineData(7, 15, 9, 30, true)]
     [InlineData(19, 30, 21, 45, true)]
@@ -209,10 +256,30 @@ public sealed class EventPricingEngineAndValidationTests
             EventType: EventConstants.TypeBirthday,
             StartTimeUtc: LocalAr(2026, 12, 20, startH, startM),
             EndTimeUtc: LocalAr(2026, 12, 20, endH, endM),
-            CourtIds: [Guid.NewGuid()]);
+            CourtIds: [Guid.NewGuid()],
+            CustomBasePrice: 120000m);
 
         var result = validator.Validate(req);
         Assert.Equal(expectedValid, result.IsValid);
+    }
+
+    [Fact]
+    public void CreateEventValidator_RejectsNonPositiveCustomBasePrice()
+    {
+        var validator = new CreateEventRequestValidator();
+        var start = LocalAr(2026, 12, 20, 10, 0);
+        var zeroPrice = new CreateEventRequest(
+            CustomerId: Guid.NewGuid(),
+            Title: "Sin precio",
+            EventType: EventConstants.TypeBirthday,
+            StartTimeUtc: start,
+            EndTimeUtc: start.AddHours(2),
+            CourtIds: [Guid.NewGuid()],
+            CustomBasePrice: 0m);
+
+        var result = validator.Validate(zeroPrice);
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.PropertyName == nameof(CreateEventRequest.CustomBasePrice));
     }
 
     [Fact]
@@ -227,7 +294,8 @@ public sealed class EventPricingEngineAndValidationTests
             EventType: EventConstants.TypeFullDayRental,
             StartTimeUtc: start,
             EndTimeUtc: start.AddHours(24),
-            CourtIds: [Guid.NewGuid()]);
+            CourtIds: [Guid.NewGuid()],
+            CustomBasePrice: 300000m);
 
         var tooLong = ok24h with { EndTimeUtc = start.AddHours(24).AddMinutes(15) };
 
@@ -236,7 +304,7 @@ public sealed class EventPricingEngineAndValidationTests
     }
 
     [Fact]
-    public void UpdateEventValidator_RejectsInvalidMinutesAndInvalidDiscountCombination()
+    public void UpdateEventValidator_RejectsInvalidMinutesNonPositivePriceAndInvalidDiscountCombination()
     {
         var validator = new UpdateEventRequestValidator();
         var badReq = new UpdateEventRequest(
@@ -246,12 +314,14 @@ public sealed class EventPricingEngineAndValidationTests
             StartTimeUtc: LocalAr(2026, 12, 20, 10, 7),
             EndTimeUtc: LocalAr(2026, 12, 20, 12, 0),
             CourtIds: [Guid.NewGuid()],
+            CustomBasePrice: 0m,
             DiscountType: null,
             DiscountValue: 500m);
 
         var result = validator.Validate(badReq);
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(UpdateEventRequest.StartTimeUtc));
+        Assert.Contains(result.Errors, e => e.PropertyName == nameof(UpdateEventRequest.CustomBasePrice));
         Assert.Contains(result.Errors, e => e.PropertyName == nameof(UpdateEventRequest.DiscountValue));
     }
 }

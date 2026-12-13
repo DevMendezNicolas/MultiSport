@@ -12,6 +12,8 @@ public interface ICustomerRepository
         bool? isActive,
         int page,
         int pageSize,
+        string sortBy,
+        string sortDir,
         CancellationToken ct);
 
     Task<CustomerDetailResponse?> GetDetailByIdAsync(Guid complexId, Guid customerId, CancellationToken ct);

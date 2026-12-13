@@ -21,6 +21,8 @@ public sealed class CustomerRepository : ICustomerRepository
         bool? isActive,
         int page,
         int pageSize,
+        string sortBy,
+        string sortDir,
         CancellationToken ct)
     {
         var normalizedPage = Math.Max(1, page);
@@ -28,6 +30,43 @@ public sealed class CustomerRepository : ICustomerRepository
         var offset = (normalizedPage - 1) * normalizedPageSize;
         var searchPattern = string.IsNullOrWhiteSpace(query) ? null : $"%{query.Trim()}%";
         var normalizedType = string.IsNullOrWhiteSpace(customerType) ? null : customerType.Trim().ToLowerInvariant();
+
+        // Whitelist estricta de ORDER BY sobre columnas del CTE (nunca interpolar input del usuario)
+        var orderByClause = (sortBy, sortDir) switch
+        {
+            (CustomerSortConstants.SortByName, CustomerSortConstants.DirDesc) =>
+                "ORDER BY LOWER(cm.name) DESC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalActivities, CustomerSortConstants.DirAsc) =>
+                "ORDER BY cm.total_activities ASC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalActivities, _) =>
+                "ORDER BY cm.total_activities DESC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalEvents, CustomerSortConstants.DirAsc) =>
+                "ORDER BY cm.total_events ASC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalEvents, _) =>
+                "ORDER BY cm.total_events DESC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalBookings, CustomerSortConstants.DirAsc) =>
+                "ORDER BY cm.total_bookings ASC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalBookings, _) =>
+                "ORDER BY cm.total_bookings DESC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalRecurringRules, CustomerSortConstants.DirAsc) =>
+                "ORDER BY cm.total_recurring_rules ASC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalRecurringRules, _) =>
+                "ORDER BY cm.total_recurring_rules DESC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByLastActivityAt, CustomerSortConstants.DirAsc) =>
+                "ORDER BY cm.last_activity_at ASC NULLS LAST, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByLastActivityAt, _) =>
+                "ORDER BY cm.last_activity_at DESC NULLS LAST, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByCreatedAt, CustomerSortConstants.DirAsc) =>
+                "ORDER BY cm.created_at ASC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByCreatedAt, _) =>
+                "ORDER BY cm.created_at DESC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalPaidAmount, CustomerSortConstants.DirAsc) =>
+                "ORDER BY cm.total_paid_amount ASC, LOWER(cm.name) ASC, cm.id ASC",
+            (CustomerSortConstants.SortByTotalPaidAmount, _) =>
+                "ORDER BY cm.total_paid_amount DESC, LOWER(cm.name) ASC, cm.id ASC",
+            _ =>
+                "ORDER BY LOWER(cm.name) ASC, cm.id ASC"
+        };
 
         const string countSql = @"
             SELECT COUNT(*)
@@ -44,61 +83,125 @@ public sealed class CustomerRepository : ICustomerRepository
                   OR COALESCE(c.document_number, '') ILIKE @SearchPattern
               );";
 
-        const string itemsSql = @"
+        var itemsSql = $@"
+            WITH customer_metrics AS (
+                SELECT
+                    c.id,
+                    c.customer_type,
+                    c.name,
+                    c.document_number,
+                    c.phone,
+                    c.email,
+                    c.notes,
+                    c.is_active,
+                    COALESCE(b_stats.total_bookings, 0)::int AS total_bookings,
+                    COALESCE(r_stats.total_recurring_rules, 0)::int AS total_recurring_rules,
+                    COALESCE(e_stats.total_events, 0)::int AS total_events,
+                    (
+                        COALESCE(b_stats.total_bookings, 0)
+                        + COALESCE(e_stats.total_events, 0)
+                        + COALESCE(r_stats.total_legacy_infinite_rules, 0)
+                    )::int AS total_activities,
+                    (
+                        COALESCE(bp_stats.booking_paid_amount, 0)
+                        + COALESCE(ep_stats.event_paid_amount, 0)
+                    )::decimal(12, 2) AS total_paid_amount,
+                    GREATEST(b_stats.last_booking_at, e_stats.last_event_at) AS last_activity_at,
+                    c.created_at,
+                    c.updated_at
+                FROM customers c
+                LEFT JOIN (
+                    SELECT
+                        customer_id,
+                        COUNT(*) AS total_bookings,
+                        MAX(start_time_utc) AS last_booking_at
+                    FROM bookings
+                    WHERE complex_id = @ComplexId
+                      AND deleted_at IS NULL
+                      AND event_id IS NULL
+                      AND status NOT IN ('blocked', 'cancelled', 'expired')
+                      AND customer_id IS NOT NULL
+                    GROUP BY customer_id
+                ) b_stats ON b_stats.customer_id = c.id
+                LEFT JOIN (
+                    SELECT
+                        customer_id,
+                        COUNT(*) AS total_recurring_rules,
+                        COUNT(*) FILTER (WHERE generation_mode = 'legacy_infinite') AS total_legacy_infinite_rules
+                    FROM recurring_booking_rules
+                    WHERE complex_id = @ComplexId
+                      AND deleted_at IS NULL
+                      AND is_active = TRUE
+                      AND customer_id IS NOT NULL
+                    GROUP BY customer_id
+                ) r_stats ON r_stats.customer_id = c.id
+                LEFT JOIN (
+                    SELECT
+                        customer_id,
+                        COUNT(*) AS total_events,
+                        MAX(start_time_utc) AS last_event_at
+                    FROM events
+                    WHERE complex_id = @ComplexId
+                      AND deleted_at IS NULL
+                      AND status <> 'cancelled'
+                    GROUP BY customer_id
+                ) e_stats ON e_stats.customer_id = c.id
+                LEFT JOIN (
+                    SELECT
+                        b.customer_id,
+                        COALESCE(SUM(p.amount), 0) AS booking_paid_amount
+                    FROM payments p
+                    JOIN bookings b ON b.id = p.booking_id
+                    WHERE b.complex_id = @ComplexId
+                      AND b.deleted_at IS NULL
+                      AND b.event_id IS NULL
+                      AND b.status <> 'blocked'
+                      AND b.customer_id IS NOT NULL
+                      AND p.status = 'approved'
+                    GROUP BY b.customer_id
+                ) bp_stats ON bp_stats.customer_id = c.id
+                LEFT JOIN (
+                    SELECT
+                        e.customer_id,
+                        COALESCE(SUM(ep.amount), 0) AS event_paid_amount
+                    FROM event_payments ep
+                    JOIN events e ON e.id = ep.event_id
+                    WHERE e.complex_id = @ComplexId
+                      AND e.deleted_at IS NULL
+                      AND ep.status = 'approved'
+                    GROUP BY e.customer_id
+                ) ep_stats ON ep_stats.customer_id = c.id
+                WHERE c.complex_id = @ComplexId
+                  AND c.deleted_at IS NULL
+                  AND (@CustomerType IS NULL OR c.customer_type = @CustomerType)
+                  AND (@IsActive IS NULL OR c.is_active = @IsActive)
+                  AND (
+                      @SearchPattern IS NULL
+                      OR c.name ILIKE @SearchPattern
+                      OR c.phone ILIKE @SearchPattern
+                      OR COALESCE(c.email, '') ILIKE @SearchPattern
+                      OR COALESCE(c.document_number, '') ILIKE @SearchPattern
+                  )
+            )
             SELECT
-                c.id AS Id,
-                c.customer_type AS CustomerType,
-                c.name AS Name,
-                c.document_number AS DocumentNumber,
-                c.phone AS Phone,
-                c.email AS Email,
-                c.notes AS Notes,
-                c.is_active AS IsActive,
-                COALESCE(b_stats.total_bookings, 0)::int AS TotalBookings,
-                COALESCE(e_stats.total_events, 0)::int AS TotalEvents,
-                CASE
-                    WHEN b_stats.last_booking_at IS NOT NULL AND e_stats.last_event_at IS NOT NULL
-                        THEN GREATEST(b_stats.last_booking_at, e_stats.last_event_at)
-                    ELSE COALESCE(b_stats.last_booking_at, e_stats.last_event_at)
-                END AS LastActivityAt,
-                c.created_at AS CreatedAt,
-                c.updated_at AS UpdatedAt
-            FROM customers c
-            LEFT JOIN (
-                SELECT
-                    customer_id,
-                    COUNT(*) AS total_bookings,
-                    MAX(start_time_utc) AS last_booking_at
-                FROM bookings
-                WHERE complex_id = @ComplexId
-                  AND deleted_at IS NULL
-                  AND event_id IS NULL
-                  AND status <> 'blocked'
-                  AND customer_id IS NOT NULL
-                GROUP BY customer_id
-            ) b_stats ON b_stats.customer_id = c.id
-            LEFT JOIN (
-                SELECT
-                    customer_id,
-                    COUNT(*) AS total_events,
-                    MAX(start_time_utc) AS last_event_at
-                FROM events
-                WHERE complex_id = @ComplexId
-                  AND deleted_at IS NULL
-                GROUP BY customer_id
-            ) e_stats ON e_stats.customer_id = c.id
-            WHERE c.complex_id = @ComplexId
-              AND c.deleted_at IS NULL
-              AND (@CustomerType IS NULL OR c.customer_type = @CustomerType)
-              AND (@IsActive IS NULL OR c.is_active = @IsActive)
-              AND (
-                  @SearchPattern IS NULL
-                  OR c.name ILIKE @SearchPattern
-                  OR c.phone ILIKE @SearchPattern
-                  OR COALESCE(c.email, '') ILIKE @SearchPattern
-                  OR COALESCE(c.document_number, '') ILIKE @SearchPattern
-              )
-            ORDER BY c.is_active DESC, c.name ASC
+                cm.id AS Id,
+                cm.customer_type AS CustomerType,
+                cm.name AS Name,
+                cm.document_number AS DocumentNumber,
+                cm.phone AS Phone,
+                cm.email AS Email,
+                cm.notes AS Notes,
+                cm.is_active AS IsActive,
+                cm.total_bookings AS TotalBookings,
+                cm.total_recurring_rules AS TotalRecurringRules,
+                cm.total_events AS TotalEvents,
+                cm.total_activities AS TotalActivities,
+                cm.total_paid_amount AS TotalPaidAmount,
+                cm.last_activity_at AS LastActivityAt,
+                cm.created_at AS CreatedAt,
+                cm.updated_at AS UpdatedAt
+            FROM customer_metrics cm
+            {orderByClause}
             LIMIT @Limit OFFSET @Offset;";
 
         var parameters = new
@@ -141,11 +244,16 @@ public sealed class CustomerRepository : ICustomerRepository
                 COALESCE(b_stats.total_bookings, 0)::int AS TotalBookings,
                 COALESCE(r_stats.total_rules, 0)::int AS TotalRecurringRules,
                 COALESCE(e_stats.total_events, 0)::int AS TotalEvents,
-                CASE
-                    WHEN b_stats.last_booking_at IS NOT NULL AND e_stats.last_event_at IS NOT NULL
-                        THEN GREATEST(b_stats.last_booking_at, e_stats.last_event_at)
-                    ELSE COALESCE(b_stats.last_booking_at, e_stats.last_event_at)
-                END AS LastActivityAt,
+                (
+                    COALESCE(b_stats.total_bookings, 0)
+                    + COALESCE(e_stats.total_events, 0)
+                    + COALESCE(r_stats.total_legacy_infinite_rules, 0)
+                )::int AS TotalActivities,
+                (
+                    COALESCE(bp_stats.booking_paid_amount, 0)
+                    + COALESCE(ep_stats.event_paid_amount, 0)
+                )::decimal(12, 2) AS TotalPaidAmount,
+                GREATEST(b_stats.last_booking_at, e_stats.last_event_at) AS LastActivityAt,
                 c.created_at AS CreatedAt,
                 c.updated_at AS UpdatedAt
             FROM customers c
@@ -159,17 +267,19 @@ public sealed class CustomerRepository : ICustomerRepository
                   AND customer_id = @CustomerId
                   AND deleted_at IS NULL
                   AND event_id IS NULL
-                  AND status <> 'blocked'
+                  AND status NOT IN ('blocked', 'cancelled', 'expired')
                 GROUP BY customer_id
             ) b_stats ON b_stats.customer_id = c.id
             LEFT JOIN (
                 SELECT
                     customer_id,
-                    COUNT(*) AS total_rules
+                    COUNT(*) AS total_rules,
+                    COUNT(*) FILTER (WHERE generation_mode = 'legacy_infinite') AS total_legacy_infinite_rules
                 FROM recurring_booking_rules
                 WHERE complex_id = @ComplexId
                   AND customer_id = @CustomerId
                   AND deleted_at IS NULL
+                  AND is_active = TRUE
                 GROUP BY customer_id
             ) r_stats ON r_stats.customer_id = c.id
             LEFT JOIN (
@@ -181,8 +291,35 @@ public sealed class CustomerRepository : ICustomerRepository
                 WHERE complex_id = @ComplexId
                   AND customer_id = @CustomerId
                   AND deleted_at IS NULL
+                  AND status <> 'cancelled'
                 GROUP BY customer_id
             ) e_stats ON e_stats.customer_id = c.id
+            LEFT JOIN (
+                SELECT
+                    b.customer_id,
+                    COALESCE(SUM(p.amount), 0) AS booking_paid_amount
+                FROM payments p
+                JOIN bookings b ON b.id = p.booking_id
+                WHERE b.complex_id = @ComplexId
+                  AND b.customer_id = @CustomerId
+                  AND b.deleted_at IS NULL
+                  AND b.event_id IS NULL
+                  AND b.status <> 'blocked'
+                  AND p.status = 'approved'
+                GROUP BY b.customer_id
+            ) bp_stats ON bp_stats.customer_id = c.id
+            LEFT JOIN (
+                SELECT
+                    e.customer_id,
+                    COALESCE(SUM(ep.amount), 0) AS event_paid_amount
+                FROM event_payments ep
+                JOIN events e ON e.id = ep.event_id
+                WHERE e.complex_id = @ComplexId
+                  AND e.customer_id = @CustomerId
+                  AND e.deleted_at IS NULL
+                  AND ep.status = 'approved'
+                GROUP BY e.customer_id
+            ) ep_stats ON ep_stats.customer_id = c.id
             WHERE c.id = @CustomerId
               AND c.complex_id = @ComplexId
               AND c.deleted_at IS NULL;";

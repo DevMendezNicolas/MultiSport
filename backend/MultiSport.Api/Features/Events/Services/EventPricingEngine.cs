@@ -41,6 +41,17 @@ public sealed record EventPricingCalculationResult(
     string? ValidationError = null
 );
 
+public sealed record EventCustomPricingResult(
+    decimal BaseCost,
+    decimal SurchargePercentage,
+    decimal SurchargeAmount,
+    string? DiscountType,
+    decimal DiscountValue,
+    decimal DiscountAmount,
+    decimal FinalPrice,
+    string? ValidationError = null
+);
+
 /// <summary>
 /// Motor determinístico y puro para el cálculo de precios de Eventos.
 /// Implementa las reglas aprobadas:
@@ -241,6 +252,80 @@ public static class EventPricingEngine
             Courts: courtQuotes,
             ValidationError: validationError
         );
+    }
+
+    /// <summary>
+    /// Redondea hacia arriba al múltiplo de 1.000 inmediato para expresar un piso mínimo sugerido.
+    /// Se aplica exclusivamente sobre el monto recomendado mostrado al usuario.
+    /// </summary>
+    public static decimal RoundUpToNextThousand(decimal amount)
+    {
+        if (amount <= 0m)
+        {
+            return 0m;
+        }
+
+        return Math.Ceiling(amount / 1000m) * 1000m;
+    }
+
+    /// <summary>
+    /// Calcula el precio final autoritativo a partir del precio base manual definido por el administrador,
+    /// aplicando recargo porcentual y descuento (porcentual o fijo, mutuamente excluyentes).
+    /// </summary>
+    public static EventCustomPricingResult CalculateCustomPricing(
+        decimal customBasePrice,
+        decimal surchargePercentage,
+        string? discountType,
+        decimal discountValue)
+    {
+        var baseCost = Math.Round(customBasePrice, 2, MidpointRounding.AwayFromZero);
+        if (baseCost <= 0m)
+        {
+            return new EventCustomPricingResult(
+                BaseCost: baseCost,
+                SurchargePercentage: 0m,
+                SurchargeAmount: 0m,
+                DiscountType: null,
+                DiscountValue: 0m,
+                DiscountAmount: 0m,
+                FinalPrice: 0m,
+                ValidationError: "El precio base del evento debe ser mayor a 0.");
+        }
+
+        var normalizedSurchargePct = Math.Round(surchargePercentage, 2, MidpointRounding.AwayFromZero);
+        var surchargeAmount = Math.Round(baseCost * normalizedSurchargePct / 100m, 2, MidpointRounding.AwayFromZero);
+
+        var normalizedDiscountType = EventConstants.NormalizeDiscountType(discountType);
+        var normalizedDiscountValue = normalizedDiscountType is null
+            ? 0m
+            : Math.Round(discountValue, 2, MidpointRounding.AwayFromZero);
+
+        var discountAmount = normalizedDiscountType switch
+        {
+            EventConstants.DiscountPercentage => Math.Round(
+                (baseCost + surchargeAmount) * normalizedDiscountValue / 100m,
+                2,
+                MidpointRounding.AwayFromZero),
+            EventConstants.DiscountFixed => normalizedDiscountValue,
+            _ => 0m
+        };
+
+        var finalPrice = Math.Round(baseCost + surchargeAmount - discountAmount, 2, MidpointRounding.AwayFromZero);
+        string? validationError = null;
+        if (finalPrice < 0m)
+        {
+            validationError = $"El descuento aplicado (${discountAmount:N2}) supera el subtotal con recargo (${baseCost + surchargeAmount:N2}). El precio final del evento no puede ser negativo.";
+        }
+
+        return new EventCustomPricingResult(
+            BaseCost: baseCost,
+            SurchargePercentage: normalizedSurchargePct,
+            SurchargeAmount: surchargeAmount,
+            DiscountType: normalizedDiscountType,
+            DiscountValue: normalizedDiscountValue,
+            DiscountAmount: discountAmount,
+            FinalPrice: finalPrice,
+            ValidationError: validationError);
     }
 
     private static CourtSportFallbackRate? SelectHighestHourlyFallback(IReadOnlyList<CourtSportFallbackRate> rates)

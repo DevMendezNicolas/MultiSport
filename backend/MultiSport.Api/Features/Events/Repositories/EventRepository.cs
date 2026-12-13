@@ -74,6 +74,8 @@ public sealed class EventRepository : IEventRepository
                 COALESCE(ec_agg.courts_count, 0)::int AS CourtsCount,
                 COALESCE(ec_agg.court_names, '') AS CourtNames,
                 e.base_cost AS BaseCost,
+                e.pricing_mode AS PricingMode,
+                e.reference_base_cost AS ReferenceBaseCost,
                 e.final_price AS FinalPrice,
                 e.paid_amount AS PaidAmount,
                 (e.final_price - e.paid_amount) AS Balance,
@@ -138,6 +140,8 @@ public sealed class EventRepository : IEventRepository
                 e.end_time_utc AS EndTimeUtc,
                 e.estimated_attendees AS EstimatedAttendees,
                 e.allow_outside_operating_hours AS AllowOutsideOperatingHours,
+                e.pricing_mode AS PricingMode,
+                e.reference_base_cost AS ReferenceBaseCost,
                 e.base_cost AS BaseCost,
                 e.surcharge_percentage AS SurchargePercentage,
                 e.surcharge_amount AS SurchargeAmount,
@@ -251,7 +255,9 @@ public sealed class EventRepository : IEventRepository
             CreatedAt: (DateTimeOffset)row.createdat,
             UpdatedAt: (DateTimeOffset)row.updatedat,
             Courts: courts,
-            Payments: payments
+            Payments: payments,
+            PricingMode: (string)row.pricingmode,
+            ReferenceBaseCost: (decimal?)row.referencebasecost
         );
     }
 
@@ -269,6 +275,8 @@ public sealed class EventRepository : IEventRepository
                 end_time_utc AS EndTimeUtc,
                 estimated_attendees AS EstimatedAttendees,
                 allow_outside_operating_hours AS AllowOutsideOperatingHours,
+                pricing_mode AS PricingMode,
+                reference_base_cost AS ReferenceBaseCost,
                 base_cost AS BaseCost,
                 surcharge_percentage AS SurchargePercentage,
                 surcharge_amount AS SurchargeAmount,
@@ -460,12 +468,14 @@ public sealed class EventRepository : IEventRepository
                 INSERT INTO events (
                     id, complex_id, customer_id, title, event_type, status,
                     start_time_utc, end_time_utc, estimated_attendees, allow_outside_operating_hours,
+                    pricing_mode, reference_base_cost,
                     base_cost, surcharge_percentage, surcharge_amount,
                     discount_type, discount_value, discount_amount, final_price, paid_amount,
                     notes, cancellation_reason, created_at, created_by, updated_at, updated_by
                 ) VALUES (
                     @Id, @ComplexId, @CustomerId, @Title, @EventType, @Status,
                     @StartTimeUtc, @EndTimeUtc, @EstimatedAttendees, @AllowOutsideOperatingHours,
+                    @PricingMode, @ReferenceBaseCost,
                     @BaseCost, @SurchargePercentage, @SurchargeAmount,
                     @DiscountType, @DiscountValue, @DiscountAmount, @FinalPrice, @PaidAmount,
                     @Notes, @CancellationReason, @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
@@ -636,6 +646,8 @@ public sealed class EventRepository : IEventRepository
                     start_time_utc = @StartTimeUtc,
                     end_time_utc = @EndTimeUtc,
                     estimated_attendees = @EstimatedAttendees,
+                    pricing_mode = @PricingMode,
+                    reference_base_cost = @ReferenceBaseCost,
                     base_cost = @BaseCost,
                     surcharge_percentage = @SurchargePercentage,
                     surcharge_amount = @SurchargeAmount,

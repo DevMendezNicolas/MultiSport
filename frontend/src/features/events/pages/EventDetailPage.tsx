@@ -311,53 +311,70 @@ export const EventDetailPage: React.FC = () => {
             )}
           </section>
 
-          {/* Snapshot histórico de canchas y tramos tarifarios */}
+          {/* Canchas reservadas y desglose histórico (cuando corresponde) */}
           <section className="bg-[#22242B] border border-[#31343E] rounded-2xl p-5 space-y-4">
-            <h2 className="text-base font-headline font-bold text-[#F2F3F5]">
-              Canchas reservadas y desglose histórico de precios
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-headline font-bold text-[#F2F3F5]">
+                {ev.pricingMode === 'automatic_calculated'
+                  ? 'Canchas reservadas y desglose histórico de precios'
+                  : 'Canchas reservadas'}
+              </h2>
+              <span className="px-2.5 py-0.5 rounded-md text-sm font-semibold bg-[#17181C] border border-[#31343E] text-[#9497A1]">
+                {ev.pricingMode === 'automatic_calculated'
+                  ? 'Tarifa automática (histórico)'
+                  : 'Precio definido manualmente'}
+              </span>
+            </div>
             <div className="space-y-3">
-              {ev.courts.map((court) => (
-                <div
-                  key={court.id}
-                  className="p-4 rounded-xl bg-[#17181C] border border-[#31343E] space-y-2.5"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-bold text-[#F2F3F5]">{court.courtName}</span>
-                    <span className="text-sm font-bold text-[#4ADE80]">
-                      {formatCurrency(court.calculatedBaseCost)}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5 pt-2 border-t border-[#31343E]/60">
-                    {court.segments.map((seg, idx) => (
-                      <div
-                        key={`${court.id}-${idx}`}
-                        className="flex flex-wrap items-center justify-between gap-2 text-sm"
-                      >
-                        <div className="flex items-center gap-2 text-[#9497A1]">
-                          <span className="font-mono text-[#F2F3F5]">
-                            {seg.localDate} · {seg.startTime}–{seg.endTime}
-                          </span>
-                          <span>({seg.occupiedMinutes} min)</span>
-                          {seg.isOutsideOperatingHours ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D46211]/20 text-[#F59E0B] text-sm font-bold">
-                              <Moon className="h-3 w-3" strokeWidth={2} />
-                              Fuera de horario (tarifa base)
-                            </span>
-                          ) : (
-                            <span className="text-sm">
-                              {seg.sportName} · {formatCurrency(seg.hourlyRate)}/h
-                            </span>
-                          )}
-                        </div>
-                        <span className="font-semibold text-[#F2F3F5]">
-                          {formatCurrency(seg.segmentCost)}
+              {ev.courts.map((court) => {
+                const hasHistoricalBreakdown =
+                  ev.pricingMode === 'automatic_calculated' && court.segments.length > 0
+                return (
+                  <div
+                    key={court.id}
+                    className="p-4 rounded-xl bg-[#17181C] border border-[#31343E] space-y-2.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#F2F3F5]">{court.courtName}</span>
+                      {hasHistoricalBreakdown && (
+                        <span className="text-sm font-bold text-[#4ADE80]">
+                          {formatCurrency(court.calculatedBaseCost)}
                         </span>
+                      )}
+                    </div>
+                    {hasHistoricalBreakdown && (
+                      <div className="space-y-1.5 pt-2 border-t border-[#31343E]/60">
+                        {court.segments.map((seg, idx) => (
+                          <div
+                            key={`${court.id}-${idx}`}
+                            className="flex flex-wrap items-center justify-between gap-2 text-sm"
+                          >
+                            <div className="flex items-center gap-2 text-[#9497A1]">
+                              <span className="font-mono text-[#F2F3F5]">
+                                {seg.localDate} · {seg.startTime}–{seg.endTime}
+                              </span>
+                              <span>({seg.occupiedMinutes} min)</span>
+                              {seg.isOutsideOperatingHours ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#D46211]/20 text-[#F59E0B] text-sm font-bold">
+                                  <Moon className="h-3 w-3" strokeWidth={2} />
+                                  Fuera de horario (tarifa base)
+                                </span>
+                              ) : (
+                                <span className="text-sm">
+                                  {seg.sportName} · {formatCurrency(seg.hourlyRate)}/h
+                                </span>
+                              )}
+                            </div>
+                            <span className="font-semibold text-[#F2F3F5]">
+                              {formatCurrency(seg.segmentCost)}
+                            </span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    )}
                   </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           </section>
         </div>
@@ -369,9 +386,21 @@ export const EventDetailPage: React.FC = () => {
               Resumen económico
             </h2>
             <div className="flex justify-between text-[#9497A1]">
-              <span>Costo base mínimo</span>
+              <span>
+                {ev.pricingMode === 'automatic_calculated'
+                  ? 'Costo base calculado (histórico)'
+                  : 'Precio base definido'}
+              </span>
               <span className="font-bold text-[#F2F3F5]">{formatCurrency(ev.baseCost)}</span>
             </div>
+            {ev.referenceBaseCost !== null && ev.referenceBaseCost !== undefined && (
+              <div className="flex justify-between text-[#9497A1]">
+                <span>Referencia consultada</span>
+                <span className="font-mono font-semibold text-[#9497A1]">
+                  {formatCurrency(ev.referenceBaseCost)}
+                </span>
+              </div>
+            )}
             <div className="flex justify-between text-[#9497A1]">
               <span>Recargo ({ev.surchargePercentage}%)</span>
               <span className="font-bold text-[#F59E0B]">+ {formatCurrency(ev.surchargeAmount)}</span>

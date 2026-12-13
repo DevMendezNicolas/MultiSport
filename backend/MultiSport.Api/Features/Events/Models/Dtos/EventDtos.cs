@@ -32,6 +32,38 @@ public record EventConflictDto(
     DateTimeOffset? ConflictEndUtc = null
 );
 
+public record EventAvailabilityRequest(
+    DateTimeOffset StartTimeUtc,
+    DateTimeOffset EndTimeUtc,
+    IReadOnlyList<Guid> CourtIds,
+    Guid? ExcludeEventId = null
+);
+
+public record EventAvailabilityResponse(
+    int TotalMinutes,
+    bool HasConflicts,
+    IReadOnlyList<EventConflictDto> Conflicts
+);
+
+public record EventReferencePriceRequest(
+    DateTimeOffset StartTimeUtc,
+    DateTimeOffset EndTimeUtc,
+    IReadOnlyList<Guid> CourtIds,
+    Guid? ExcludeEventId = null
+);
+
+public record EventReferencePriceResponse(
+    DateTimeOffset StartTimeUtc,
+    DateTimeOffset EndTimeUtc,
+    int TotalMinutes,
+    decimal ExactBaseCost,
+    decimal RecommendedBasePrice,
+    string RoundingPolicy,
+    bool HasConflicts,
+    IReadOnlyList<EventCourtQuoteDto> Courts,
+    IReadOnlyList<EventConflictDto> Conflicts
+);
+
 public record EventQuoteRequest(
     DateTimeOffset StartTimeUtc,
     DateTimeOffset EndTimeUtc,
@@ -55,7 +87,8 @@ public record EventQuoteResponse(
     decimal FinalPrice,
     bool HasConflicts,
     IReadOnlyList<EventCourtQuoteDto> Courts,
-    IReadOnlyList<EventConflictDto> Conflicts
+    IReadOnlyList<EventConflictDto> Conflicts,
+    decimal RecommendedBasePrice = 0m
 );
 
 public record EventPaymentResponse
@@ -118,6 +151,8 @@ public record EventSummaryDto
     public int CourtsCount { get; init; }
     public string CourtNames { get; init; } = string.Empty;
     public decimal BaseCost { get; init; }
+    public string PricingMode { get; init; } = string.Empty;
+    public decimal? ReferenceBaseCost { get; init; }
     public decimal FinalPrice { get; init; }
     public decimal PaidAmount { get; init; }
     public decimal Balance { get; init; }
@@ -155,7 +190,9 @@ public record EventDetailResponse(
     DateTimeOffset CreatedAt,
     DateTimeOffset UpdatedAt,
     IReadOnlyList<EventCourtDetailDto> Courts,
-    IReadOnlyList<EventPaymentResponse> Payments
+    IReadOnlyList<EventPaymentResponse> Payments,
+    string PricingMode = "automatic_calculated",
+    decimal? ReferenceBaseCost = null
 );
 
 public record CreateEventRequest(
@@ -165,13 +202,15 @@ public record CreateEventRequest(
     DateTimeOffset StartTimeUtc,
     DateTimeOffset EndTimeUtc,
     IReadOnlyList<Guid> CourtIds,
+    decimal CustomBasePrice,
     int? EstimatedAttendees = null,
     decimal SurchargePercentage = 0m,
     string? DiscountType = null,
     decimal DiscountValue = 0m,
     decimal InitialPaymentAmount = 0m,
     string? InitialPaymentMethod = null,
-    string? Notes = null
+    string? Notes = null,
+    decimal? ReferenceBaseCost = null
 );
 
 public record UpdateEventRequest(
@@ -181,11 +220,13 @@ public record UpdateEventRequest(
     DateTimeOffset StartTimeUtc,
     DateTimeOffset EndTimeUtc,
     IReadOnlyList<Guid> CourtIds,
+    decimal CustomBasePrice,
     int? EstimatedAttendees = null,
     decimal SurchargePercentage = 0m,
     string? DiscountType = null,
     decimal DiscountValue = 0m,
-    string? Notes = null
+    string? Notes = null,
+    decimal? ReferenceBaseCost = null
 );
 
 public record RecordEventPaymentRequest(

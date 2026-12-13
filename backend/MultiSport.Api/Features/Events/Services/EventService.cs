@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -12,7 +11,6 @@ namespace MultiSport.Api.Features.Events.Services;
 
 public sealed class EventService : IEventService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IEventRepository _repository;
     private readonly ILogger<EventService> _logger;
 
@@ -49,6 +47,88 @@ public sealed class EventService : IEventService
     {
         var detail = await _repository.GetDetailByIdAsync(complexId, eventId, ct);
         return detail is null ? TypedResults.NotFound() : TypedResults.Ok(detail);
+    }
+
+    public async Task<Results<Ok<EventAvailabilityResponse>, BadRequest<ProblemDetails>>> CheckAvailabilityAsync(
+        Guid complexId,
+        EventAvailabilityRequest request,
+        CancellationToken ct)
+    {
+        var distinctCourtIds = request.CourtIds.Distinct().ToList();
+        var courtInputs = await _repository.GetCourtPricingInputsAsync(complexId, distinctCourtIds, ct);
+
+        if (courtInputs.Count != distinctCourtIds.Count)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Canchas inválidas",
+                Detail = "Una o más canchas seleccionadas no existen o no se encuentran activas en el complejo."
+            });
+        }
+
+        var conflicts = await _repository.FindConflictsAsync(
+            complexId,
+            distinctCourtIds,
+            request.StartTimeUtc,
+            request.EndTimeUtc,
+            request.ExcludeEventId,
+            ct);
+
+        var totalMinutes = (int)Math.Round((request.EndTimeUtc - request.StartTimeUtc).TotalMinutes);
+
+        return TypedResults.Ok(new EventAvailabilityResponse(
+            TotalMinutes: totalMinutes,
+            HasConflicts: conflicts.Count > 0,
+            Conflicts: conflicts));
+    }
+
+    public async Task<Results<Ok<EventReferencePriceResponse>, BadRequest<ProblemDetails>>> GetReferencePriceAsync(
+        Guid complexId,
+        EventReferencePriceRequest request,
+        CancellationToken ct)
+    {
+        var distinctCourtIds = request.CourtIds.Distinct().ToList();
+        var courtInputs = await _repository.GetCourtPricingInputsAsync(complexId, distinctCourtIds, ct);
+
+        if (courtInputs.Count != distinctCourtIds.Count)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Canchas inválidas",
+                Detail = "Una o más canchas seleccionadas no existen o no se encuentran activas en el complejo."
+            });
+        }
+
+        var calculation = EventPricingEngine.Calculate(
+            request.StartTimeUtc,
+            request.EndTimeUtc,
+            courtInputs,
+            surchargePercentage: 0m,
+            discountType: null,
+            discountValue: 0m);
+
+        var conflicts = await _repository.FindConflictsAsync(
+            complexId,
+            distinctCourtIds,
+            request.StartTimeUtc,
+            request.EndTimeUtc,
+            request.ExcludeEventId,
+            ct);
+
+        var recommended = EventPricingEngine.RoundUpToNextThousand(calculation.BaseCost);
+
+        return TypedResults.Ok(new EventReferencePriceResponse(
+            StartTimeUtc: request.StartTimeUtc,
+            EndTimeUtc: request.EndTimeUtc,
+            TotalMinutes: calculation.TotalMinutes,
+            ExactBaseCost: calculation.BaseCost,
+            RecommendedBasePrice: recommended,
+            RoundingPolicy: "ceil_to_thousand",
+            HasConflicts: conflicts.Count > 0,
+            Courts: calculation.Courts,
+            Conflicts: conflicts));
     }
 
     public async Task<Results<Ok<EventQuoteResponse>, BadRequest<ProblemDetails>>> GetQuoteAsync(
@@ -108,7 +188,8 @@ public sealed class EventService : IEventService
             FinalPrice: calculation.FinalPrice,
             HasConflicts: conflicts.Count > 0,
             Courts: calculation.Courts,
-            Conflicts: conflicts
+            Conflicts: conflicts,
+            RecommendedBasePrice: EventPricingEngine.RoundUpToNextThousand(calculation.BaseCost)
         ));
     }
 
@@ -131,32 +212,30 @@ public sealed class EventService : IEventService
             });
         }
 
-        // Recálculo autoritativo en backend (nunca confiar en importes del frontend)
-        var calculation = EventPricingEngine.Calculate(
-            request.StartTimeUtc,
-            request.EndTimeUtc,
-            courtInputs,
+        // Cálculo autoritativo en backend a partir del precio base manual definido por el administrador
+        var pricing = EventPricingEngine.CalculateCustomPricing(
+            request.CustomBasePrice,
             request.SurchargePercentage,
             request.DiscountType,
             request.DiscountValue);
 
-        if (calculation.ValidationError is not null)
+        if (pricing.ValidationError is not null)
         {
             return TypedResults.BadRequest(new ProblemDetails
             {
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Precio final inválido",
-                Detail = calculation.ValidationError
+                Detail = pricing.ValidationError
             });
         }
 
-        if (request.InitialPaymentAmount > calculation.FinalPrice)
+        if (request.InitialPaymentAmount > pricing.FinalPrice)
         {
             return TypedResults.BadRequest(new ProblemDetails
             {
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Pago inicial inválido",
-                Detail = "El monto de la seña o pago inicial no puede superar el precio final calculado del evento."
+                Detail = "El monto de la seña o pago inicial no puede superar el precio final del evento."
             });
         }
 
@@ -175,13 +254,17 @@ public sealed class EventService : IEventService
             EndTimeUtc = request.EndTimeUtc,
             EstimatedAttendees = request.EstimatedAttendees,
             AllowOutsideOperatingHours = true,
-            BaseCost = calculation.BaseCost,
-            SurchargePercentage = calculation.SurchargePercentage,
-            SurchargeAmount = calculation.SurchargeAmount,
-            DiscountType = calculation.DiscountType,
-            DiscountValue = calculation.DiscountValue,
-            DiscountAmount = calculation.DiscountAmount,
-            FinalPrice = calculation.FinalPrice,
+            PricingMode = EventConstants.PricingModeManual,
+            ReferenceBaseCost = request.ReferenceBaseCost.HasValue
+                ? Math.Round(request.ReferenceBaseCost.Value, 2, MidpointRounding.AwayFromZero)
+                : null,
+            BaseCost = pricing.BaseCost,
+            SurchargePercentage = pricing.SurchargePercentage,
+            SurchargeAmount = pricing.SurchargeAmount,
+            DiscountType = pricing.DiscountType,
+            DiscountValue = pricing.DiscountValue,
+            DiscountAmount = pricing.DiscountAmount,
+            FinalPrice = pricing.FinalPrice,
             PaidAmount = request.InitialPaymentAmount,
             Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim(),
             CreatedAt = now,
@@ -190,13 +273,13 @@ public sealed class EventService : IEventService
             UpdatedBy = userId
         };
 
-        var eventCourts = calculation.Courts.Select(c => new EventCourtEntity
+        var eventCourts = distinctCourtIds.Select(courtId => new EventCourtEntity
         {
             Id = Guid.NewGuid(),
             EventId = eventId,
-            CourtId = c.CourtId,
-            CalculatedBaseCost = c.CalculatedBaseCost,
-            PricingBreakdownJson = JsonSerializer.Serialize(c.Segments, JsonOptions),
+            CourtId = courtId,
+            CalculatedBaseCost = 0m,
+            PricingBreakdownJson = "[]",
             CreatedAt = now
         }).ToList();
 
@@ -209,7 +292,7 @@ public sealed class EventService : IEventService
                 EventId = eventId,
                 Amount = request.InitialPaymentAmount,
                 PaymentMethod = (request.InitialPaymentMethod ?? "cash").Trim().ToLowerInvariant(),
-                PaymentType = request.InitialPaymentAmount >= calculation.FinalPrice
+                PaymentType = request.InitialPaymentAmount >= pricing.FinalPrice
                     ? EventConstants.PaymentFull
                     : EventConstants.PaymentDeposit,
                 Status = "approved",
@@ -278,31 +361,29 @@ public sealed class EventService : IEventService
             });
         }
 
-        var calculation = EventPricingEngine.Calculate(
-            request.StartTimeUtc,
-            request.EndTimeUtc,
-            courtInputs,
+        var pricing = EventPricingEngine.CalculateCustomPricing(
+            request.CustomBasePrice,
             request.SurchargePercentage,
             request.DiscountType,
             request.DiscountValue);
 
-        if (calculation.ValidationError is not null)
+        if (pricing.ValidationError is not null)
         {
             return TypedResults.BadRequest(new ProblemDetails
             {
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Precio final inválido",
-                Detail = calculation.ValidationError
+                Detail = pricing.ValidationError
             });
         }
 
-        if (calculation.FinalPrice < existing.PaidAmount)
+        if (pricing.FinalPrice < existing.PaidAmount)
         {
             return TypedResults.BadRequest(new ProblemDetails
             {
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Precio final inferior a lo ya abonado",
-                Detail = $"El nuevo precio final (${calculation.FinalPrice:N2}) no puede ser menor al monto ya pagado (${existing.PaidAmount:N2})."
+                Detail = $"El nuevo precio final (${pricing.FinalPrice:N2}) no puede ser menor al monto ya pagado (${existing.PaidAmount:N2})."
             });
         }
 
@@ -313,24 +394,29 @@ public sealed class EventService : IEventService
         existing.StartTimeUtc = request.StartTimeUtc;
         existing.EndTimeUtc = request.EndTimeUtc;
         existing.EstimatedAttendees = request.EstimatedAttendees;
-        existing.BaseCost = calculation.BaseCost;
-        existing.SurchargePercentage = calculation.SurchargePercentage;
-        existing.SurchargeAmount = calculation.SurchargeAmount;
-        existing.DiscountType = calculation.DiscountType;
-        existing.DiscountValue = calculation.DiscountValue;
-        existing.DiscountAmount = calculation.DiscountAmount;
-        existing.FinalPrice = calculation.FinalPrice;
+        existing.PricingMode = EventConstants.PricingModeManual;
+        if (request.ReferenceBaseCost.HasValue)
+        {
+            existing.ReferenceBaseCost = Math.Round(request.ReferenceBaseCost.Value, 2, MidpointRounding.AwayFromZero);
+        }
+        existing.BaseCost = pricing.BaseCost;
+        existing.SurchargePercentage = pricing.SurchargePercentage;
+        existing.SurchargeAmount = pricing.SurchargeAmount;
+        existing.DiscountType = pricing.DiscountType;
+        existing.DiscountValue = pricing.DiscountValue;
+        existing.DiscountAmount = pricing.DiscountAmount;
+        existing.FinalPrice = pricing.FinalPrice;
         existing.Notes = string.IsNullOrWhiteSpace(request.Notes) ? null : request.Notes.Trim();
         existing.UpdatedAt = now;
         existing.UpdatedBy = userId;
 
-        var newEventCourts = calculation.Courts.Select(c => new EventCourtEntity
+        var newEventCourts = distinctCourtIds.Select(courtId => new EventCourtEntity
         {
             Id = Guid.NewGuid(),
             EventId = eventId,
-            CourtId = c.CourtId,
-            CalculatedBaseCost = c.CalculatedBaseCost,
-            PricingBreakdownJson = JsonSerializer.Serialize(c.Segments, JsonOptions),
+            CourtId = courtId,
+            CalculatedBaseCost = 0m,
+            PricingBreakdownJson = "[]",
             CreatedAt = now
         }).ToList();
 

@@ -6,6 +6,7 @@ export type EventType =
   | 'other'
 
 export type EventStatus = 'confirmed' | 'completed' | 'cancelled'
+export type EventPricingMode = 'automatic_calculated' | 'manual_custom'
 export type EventDiscountType = 'percentage' | 'fixed'
 export type EventPaymentMethod = 'cash' | 'transfer' | 'card' | 'mercadopago'
 export type EventPaymentType = 'deposit' | 'partial' | 'full' | 'refund'
@@ -40,6 +41,38 @@ export interface EventConflictDto {
   description: string
   conflictStartUtc?: string | null
   conflictEndUtc?: string | null
+}
+
+export interface EventAvailabilityRequest {
+  startTimeUtc: string
+  endTimeUtc: string
+  courtIds: string[]
+  excludeEventId?: string | null
+}
+
+export interface EventAvailabilityResponse {
+  totalMinutes: number
+  hasConflicts: boolean
+  conflicts: EventConflictDto[]
+}
+
+export interface EventReferencePriceRequest {
+  startTimeUtc: string
+  endTimeUtc: string
+  courtIds: string[]
+  excludeEventId?: string | null
+}
+
+export interface EventReferencePriceResponse {
+  startTimeUtc: string
+  endTimeUtc: string
+  totalMinutes: number
+  exactBaseCost: number
+  recommendedBasePrice: number
+  roundingPolicy: string
+  hasConflicts: boolean
+  courts: EventCourtQuoteDto[]
+  conflicts: EventConflictDto[]
 }
 
 export interface EventQuoteRequest {
@@ -102,6 +135,8 @@ export interface EventSummaryDto {
   courtsCount: number
   courtNames: string
   baseCost: number
+  pricingMode: EventPricingMode
+  referenceBaseCost?: number | null
   finalPrice: number
   paidAmount: number
   balance: number
@@ -138,6 +173,8 @@ export interface EventDetailResponse {
   updatedAt: string
   courts: EventCourtDetailDto[]
   payments: EventPaymentResponse[]
+  pricingMode: EventPricingMode
+  referenceBaseCost?: number | null
 }
 
 export interface CreateEventRequest {
@@ -147,6 +184,7 @@ export interface CreateEventRequest {
   startTimeUtc: string
   endTimeUtc: string
   courtIds: string[]
+  customBasePrice: number
   estimatedAttendees?: number | null
   surchargePercentage: number
   discountType?: EventDiscountType | null
@@ -154,6 +192,7 @@ export interface CreateEventRequest {
   initialPaymentAmount: number
   initialPaymentMethod?: EventPaymentMethod | null
   notes?: string | null
+  referenceBaseCost?: number | null
 }
 
 export interface UpdateEventRequest {
@@ -163,11 +202,13 @@ export interface UpdateEventRequest {
   startTimeUtc: string
   endTimeUtc: string
   courtIds: string[]
+  customBasePrice: number
   estimatedAttendees?: number | null
   surchargePercentage: number
   discountType?: EventDiscountType | null
   discountValue: number
   notes?: string | null
+  referenceBaseCost?: number | null
 }
 
 export interface RecordEventPaymentRequest {

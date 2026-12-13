@@ -6,13 +6,15 @@ namespace MultiSport.Api.Features.Customers.Services;
 
 public interface ICustomerService
 {
-    Task<Ok<PagedCustomersResponse>> GetPagedAsync(
+    Task<Results<Ok<PagedCustomersResponse>, BadRequest<ProblemDetails>>> GetPagedAsync(
         Guid complexId,
         string? query,
         string? customerType,
         bool? isActive,
         int page,
         int pageSize,
+        string? sortBy,
+        string? sortDir,
         CancellationToken ct);
 
     Task<Results<Ok<CustomerDetailResponse>, NotFound>> GetDetailByIdAsync(
