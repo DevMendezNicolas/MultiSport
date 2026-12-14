@@ -69,9 +69,13 @@ public static class PostgresTestEnvironment
 
     public static async Task DeleteTestComplexAsync(IDbConnectionFactory factory, Guid complexId)
     {
-        // Limpiar en orden seguro respetando FKs con ON DELETE RESTRICT (events -> customers, event_courts -> courts)
+        // Limpiar en orden seguro respetando FKs con ON DELETE RESTRICT (events -> customers, event_courts -> courts, coupons -> bookings/customers)
         await using var conn = await factory.CreateConnectionAsync();
+        await conn.ExecuteAsync("DELETE FROM coupon_redemptions WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM bookings WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM coupon_sports WHERE coupon_id IN (SELECT id FROM coupons WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM coupon_customers WHERE coupon_id IN (SELECT id FROM coupons WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM coupons WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM recurring_booking_rules WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM events WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM tournaments WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
@@ -88,7 +92,12 @@ public static class PostgresTestEnvironment
     {
         await using var conn = await factory.CreateConnectionAsync();
         var existingId = await conn.ExecuteScalarAsync<Guid?>(
-            "SELECT id FROM sports WHERE complex_id IS NULL AND LOWER(BTRIM(name)) = LOWER(BTRIM(@Name)) AND deleted_at IS NULL LIMIT 1;",
+            @"SELECT id
+              FROM sports
+              WHERE complex_id IS NULL
+                AND LOWER(BTRIM(public.immutable_unaccent(name))) = LOWER(BTRIM(public.immutable_unaccent(@Name)))
+                AND deleted_at IS NULL
+              LIMIT 1;",
             new { Name = name });
 
         if (existingId.HasValue)
@@ -99,11 +108,16 @@ public static class PostgresTestEnvironment
         await conn.ExecuteAsync(
             @"INSERT INTO sports (id, complex_id, name, is_active, created_at, updated_at)
               VALUES (@Id, NULL, @Name, TRUE, NOW(), NOW())
-              ON CONFLICT (LOWER(BTRIM(name))) WHERE complex_id IS NULL AND deleted_at IS NULL DO NOTHING;",
+              ON CONFLICT (LOWER(BTRIM(public.immutable_unaccent(name)))) WHERE complex_id IS NULL AND deleted_at IS NULL DO NOTHING;",
             new { Id = Guid.NewGuid(), Name = name });
 
         var id = await conn.ExecuteScalarAsync<Guid>(
-            "SELECT id FROM sports WHERE complex_id IS NULL AND LOWER(BTRIM(name)) = LOWER(BTRIM(@Name)) AND deleted_at IS NULL LIMIT 1;",
+            @"SELECT id
+              FROM sports
+              WHERE complex_id IS NULL
+                AND LOWER(BTRIM(public.immutable_unaccent(name))) = LOWER(BTRIM(public.immutable_unaccent(@Name)))
+                AND deleted_at IS NULL
+              LIMIT 1;",
             new { Name = name });
         return id;
     }

@@ -87,6 +87,11 @@ export interface BookingResponse {
   eventTitle?: string | null
   seriesInfo?: RecurringSeriesInfoResponse | null
   skippedDates?: string[] | null
+  originalPrice?: number | null
+  quickDiscountPercent?: number | null
+  couponId?: string | null
+  couponCodeSnapshot?: string | null
+  couponDiscountAmount?: number
 }
 
 export interface CreateBookingRequest {
@@ -108,6 +113,12 @@ export interface CreateBookingRequest {
   tournamentMatchId?: string | null
   tournamentId?: string | null
   tournamentName?: string | null
+  quickDiscountPercent?: number | null
+  couponCode?: string | null
+}
+
+export interface ApplyCouponToBookingRequest {
+  couponCode: string
 }
 
 export interface CreateBlockRequest {

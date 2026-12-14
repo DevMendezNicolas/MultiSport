@@ -8,6 +8,7 @@ import courtsTriptychImg from '@/assets/home-page/courts-triptych.jpg'
 import eventsDashboardImg from '@/assets/home-page/events-dashboard.webp'
 import athleteActionImg from '@/assets/home-page/athlete-action.jpg'
 import courtPadelImg from '@/assets/home-page/court-padel.jpg'
+import sportsEquipmentImg from '@/assets/home-page/sports-equipment.jpg'
 
 interface OperationalModule {
   to: string
@@ -48,6 +49,15 @@ export const DashboardOverview: React.FC = () => {
       actionText: 'Organizar Torneos',
       image: athleteActionImg,
       imageAlt: 'Acción deportiva en cancha y torneos',
+    },
+    {
+      to: '/admin/coupons',
+      title: 'Cupones de Descuento',
+      description:
+        'Promociones porcentuales o por monto fijo, beneficios exclusivos por cliente o deporte y seguimiento de canjes.',
+      actionText: 'Gestionar Cupones',
+      image: sportsEquipmentImg,
+      imageAlt: 'Equipamiento deportivo para promociones y beneficios del complejo',
     },
     {
       to: '/admin/settings',

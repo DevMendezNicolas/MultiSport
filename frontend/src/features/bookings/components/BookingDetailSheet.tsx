@@ -15,8 +15,10 @@ import {
   Building,
   Repeat,
   Send,
+  TicketPercent,
   Trophy,
   Wrench,
+  X,
 } from 'lucide-react'
 import {
   Sheet,
@@ -34,8 +36,18 @@ import {
   useUpdateBlock,
   useExtendRecurringSeries,
   useCancelFutureSeries,
+  useApplyCouponToBooking,
   extractRecurringConflicts,
 } from '../hooks/useBookings'
+import {
+  useEligibleCoupons,
+  useValidateCoupon,
+  extractCouponErrorMessage,
+  calculateCouponPrice,
+  formatDiscountLabel,
+  type CouponDiscountType,
+  type EligibleCouponDto,
+} from '@/features/coupons'
 import type { DailyGridCourtItem, RecurringConflictItem } from '../types'
 import {
   localToUtcIso,
@@ -96,12 +108,32 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
   const [editBlockEndTime, setEditBlockEndTime] = useState('19:00')
   const [editBlockReason, setEditBlockReason] = useState('')
 
+  // Estados de aplicación individual de cupón sobre turno existente (Q9)
+  const [showCouponForm, setShowCouponForm] = useState(false)
+  const [couponCodeInput, setCouponCodeInput] = useState('')
+  const [previewCoupon, setPreviewCoupon] = useState<{
+    code: string
+    name: string
+    discountType: CouponDiscountType
+    discountValue: number
+  } | null>(null)
+  const [couponError, setCouponError] = useState<string | null>(null)
+
   const recordPaymentMutation = useRecordPayment()
   const cancelBookingMutation = useCancelBooking()
   const rescheduleBookingMutation = useRescheduleBooking()
   const updateBlockMutation = useUpdateBlock()
   const extendSeriesMutation = useExtendRecurringSeries()
   const cancelFutureSeriesMutation = useCancelFutureSeries()
+  const applyCouponMutation = useApplyCouponToBooking()
+  const validateCouponMutation = useValidateCoupon()
+
+  const { data: eligibleCoupons = [] } = useEligibleCoupons({
+    sportId: booking?.sportId ?? '',
+    customerId: booking?.customerId ?? null,
+    customerPhone: booking?.customerPhone ?? null,
+    enabled: Boolean(isOpen && showCouponForm && booking && !booking.couponId),
+  })
 
   // Sincronizar estado inicial al recibir reserva o bloqueo
   useEffect(() => {
@@ -112,6 +144,10 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
       setShowCancelDialog(Boolean(initialConfirmCancel))
       setShowRescheduleForm(false)
       setShowEditBlockForm(false)
+      setShowCouponForm(false)
+      setCouponCodeInput('')
+      setPreviewCoupon(null)
+      setCouponError(null)
       setCancelScope('single')
       setCancelReason('')
       setRefundDeposit(false)
@@ -151,6 +187,97 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
 
   // Cálculo de vuelto para cobro en mostrador
   const changeAmount = Math.max(0, cashReceived - paymentAmount)
+
+  const couponPreviewCalc =
+    booking && previewCoupon
+      ? calculateCouponPrice(
+          booking.totalPrice,
+          previewCoupon.discountType,
+          previewCoupon.discountValue
+        )
+      : null
+  const isPreviewNegative = couponPreviewCalc !== null && !couponPreviewCalc.isValidNonNegative
+  const isPreviewBelowDeposit =
+    booking !== undefined &&
+    couponPreviewCalc !== null &&
+    couponPreviewCalc.isValidNonNegative &&
+    couponPreviewCalc.finalPrice < booking.depositAmount
+
+  const handleSelectEligibleForExisting = (coupon: EligibleCouponDto | null) => {
+    setCouponError(null)
+    if (!coupon) {
+      setPreviewCoupon(null)
+      setCouponCodeInput('')
+      return
+    }
+    setPreviewCoupon({
+      code: coupon.code,
+      name: coupon.name,
+      discountType: coupon.discountType,
+      discountValue: coupon.discountValue,
+    })
+    setCouponCodeInput(coupon.code)
+  }
+
+  const handleValidateExistingCoupon = async () => {
+    if (!booking) return
+    const code = couponCodeInput.trim().toUpperCase()
+    if (!code) {
+      setCouponError('Ingresá un código de cupón.')
+      return
+    }
+    setCouponError(null)
+    try {
+      const res = await validateCouponMutation.mutateAsync({
+        code,
+        sportId: booking.sportId,
+        basePriceAfterQuickDiscount: booking.totalPrice,
+        customerId: booking.customerId ?? null,
+        customerPhone: booking.customerPhone,
+      })
+      setPreviewCoupon({
+        code: res.code,
+        name: res.name,
+        discountType: res.discountType,
+        discountValue: res.discountValue,
+      })
+      setCouponCodeInput(res.code)
+    } catch (err) {
+      setPreviewCoupon(null)
+      setCouponError(extractCouponErrorMessage(err, 'El cupón ingresado no es aplicable a este turno.'))
+    }
+  }
+
+  const handleConfirmApplyCoupon = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!booking) return
+    const codeToApply = (previewCoupon?.code ?? couponCodeInput).trim().toUpperCase()
+    if (!codeToApply) {
+      setCouponError('Seleccioná un cupón o ingresá un código válido.')
+      return
+    }
+    if (isPreviewNegative) {
+      setCouponError('El descuento del cupón supera el valor del turno y no puede dejar monto negativo.')
+      return
+    }
+    if (isPreviewBelowDeposit) {
+      setCouponError('El nuevo total quedaría por debajo de lo ya abonado.')
+      return
+    }
+
+    setCouponError(null)
+    try {
+      await applyCouponMutation.mutateAsync({
+        id: booking.id,
+        payload: { couponCode: codeToApply },
+      })
+      setShowCouponForm(false)
+      setPreviewCoupon(null)
+      setCouponCodeInput('')
+    } catch (err) {
+      setCouponError(extractCouponErrorMessage(err, 'No se pudo aplicar el cupón al turno.'))
+    }
+  }
 
   const handleRecordPayment = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -894,6 +1021,192 @@ export const BookingDetailSheet: React.FC<BookingDetailSheetProps> = ({
                       </span>
                     </div>
                   </div>
+
+                  {/* Resumen de cupón o descuento aplicado */}
+                  {(booking.couponCodeSnapshot || booking.quickDiscountPercent) && (
+                    <div className="p-3 rounded-lg bg-[#17181C] border border-[#258653]/40 space-y-1 text-sm">
+                      {booking.originalPrice != null && (
+                        <div className="flex items-center justify-between text-[#9497A1]">
+                          <span>Tarifa original</span>
+                          <span className="font-mono line-through">
+                            ${booking.originalPrice.toLocaleString('es-AR')}
+                          </span>
+                        </div>
+                      )}
+                      {booking.quickDiscountPercent != null && (
+                        <div className="flex items-center justify-between text-[#9497A1]">
+                          <span>Descuento rápido</span>
+                          <span className="font-mono font-bold text-[#4ADE80]">
+                            -{booking.quickDiscountPercent}%
+                          </span>
+                        </div>
+                      )}
+                      {booking.couponCodeSnapshot && (
+                        <div className="flex items-center justify-between text-[#F2F3F5]">
+                          <span className="inline-flex items-center gap-1.5 font-semibold">
+                            <TicketPercent className="h-4 w-4 text-[#258653]" strokeWidth={2} />
+                            Cupón {booking.couponCodeSnapshot}
+                          </span>
+                          <span className="font-mono font-bold text-[#4ADE80]">
+                            -${(booking.couponDiscountAmount ?? 0).toLocaleString('es-AR')}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Aplicar Cupón individualmente a este turno (Q9) */}
+                  {booking.status !== 'cancelled' &&
+                    booking.status !== 'expired' &&
+                    !isTournamentMatch &&
+                    !booking.couponId && (
+                      <div className="pt-1">
+                        {!showCouponForm ? (
+                          <button
+                            type="button"
+                            onClick={() => setShowCouponForm(true)}
+                            className="w-full min-h-[44px] py-2 px-4 rounded-lg text-sm font-bold text-[#F2F3F5] bg-[#17181C] hover:bg-[#292B34] border border-[#31343E] hover:border-[#258653] transition-colors cursor-pointer flex items-center justify-center gap-2"
+                          >
+                            <TicketPercent className="h-4 w-4 text-[#258653]" strokeWidth={2} />
+                            <span>Aplicar Cupón de Descuento</span>
+                          </button>
+                        ) : (
+                          <form
+                            onSubmit={handleConfirmApplyCoupon}
+                            className="p-3.5 rounded-xl bg-[#17181C] border border-[#31343E] space-y-3"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-1.5">
+                                <TicketPercent className="h-4 w-4 text-[#258653]" strokeWidth={2} />
+                                Aplicar Cupón al Turno
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowCouponForm(false)
+                                  setPreviewCoupon(null)
+                                  setCouponCodeInput('')
+                                  setCouponError(null)
+                                }}
+                                className="text-sm text-[#9497A1] hover:text-white inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <X className="h-4 w-4" strokeWidth={2} />
+                                <span>Cerrar</span>
+                              </button>
+                            </div>
+
+                            {eligibleCoupons.length > 0 && (
+                              <select
+                                value={
+                                  eligibleCoupons.find((c) => c.code === previewCoupon?.code)
+                                    ?.id ?? ''
+                                }
+                                onChange={(e) => {
+                                  const found =
+                                    eligibleCoupons.find((c) => c.id === e.target.value) ?? null
+                                  handleSelectEligibleForExisting(found)
+                                }}
+                                className="w-full min-h-[44px] px-3 py-2 rounded-lg border border-[#31343E] bg-[#22242B] text-base sm:text-sm font-semibold text-[#F2F3F5] outline-none focus:border-[#258653] cursor-pointer"
+                              >
+                                <option value="" className="bg-[#22242B] text-[#9497A1]">
+                                  Elegir cupón vigente ({eligibleCoupons.length})...
+                                </option>
+                                {eligibleCoupons.map((c) => (
+                                  <option
+                                    key={c.id}
+                                    value={c.id}
+                                    className="bg-[#22242B] text-[#F2F3F5]"
+                                  >
+                                    {c.code} · {c.name} (
+                                    {formatDiscountLabel(c.discountType, c.discountValue)})
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+
+                            <div className="flex gap-2">
+                              <input
+                                type="text"
+                                maxLength={40}
+                                value={couponCodeInput}
+                                onChange={(e) => {
+                                  setCouponCodeInput(
+                                    e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase()
+                                  )
+                                  setPreviewCoupon(null)
+                                  setCouponError(null)
+                                }}
+                                placeholder="Código manual..."
+                                className="flex-1 min-h-[44px] px-3 py-2 rounded-lg border border-[#31343E] bg-[#22242B] text-base sm:text-sm font-mono font-bold text-[#F2F3F5] placeholder:text-[#6C707E] placeholder:font-sans placeholder:font-normal outline-none focus:border-[#258653]"
+                              />
+                              <button
+                                type="button"
+                                disabled={
+                                  validateCouponMutation.isPending || !couponCodeInput.trim()
+                                }
+                                onClick={handleValidateExistingCoupon}
+                                className="min-h-[44px] px-3.5 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-bold text-[#F2F3F5] disabled:opacity-50 cursor-pointer shrink-0"
+                              >
+                                {validateCouponMutation.isPending ? 'Validando...' : 'Validar'}
+                              </button>
+                            </div>
+
+                            {previewCoupon && couponPreviewCalc && (
+                              <div className="p-2.5 rounded-lg bg-[#22242B] border border-[#31343E] space-y-1 text-sm font-mono">
+                                <div className="flex justify-between text-[#9497A1]">
+                                  <span>Descuento ({previewCoupon.code})</span>
+                                  <span className="text-[#4ADE80] font-bold">
+                                    -${couponPreviewCalc.discountAmount.toLocaleString('es-AR')}
+                                  </span>
+                                </div>
+                                <div className="flex justify-between text-[#F2F3F5] font-bold">
+                                  <span>Nuevo total</span>
+                                  <span
+                                    className={
+                                      isPreviewNegative || isPreviewBelowDeposit
+                                        ? 'text-red-400'
+                                        : 'text-[#4ADE80]'
+                                    }
+                                  >
+                                    ${couponPreviewCalc.finalPrice.toLocaleString('es-AR')}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+
+                            {(couponError || isPreviewNegative || isPreviewBelowDeposit) && (
+                              <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/40 text-sm text-red-300 flex items-start gap-2">
+                                <AlertCircle
+                                  className="h-4 w-4 shrink-0 mt-0.5 text-red-400"
+                                  strokeWidth={2}
+                                />
+                                <span>
+                                  {couponError ||
+                                    (isPreviewNegative
+                                      ? 'El descuento supera el valor del turno y no puede quedar negativo.'
+                                      : 'El nuevo total resultaría menor a lo ya abonado en este turno.')}
+                                </span>
+                              </div>
+                            )}
+
+                            <button
+                              type="submit"
+                              disabled={
+                                applyCouponMutation.isPending ||
+                                !couponCodeInput.trim() ||
+                                isPreviewNegative ||
+                                isPreviewBelowDeposit
+                              }
+                              className="w-full min-h-[44px] py-2 px-4 rounded-lg bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer"
+                            >
+                              {applyCouponMutation.isPending
+                                ? 'Aplicando...'
+                                : 'Confirmar y Aplicar Cupón'}
+                            </button>
+                          </form>
+                        )}
+                      </div>
+                    )}
 
                   {/* Formulario de Cobro en Mostrador */}
                   {booking.status !== 'cancelled' && booking.balance > 0 && isTournamentMatch && booking.tournamentId && (

@@ -13,6 +13,7 @@ import type {
   ExtendRecurringSeriesRequest,
   CancelFutureSeriesRequest,
   RecurringConflictItem,
+  ApplyCouponToBookingRequest,
 } from '../types'
 
 export const BOOKINGS_QUERY_KEYS = {
@@ -70,6 +71,7 @@ export const useCreateBooking = () => {
     mutationFn: (payload: CreateBookingRequest) => bookingsApi.createBooking(payload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.all })
+      queryClient.invalidateQueries({ queryKey: ['coupons'] })
       if (data.isRecurring && data.seriesInfo) {
         const skippedCount = data.skippedDates?.length ?? 0
         if (skippedCount > 0) {
@@ -153,6 +155,7 @@ export const useCancelBooking = () => {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.all })
       queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.detail(variables.id) })
+      queryClient.invalidateQueries({ queryKey: ['coupons'] })
       toast.success('Operación realizada correctamente.')
     },
     onError: (error) => {
@@ -239,10 +242,32 @@ export const useCancelFutureSeries = () => {
     }) => bookingsApi.cancelFutureSeries(groupId, payload),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.all })
+      queryClient.invalidateQueries({ queryKey: ['coupons'] })
       toast.success(`Se cancelaron ${data.cancelledCount} turno(s) futuros de la tanda semanal.`)
     },
     onError: (error) => {
       const msg = extractErrorMessage(error, 'No se pudo cancelar la tanda futura.')
+      toast.error(msg)
+    },
+  })
+}
+
+export const useApplyCouponToBooking = () => {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: ApplyCouponToBookingRequest }) =>
+      bookingsApi.applyCoupon(id, payload),
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.all })
+      queryClient.invalidateQueries({ queryKey: BOOKINGS_QUERY_KEYS.detail(data.id) })
+      queryClient.invalidateQueries({ queryKey: ['coupons'] })
+      toast.success(
+        `Cupón ${data.couponCodeSnapshot ?? ''} aplicado al turno correctamente.`
+      )
+    },
+    onError: (error) => {
+      const msg = extractErrorMessage(error, 'No se pudo aplicar el cupón al turno.')
       toast.error(msg)
     },
   })

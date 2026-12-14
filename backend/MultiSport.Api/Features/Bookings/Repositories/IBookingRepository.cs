@@ -11,7 +11,8 @@ public enum BookingWriteStatus
     SportNotAvailableOnCourt,
     OutsideOperatingHours,
     RecurringRuleConflict,
-    RecurringScheduleConflict
+    RecurringScheduleConflict,
+    CouponInvalid
 }
 
 public record BookingWriteResult(
@@ -42,7 +43,8 @@ public interface IBookingRepository
         Payment? payment,
         Customer? customer,
         RecurringBookingRule? recurringRule,
-        CancellationToken ct);
+        CancellationToken ct,
+        string? couponCode = null);
     Task<BookingWriteResult> CreateRecurringSeriesWithBookingsAsync(
         Booking primaryBooking,
         IReadOnlyList<(DateTimeOffset StartTimeUtc, DateTimeOffset EndTimeUtc)> candidateSlots,
@@ -50,6 +52,14 @@ public interface IBookingRepository
         Customer? customer,
         RecurringBookingRule recurringRule,
         bool skipConflicts,
+        CancellationToken ct,
+        string? couponCode = null);
+    Task<BookingWriteResult> ApplyCouponToBookingAsync(
+        Guid bookingId,
+        Guid complexId,
+        string couponCode,
+        Guid userId,
+        DateTimeOffset now,
         CancellationToken ct);
     Task<ExtendSeriesWriteResult> ExtendRecurringSeriesAsync(
         Guid groupId,

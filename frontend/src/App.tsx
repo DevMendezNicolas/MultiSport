@@ -17,6 +17,7 @@ import {
   TournamentsListPage,
 } from '@/features/tournaments'
 import { CustomerDetailPage, CustomersListPage } from '@/features/customers'
+import { CouponsManagementPage } from '@/features/coupons'
 import {
   CreateEventPage,
   EditEventPage,
@@ -50,6 +51,7 @@ function App() {
                 <Route path="tournaments/:id" element={<TournamentDetailPage />} />
                 <Route path="customers" element={<CustomersListPage />} />
                 <Route path="customers/:id" element={<CustomerDetailPage />} />
+                <Route path="coupons" element={<CouponsManagementPage />} />
                 <Route path="events" element={<EventsListPage />} />
                 <Route path="events/new" element={<CreateEventPage />} />
                 <Route path="events/:id" element={<EventDetailPage />} />

@@ -10,6 +10,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  TicketPercent,
   Trophy,
   Users,
   X,
@@ -41,6 +42,7 @@ export const AdminLayout: React.FC = () => {
     { to: '/admin/customers', label: 'Clientes', icon: Users },
     { to: '/admin/events', label: 'Eventos', icon: CalendarRange },
     { to: '/admin/tournaments', label: 'Torneos', icon: Trophy },
+    { to: '/admin/coupons', label: 'Cupones', icon: TicketPercent },
     { to: '/admin/settings', label: 'Configuración', icon: Settings },
   ]
 
@@ -59,8 +61,8 @@ export const AdminLayout: React.FC = () => {
             {mobileMenuOpen ? <X className="h-5 w-5" strokeWidth={2} /> : <Menu className="h-5 w-5" strokeWidth={2} />}
           </button>
 
-          <Link to="/admin" className="flex items-center gap-2">
-            <MultiSportLogo />
+          <Link to="/admin" className="flex items-center gap-2" aria-label="Inicio MultiSport">
+            <MultiSportLogo showText={false} />
           </Link>
         </div>
 

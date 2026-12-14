@@ -16,6 +16,7 @@ import type {
   ExtendRecurringSeriesResponse,
   CancelFutureSeriesRequest,
   CancelFutureSeriesResponse,
+  ApplyCouponToBookingRequest,
 } from '../types'
 
 export const bookingsApi = {
@@ -57,6 +58,11 @@ export const bookingsApi = {
 
   rescheduleBooking: async (id: string, payload: RescheduleBookingRequest): Promise<BookingResponse> => {
     const response = await api.post<BookingResponse>(`/bookings/${id}/reschedule`, payload)
+    return response.data
+  },
+
+  applyCoupon: async (id: string, payload: ApplyCouponToBookingRequest): Promise<BookingResponse> => {
+    const response = await api.post<BookingResponse>(`/bookings/${id}/coupon`, payload)
     return response.data
   },
 

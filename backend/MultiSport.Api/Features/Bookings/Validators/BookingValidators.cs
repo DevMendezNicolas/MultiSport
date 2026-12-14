@@ -1,6 +1,7 @@
 using FluentValidation;
 using MultiSport.Api.Common;
 using MultiSport.Api.Features.Bookings.Models.Dtos;
+using MultiSport.Api.Features.Coupons.Services;
 
 namespace MultiSport.Api.Features.Bookings.Validators;
 
@@ -62,6 +63,25 @@ public class CreateBookingRequestValidator : AbstractValidator<CreateBookingRequ
             .Must(w => !w.HasValue || w.Value is 4 or 8 or 12)
             .When(x => x.IsRecurring)
             .WithMessage("La cantidad de semanas de una tanda fija debe ser 4, 8 o 12.");
+
+        RuleFor(x => x.QuickDiscountPercent)
+            .Must(p => !p.HasValue || CouponPricingCalculator.AllowedQuickDiscountPercents.Contains(p.Value))
+            .WithMessage("El descuento rápido debe ser 5%, 10%, 15% o 20%.");
+
+        RuleFor(x => x.CouponCode)
+            .MaximumLength(40)
+            .When(x => !string.IsNullOrWhiteSpace(x.CouponCode))
+            .WithMessage("El código de cupón no puede superar los 40 caracteres.");
+    }
+}
+
+public class ApplyCouponToBookingRequestValidator : AbstractValidator<ApplyCouponToBookingRequest>
+{
+    public ApplyCouponToBookingRequestValidator()
+    {
+        RuleFor(x => x.CouponCode)
+            .NotEmpty().WithMessage("Ingresá un código de cupón válido.")
+            .MaximumLength(40).WithMessage("El código de cupón no puede superar los 40 caracteres.");
     }
 }
 

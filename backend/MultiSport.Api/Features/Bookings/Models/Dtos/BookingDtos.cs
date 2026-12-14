@@ -28,7 +28,12 @@ public record BookingResponse(
     Guid? EventId = null,
     string? EventTitle = null,
     RecurringSeriesInfoResponse? SeriesInfo = null,
-    IReadOnlyList<DateOnly>? SkippedDates = null
+    IReadOnlyList<DateOnly>? SkippedDates = null,
+    decimal? OriginalPrice = null,
+    int? QuickDiscountPercent = null,
+    Guid? CouponId = null,
+    string? CouponCodeSnapshot = null,
+    decimal CouponDiscountAmount = 0
 );
 
 public record RecurringSeriesInfoResponse(
@@ -131,7 +136,13 @@ public record CreateBookingRequest(
     string? Notes,
     Guid? CustomerId = null,
     int? RecurringWeeks = null,
-    bool SkipConflicts = false
+    bool SkipConflicts = false,
+    int? QuickDiscountPercent = null,
+    string? CouponCode = null
+);
+
+public record ApplyCouponToBookingRequest(
+    string CouponCode
 );
 
 public record CreateBlockRequest(

@@ -5,6 +5,7 @@ using MultiSport.Api.Common;
 using MultiSport.Api.Features.Bookings.Models.Dtos;
 using MultiSport.Api.Features.Bookings.Models.Entities;
 using MultiSport.Api.Features.Bookings.Repositories;
+using MultiSport.Api.Features.Coupons.Services;
 using Npgsql;
 
 namespace MultiSport.Api.Features.Bookings.Services;
@@ -112,11 +113,11 @@ public sealed class BookingService : IBookingService
         var localStartTime = ComplexTimeHelper.ToComplexLocal(request.StartTimeUtc);
         var localEndTime = ComplexTimeHelper.ToComplexLocal(request.EndTimeUtc);
 
-        // 1. Obtener o cotizar precio según la franja en la que comienza el turno
-        decimal totalPrice;
+        // 1. Obtener o cotizar precio base según la franja en la que comienza el turno
+        decimal basePrice;
         if (request.CustomPrice.HasValue)
         {
-            totalPrice = request.CustomPrice.Value;
+            basePrice = request.CustomPrice.Value;
         }
         else
         {
@@ -126,10 +127,13 @@ public sealed class BookingService : IBookingService
                 (int)localStartTime.DayOfWeek,
                 TimeOnly.FromTimeSpan(localStartTime.TimeOfDay),
                 ct);
-            totalPrice = quotedPrice;
+            basePrice = quotedPrice;
         }
 
-        if (request.DepositAmount > totalPrice)
+        var priceAfterQuickDiscount = CouponPricingCalculator.ApplyQuickDiscount(basePrice, request.QuickDiscountPercent);
+        var hasCoupon = !string.IsNullOrWhiteSpace(request.CouponCode);
+
+        if (request.DepositAmount > priceAfterQuickDiscount)
         {
             return TypedResults.BadRequest(new ProblemDetails
             {
@@ -139,8 +143,8 @@ public sealed class BookingService : IBookingService
             });
         }
 
-        // 2. Determinar estado inicial
-        var status = request.DepositAmount >= totalPrice
+        // 2. Determinar estado inicial (se recalcula en repositorio si se aplica cupón)
+        var status = request.DepositAmount >= priceAfterQuickDiscount
             ? "confirmed"
             : (request.DepositAmount > 0 ? "confirmed" : "pending");
 
@@ -159,7 +163,10 @@ public sealed class BookingService : IBookingService
             CustomerEmail = string.IsNullOrWhiteSpace(request.CustomerEmail) ? null : request.CustomerEmail.Trim(),
             StartTimeUtc = request.StartTimeUtc,
             EndTimeUtc = request.EndTimeUtc,
-            TotalPrice = totalPrice,
+            TotalPrice = priceAfterQuickDiscount,
+            OriginalPrice = (request.QuickDiscountPercent.HasValue || hasCoupon) ? basePrice : null,
+            QuickDiscountPercent = request.QuickDiscountPercent,
+            CouponDiscountAmount = 0m,
             DepositAmount = request.DepositAmount,
             Status = status,
             IsRecurring = request.IsRecurring,
@@ -179,7 +186,7 @@ public sealed class BookingService : IBookingService
                 BookingId = bookingId,
                 Amount = request.DepositAmount,
                 PaymentMethod = request.PaymentMethod ?? "cash",
-                PaymentType = request.DepositAmount >= totalPrice ? "full" : "deposit",
+                PaymentType = request.DepositAmount >= priceAfterQuickDiscount ? "full" : "deposit",
                 Status = "approved",
                 Notes = "Seña o pago inicial al reservar",
                 CreatedAt = now,
@@ -225,7 +232,7 @@ public sealed class BookingService : IBookingService
                     DayOfWeek = (int)localStartTime.DayOfWeek,
                     StartTime = TimeOnly.FromTimeSpan(localStartTime.TimeOfDay),
                     EndTime = TimeOnly.FromTimeSpan(localEndTime.TimeOfDay),
-                    Price = totalPrice,
+                    Price = priceAfterQuickDiscount,
                     IsActive = true,
                     GenerationMode = "finite_materialized",
                     PlannedOccurrences = weeksCount,
@@ -243,7 +250,8 @@ public sealed class BookingService : IBookingService
                     customer,
                     recurringRule,
                     request.SkipConflicts,
-                    ct);
+                    ct,
+                    request.CouponCode);
             }
             else
             {
@@ -252,7 +260,8 @@ public sealed class BookingService : IBookingService
                     payment,
                     customer,
                     null,
-                    ct);
+                    ct,
+                    request.CouponCode);
             }
 
             if (writeResult.Status != BookingWriteStatus.Success)
@@ -278,6 +287,16 @@ public sealed class BookingService : IBookingService
                     {
                         Status = StatusCodes.Status409Conflict,
                         Title = "Conflicto con turno fijo",
+                        Detail = writeResult.ErrorMessage
+                    });
+                }
+
+                if (writeResult.Status == BookingWriteStatus.CouponInvalid)
+                {
+                    return TypedResults.BadRequest(new ProblemDetails
+                    {
+                        Status = StatusCodes.Status400BadRequest,
+                        Title = "Cupón no aplicable",
                         Detail = writeResult.ErrorMessage
                     });
                 }
@@ -843,6 +862,47 @@ public sealed class BookingService : IBookingService
             ct);
 
         return TypedResults.Ok(new PriceQuoteResponse(price, ruleName, hasRule));
+    }
+
+    public async Task<Results<Ok<BookingResponse>, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ApplyCouponToBookingAsync(
+        Guid bookingId,
+        Guid complexId,
+        Guid userId,
+        ApplyCouponToBookingRequest request,
+        CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var writeResult = await _repository.ApplyCouponToBookingAsync(
+            bookingId,
+            complexId,
+            request.CouponCode,
+            userId,
+            now,
+            ct);
+
+        if (writeResult.Status == BookingWriteStatus.NotFound)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (writeResult.Status != BookingWriteStatus.Success)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Cupón no aplicable",
+                Detail = writeResult.ErrorMessage
+            });
+        }
+
+        _logger.LogInformation(
+            "Cupón {CouponCode} aplicado individualmente a reserva {BookingId} en complejo {ComplexId}",
+            request.CouponCode.Trim().ToUpperInvariant(),
+            bookingId,
+            complexId);
+
+        var updatedDetail = await _repository.GetBookingDetailByIdAsync(bookingId, complexId, ct);
+        return TypedResults.Ok(updatedDetail!);
     }
 
     public async Task<Results<Ok<IReadOnlyList<CustomerLookupDto>>, UnauthorizedHttpResult>> SearchCustomersAsync(

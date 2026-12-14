@@ -15,6 +15,8 @@ import {
   Banknote,
   Building,
   AlertCircle,
+  TicketPercent,
+  X,
 } from 'lucide-react'
 import {
   Sheet,
@@ -30,6 +32,15 @@ import {
   usePriceQuote,
   extractRecurringConflicts,
 } from '../hooks/useBookings'
+import {
+  useEligibleCoupons,
+  useValidateCoupon,
+  extractCouponErrorMessage,
+  calculateCouponPrice,
+  formatDiscountLabel,
+  type CouponDiscountType,
+  type EligibleCouponDto,
+} from '@/features/coupons'
 import type {
   DailyGridCourtItem,
   CustomerLookupDto,
@@ -101,6 +112,14 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   const [overridePrice, setOverridePrice] = useState<boolean>(false)
   const [customPrice, setCustomPrice] = useState<number>(0)
   const [discountPercent, setDiscountPercent] = useState<number | null>(null)
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string
+    name: string
+    discountType: CouponDiscountType
+    discountValue: number
+  } | null>(null)
+  const [couponCodeInput, setCouponCodeInput] = useState('')
+  const [couponError, setCouponError] = useState<string | null>(null)
   const [depositType, setDepositType] = useState<'100' | '50' | '0' | 'custom'>('100')
   const [depositAmount, setDepositAmount] = useState<number>(0)
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer' | 'card' | 'mercadopago'>('cash')
@@ -117,6 +136,13 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   const createBookingMutation = useCreateBooking()
   const createBlockMutation = useCreateBlock()
   const priceQuoteMutation = usePriceQuote()
+  const validateCouponMutation = useValidateCoupon()
+  const { data: eligibleCoupons = [] } = useEligibleCoupons({
+    sportId,
+    customerId: selectedCustomerId,
+    customerPhone: customerPhone.trim() || null,
+    enabled: isOpen && mode === 'booking' && Boolean(sportId),
+  })
 
   // Helper para recalcular el monto de seña según el tipo activo y el nuevo precio
   const calculateDepositForPrice = (
@@ -167,6 +193,9 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
       setRecurringConflicts([])
       setOverridePrice(false)
       setDiscountPercent(null)
+      setAppliedCoupon(null)
+      setCouponCodeInput('')
+      setCouponError(null)
       setMode('booking')
       setBlockReason('Mantenimiento')
     }
@@ -463,8 +492,14 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
           setQuotedPrice(data.price)
           if (!overridePrice) {
             setCustomPrice(data.price)
-            const targetPrice = computeEffectivePrice(data.price, discountPercent)
-            setDepositAmount((prev) => calculateDepositForPrice(targetPrice, depositType, prev))
+            const afterQuick = computeEffectivePrice(data.price, discountPercent)
+            const targetPrice = appliedCoupon
+              ? calculateCouponPrice(afterQuick, appliedCoupon.discountType, appliedCoupon.discountValue)
+                  .finalPrice
+              : afterQuick
+            setDepositAmount((prev) =>
+              calculateDepositForPrice(Math.max(0, targetPrice), depositType, prev)
+            )
           }
         },
       }
@@ -479,19 +514,45 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   }
 
   const basePrice = overridePrice ? customPrice : quotedPrice
-  const effectivePrice = useMemo(
+  const priceAfterQuickDiscount = useMemo(
     () => computeEffectivePrice(basePrice, discountPercent),
     [basePrice, discountPercent]
   )
-  const isDepositExceedingTotal = mode === 'booking' && depositAmount > effectivePrice
+  const couponCalculation = useMemo(() => {
+    if (!appliedCoupon) return null
+    return calculateCouponPrice(
+      priceAfterQuickDiscount,
+      appliedCoupon.discountType,
+      appliedCoupon.discountValue
+    )
+  }, [priceAfterQuickDiscount, appliedCoupon])
+  const effectivePrice = couponCalculation ? couponCalculation.finalPrice : priceAfterQuickDiscount
+  const isCouponTotalNegative =
+    mode === 'booking' && couponCalculation !== null && !couponCalculation.isValidNonNegative
+  const isDepositExceedingTotal =
+    mode === 'booking' && !isCouponTotalNegative && depositAmount > effectivePrice
 
-  // Selección de disciplina con inmediatez y desmarcado de tarifa manual / descuentos
+  const computeStackedFinal = (
+    nextBase: number,
+    nextQuickDiscount: number | null,
+    nextCoupon: typeof appliedCoupon
+  ): number => {
+    const afterQuick = computeEffectivePrice(nextBase, nextQuickDiscount)
+    if (!nextCoupon) return afterQuick
+    return calculateCouponPrice(afterQuick, nextCoupon.discountType, nextCoupon.discountValue)
+      .finalPrice
+  }
+
+  // Selección de disciplina con inmediatez y desmarcado de tarifa manual / descuentos / cupón
   const handleSelectSport = (sport: GridSportItem) => {
     setSportId(sport.sportId)
     setCustomDurationMinutes(sport.durationMinutes)
 
     setOverridePrice(false)
     setDiscountPercent(null)
+    setAppliedCoupon(null)
+    setCouponCodeInput('')
+    setCouponError(null)
     setQuotedPrice(sport.basePrice)
     setCustomPrice(sport.basePrice)
     setDepositAmount(calculateDepositForPrice(sport.basePrice, depositType, depositAmount))
@@ -516,33 +577,99 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
   const handleToggleOverridePrice = (checked: boolean) => {
     setOverridePrice(checked)
     const nextBase = checked ? customPrice : quotedPrice
-    const nextEffective = computeEffectivePrice(nextBase, discountPercent)
-    setDepositAmount(calculateDepositForPrice(nextEffective, depositType, depositAmount))
+    const nextFinal = computeStackedFinal(nextBase, discountPercent, appliedCoupon)
+    setDepositAmount(calculateDepositForPrice(Math.max(0, nextFinal), depositType, depositAmount))
   }
 
-  // Cambio de precio personalizado (deselecciona descuentos porcentuales según Q3)
+  // Cambio de precio personalizado (deselecciona descuentos porcentuales rápidos según Q3 previo)
   const handleCustomPriceChange = (val: number) => {
     const validVal = Math.max(0, val)
     setCustomPrice(validVal)
     setDiscountPercent(null)
-    setDepositAmount(calculateDepositForPrice(validVal, depositType, depositAmount))
+    const nextFinal = computeStackedFinal(validVal, null, appliedCoupon)
+    setDepositAmount(calculateDepositForPrice(Math.max(0, nextFinal), depositType, depositAmount))
   }
 
   // Toggle de descuento rápido porcentual (5%, 10%, 15%, 20%)
   const handleToggleDiscount = (percent: number) => {
     const nextDiscount = discountPercent === percent ? null : percent
     setDiscountPercent(nextDiscount)
-    const nextEffective = computeEffectivePrice(basePrice, nextDiscount)
-    setDepositAmount((prev) => calculateDepositForPrice(nextEffective, depositType, prev))
+    const nextFinal = computeStackedFinal(basePrice, nextDiscount, appliedCoupon)
+    setDepositAmount((prev) => calculateDepositForPrice(Math.max(0, nextFinal), depositType, prev))
+  }
+
+  const handleSelectEligibleCoupon = (coupon: EligibleCouponDto | null) => {
+    setCouponError(null)
+    if (!coupon) {
+      setAppliedCoupon(null)
+      setCouponCodeInput('')
+      setDepositAmount((prev) =>
+        calculateDepositForPrice(Math.max(0, priceAfterQuickDiscount), depositType, prev)
+      )
+      return
+    }
+
+    const nextCoupon = {
+      code: coupon.code,
+      name: coupon.name,
+      discountType: coupon.discountType,
+      discountValue: coupon.discountValue,
+    }
+    setAppliedCoupon(nextCoupon)
+    setCouponCodeInput(coupon.code)
+    const nextFinal = computeStackedFinal(basePrice, discountPercent, nextCoupon)
+    setDepositAmount((prev) => calculateDepositForPrice(Math.max(0, nextFinal), depositType, prev))
+  }
+
+  const handleValidateManualCoupon = async () => {
+    const code = couponCodeInput.trim().toUpperCase()
+    if (!code) {
+      setCouponError('Ingresá un código de cupón para validar.')
+      return
+    }
+    setCouponError(null)
+    try {
+      const res = await validateCouponMutation.mutateAsync({
+        code,
+        sportId,
+        basePriceAfterQuickDiscount: priceAfterQuickDiscount,
+        customerId: selectedCustomerId,
+        customerPhone: customerPhone.trim() || null,
+      })
+      const nextCoupon = {
+        code: res.code,
+        name: res.name,
+        discountType: res.discountType,
+        discountValue: res.discountValue,
+      }
+      setAppliedCoupon(nextCoupon)
+      setCouponCodeInput(res.code)
+      setDepositAmount((prev) =>
+        calculateDepositForPrice(Math.max(0, res.finalPrice), depositType, prev)
+      )
+    } catch (err) {
+      setAppliedCoupon(null)
+      setCouponError(extractCouponErrorMessage(err, 'El cupón ingresado no es válido para este turno.'))
+    }
+  }
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null)
+    setCouponCodeInput('')
+    setCouponError(null)
+    setDepositAmount((prev) =>
+      calculateDepositForPrice(Math.max(0, priceAfterQuickDiscount), depositType, prev)
+    )
   }
 
   // Cambio de modo de seña (100%, 50%, 0%, custom)
   const handleSetDepositMode = (type: '100' | '50' | '0' | 'custom') => {
     setDepositType(type)
+    const safeTotal = Math.max(0, effectivePrice)
     if (type === '100') {
-      setDepositAmount(effectivePrice)
+      setDepositAmount(safeTotal)
     } else if (type === '50') {
-      setDepositAmount(Math.round(effectivePrice * 0.5))
+      setDepositAmount(Math.round(safeTotal * 0.5))
     } else if (type === '0') {
       setDepositAmount(0)
     }
@@ -587,6 +714,13 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
       return
     }
 
+    if (isCouponTotalNegative) {
+      toast.error(
+        'El descuento del cupón supera el importe del turno y no puede dejar un monto negativo.'
+      )
+      return
+    }
+
     if (depositAmount > effectivePrice) {
       toast.error('El monto de la seña o pago inicial no puede superar el valor total del turno.')
       return
@@ -612,10 +746,9 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
         customerEmail: customerEmail.trim() || null,
         startTimeUtc: startDateTimeUtc,
         endTimeUtc: endDateTimeUtc,
-        customPrice:
-          overridePrice || (discountPercent !== null && discountPercent > 0)
-            ? effectivePrice
-            : null,
+        customPrice: overridePrice ? customPrice : null,
+        quickDiscountPercent: discountPercent,
+        couponCode: appliedCoupon ? appliedCoupon.code : null,
         depositAmount,
         paymentMethod: depositAmount > 0 ? paymentMethod : null,
         isRecurring,
@@ -994,12 +1127,28 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                     </span>
                     {discountPercent && (
                       <span className="text-sm font-mono font-bold text-[#4ADE80] block mt-0.5">
-                        -{discountPercent}% aplicado (Base: ${basePrice.toLocaleString('es-AR')})
+                        -{discountPercent}% rápido (Base: ${basePrice.toLocaleString('es-AR')})
+                      </span>
+                    )}
+                    {appliedCoupon && couponCalculation && (
+                      <span
+                        className={cn(
+                          'text-sm font-mono font-bold block mt-0.5',
+                          isCouponTotalNegative ? 'text-red-400' : 'text-[#4ADE80]'
+                        )}
+                      >
+                        Cupón {appliedCoupon.code}: -$
+                        {couponCalculation.discountAmount.toLocaleString('es-AR')}
                       </span>
                     )}
                   </div>
                   <div className="text-right">
-                    <span className="text-2xl font-black font-mono text-[#327357]">
+                    <span
+                      className={cn(
+                        'text-2xl font-black font-mono',
+                        isCouponTotalNegative ? 'text-red-400' : 'text-[#327357]'
+                      )}
+                    >
                       ${effectivePrice.toLocaleString('es-AR')}
                     </span>
                   </div>
@@ -1063,6 +1212,100 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {/* Cupón de Descuento (Híbrido: selector de elegibles + código manual) */}
+                <div className="p-3.5 rounded-xl bg-[#22242B] border border-[#31343E] space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider inline-flex items-center gap-1.5">
+                      <TicketPercent className="h-4 w-4 text-[#258653]" strokeWidth={2} />
+                      <span>Cupón de Descuento</span>
+                    </label>
+                    {appliedCoupon && (
+                      <button
+                        type="button"
+                        onClick={handleRemoveCoupon}
+                        className="text-sm font-mono font-bold text-red-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" strokeWidth={2} />
+                        <span>Quitar cupón</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {eligibleCoupons.length > 0 && (
+                    <div>
+                      <select
+                        value={
+                          eligibleCoupons.find((c) => c.code === appliedCoupon?.code)?.id ?? ''
+                        }
+                        onChange={(e) => {
+                          const found =
+                            eligibleCoupons.find((c) => c.id === e.target.value) ?? null
+                          handleSelectEligibleCoupon(found)
+                        }}
+                        className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-[#31343E] bg-[#17181C] text-base sm:text-sm font-semibold text-[#F2F3F5] focus:border-[#258653] outline-hidden cursor-pointer"
+                      >
+                        <option value="" className="bg-[#17181C] text-[#9497A1]">
+                          Seleccionar cupón elegible ({eligibleCoupons.length} disponible/s)...
+                        </option>
+                        {eligibleCoupons.map((c) => (
+                          <option key={c.id} value={c.id} className="bg-[#17181C] text-[#F2F3F5]">
+                            {c.code} · {c.name} ({formatDiscountLabel(c.discountType, c.discountValue)})
+                            {c.remainingCustomerUses != null
+                              ? ` · Restan ${c.remainingCustomerUses} uso/s`
+                              : ''}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      maxLength={40}
+                      value={couponCodeInput}
+                      onChange={(e) => {
+                        setCouponCodeInput(
+                          e.target.value.replace(/[^A-Za-z0-9_-]/g, '').toUpperCase()
+                        )
+                        setCouponError(null)
+                      }}
+                      placeholder="O ingresá código manual (ej: VERANO20)"
+                      className="flex-1 min-h-[44px] px-3 py-2 rounded-xl border border-[#31343E] bg-[#17181C] text-base sm:text-sm font-mono font-bold text-[#F2F3F5] placeholder:text-[#6C707E] placeholder:font-sans placeholder:font-normal focus:border-[#258653] outline-hidden"
+                    />
+                    <button
+                      type="button"
+                      disabled={validateCouponMutation.isPending || !couponCodeInput.trim()}
+                      onClick={handleValidateManualCoupon}
+                      className="min-h-[44px] px-4 rounded-xl bg-[#258653] hover:bg-[#1E6E44] text-white text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 cursor-pointer shrink-0"
+                    >
+                      {validateCouponMutation.isPending ? 'Validando...' : 'Aplicar'}
+                    </button>
+                  </div>
+
+                  {couponError && (
+                    <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/40 text-sm text-red-300 flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-400" strokeWidth={2} />
+                      <span>{couponError}</span>
+                    </div>
+                  )}
+
+                  {isCouponTotalNegative && couponCalculation && (
+                    <div className="p-2.5 rounded-lg bg-red-500/10 border border-red-500/40 text-sm text-red-300 font-semibold flex items-start gap-2">
+                      <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-red-400" strokeWidth={2} />
+                      <span>
+                        El descuento del cupón (${couponCalculation.discountAmount.toLocaleString('es-AR')}) supera el importe del turno (${priceAfterQuickDiscount.toLocaleString('es-AR')}). No se puede guardar un turno con monto negativo.
+                      </span>
+                    </div>
+                  )}
+
+                  {appliedCoupon && !isCouponTotalNegative && isRecurring && (
+                    <div className="p-2.5 rounded-lg bg-[#17181C] border border-[#31343E] text-sm text-[#9497A1]">
+                      En tandas semanales, este cupón se aplica solo al 1.º turno. Las semanas siguientes quedan a tarifa regular para poder aplicarles cupones individualmente en su fecha.
+                    </div>
+                  )}
                 </div>
 
                 {/* Seña / Anticipo Inicial */}
@@ -1332,7 +1575,9 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
             disabled={
               isSubmitting ||
               (mode === 'booking' &&
-                (isDepositExceedingTotal || availableBookingStartTimes.length === 0)) ||
+                (isCouponTotalNegative ||
+                  isDepositExceedingTotal ||
+                  availableBookingStartTimes.length === 0)) ||
               (mode === 'block' &&
                 (availableBlockStartTimes.length === 0 || availableBlockEndTimes.length === 0))
             }

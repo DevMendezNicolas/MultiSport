@@ -4,12 +4,14 @@ using Dapper;
 using MultiSport.Api.Common;
 using MultiSport.Api.Features.Bookings.Models.Dtos;
 using MultiSport.Api.Features.Bookings.Models.Entities;
+using MultiSport.Api.Features.Coupons.Repositories;
 
 namespace MultiSport.Api.Features.Bookings.Repositories;
 
 public sealed class BookingRepository : IBookingRepository
 {
     private readonly IDbConnectionFactory _connectionFactory;
+    private readonly ICouponRepository _couponRepository;
 
     private sealed record CourtOperatingSlotRow(
         Guid SportId,
@@ -20,9 +22,10 @@ public sealed class BookingRepository : IBookingRepository
         int DurationMinutes
     );
 
-    public BookingRepository(IDbConnectionFactory connectionFactory)
+    public BookingRepository(IDbConnectionFactory connectionFactory, ICouponRepository? couponRepository = null)
     {
         _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+        _couponRepository = couponRepository ?? new CouponRepository(_connectionFactory);
     }
 
     private sealed record ComplexCourtOperatingSlotRow(
@@ -281,7 +284,12 @@ public sealed class BookingRepository : IBookingRepository
                 tm.tournament_id AS TournamentId,
                 t.name AS TournamentName,
                 b.event_id AS EventId,
-                ev.title AS EventTitle
+                ev.title AS EventTitle,
+                b.original_price AS OriginalPrice,
+                b.quick_discount_percent AS QuickDiscountPercent,
+                b.coupon_id AS CouponId,
+                b.coupon_code_snapshot AS CouponCodeSnapshot,
+                b.coupon_discount_amount AS CouponDiscountAmount
             FROM bookings b
             JOIN courts c ON c.id = b.court_id
             JOIN sports s ON s.id = b.sport_id
@@ -345,7 +353,13 @@ public sealed class BookingRepository : IBookingRepository
             (string?)row.tournamentname,
             (Guid?)row.eventid,
             (string?)row.eventtitle,
-            seriesInfo
+            seriesInfo,
+            null,
+            (decimal?)row.originalprice,
+            (int?)row.quickdiscountpercent,
+            (Guid?)row.couponid,
+            (string?)row.couponcodesnapshot,
+            (decimal)(row.coupondiscountamount ?? 0m)
         );
     }
 
@@ -656,7 +670,8 @@ public sealed class BookingRepository : IBookingRepository
         Payment? payment,
         Customer? customer,
         RecurringBookingRule? recurringRule,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? couponCode = null)
     {
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
@@ -835,13 +850,15 @@ public sealed class BookingRepository : IBookingRepository
             const string insertBookingSql = @"
                 INSERT INTO bookings (
                     id, complex_id, court_id, sport_id, customer_id, customer_name, customer_phone,
-                    customer_email, start_time_utc, end_time_utc, total_price, deposit_amount,
-                    status, expires_at_utc, is_recurring, recurring_group_id, notes,
+                    customer_email, start_time_utc, end_time_utc, total_price, original_price,
+                    quick_discount_percent, coupon_id, coupon_code_snapshot, coupon_discount_amount,
+                    deposit_amount, status, expires_at_utc, is_recurring, recurring_group_id, notes,
                     created_at, created_by, updated_at, updated_by
                 ) VALUES (
                     @Id, @ComplexId, @CourtId, @SportId, @CustomerId, @CustomerName, @CustomerPhone,
-                    @CustomerEmail, @StartTimeUtc, @EndTimeUtc, @TotalPrice, @DepositAmount,
-                    @Status, @ExpiresAtUtc, @IsRecurring, @RecurringGroupId, @Notes,
+                    @CustomerEmail, @StartTimeUtc, @EndTimeUtc, @TotalPrice, @OriginalPrice,
+                    @QuickDiscountPercent, @CouponId, @CouponCodeSnapshot, @CouponDiscountAmount,
+                    @DepositAmount, @Status, @ExpiresAtUtc, @IsRecurring, @RecurringGroupId, @Notes,
                     @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
                 );";
 
@@ -850,6 +867,83 @@ public sealed class BookingRepository : IBookingRepository
                 booking,
                 transaction,
                 cancellationToken: ct));
+
+            // 5b. Si se indicó un cupón, validarlo y redimirlo atómicamente en la misma transacción
+            if (!string.IsNullOrWhiteSpace(couponCode))
+            {
+                if (!booking.CustomerId.HasValue)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: "No se pudo identificar el cliente del turno para aplicar el cupón.");
+                }
+
+                var redemption = await _couponRepository.RedeemInTransactionAsync(
+                    connection,
+                    transaction,
+                    booking.ComplexId,
+                    couponCode,
+                    booking.Id,
+                    booking.CustomerId.Value,
+                    booking.SportId,
+                    booking.TotalPrice,
+                    booking.CreatedBy ?? Guid.Empty,
+                    booking.CreatedAt,
+                    ct);
+
+                if (!redemption.Success || !redemption.CouponId.HasValue)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: redemption.ErrorMessage ?? "El cupón no pudo aplicarse al turno.");
+                }
+
+                if (booking.DepositAmount > redemption.FinalPrice)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: $"El monto de la seña (${booking.DepositAmount:N0}) supera el valor final con cupón (${redemption.FinalPrice:N0}).");
+                }
+
+                booking.CouponId = redemption.CouponId.Value;
+                booking.CouponCodeSnapshot = redemption.CouponCode;
+                booking.CouponDiscountAmount = redemption.DiscountApplied;
+                booking.TotalPrice = redemption.FinalPrice;
+                booking.Status = booking.DepositAmount >= booking.TotalPrice
+                    ? "confirmed"
+                    : (booking.DepositAmount > 0 ? "confirmed" : "pending");
+
+                const string applyCouponUpdateSql = @"
+                    UPDATE bookings
+                    SET coupon_id = @CouponId,
+                        coupon_code_snapshot = @CouponCodeSnapshot,
+                        coupon_discount_amount = @CouponDiscountAmount,
+                        total_price = @TotalPrice,
+                        status = @Status
+                    WHERE id = @Id;";
+
+                await connection.ExecuteAsync(new CommandDefinition(
+                    applyCouponUpdateSql,
+                    new
+                    {
+                        booking.Id,
+                        booking.CouponId,
+                        booking.CouponCodeSnapshot,
+                        booking.CouponDiscountAmount,
+                        booking.TotalPrice,
+                        booking.Status
+                    },
+                    transaction,
+                    cancellationToken: ct));
+
+                if (payment != null)
+                {
+                    payment.PaymentType = payment.Amount >= booking.TotalPrice ? "full" : "deposit";
+                }
+            }
 
             // 6. Registrar pago o seña inicial si corresponde
             if (payment != null)
@@ -1002,6 +1096,17 @@ public sealed class BookingRepository : IBookingRepository
                     transaction,
                     cancellationToken: ct));
             }
+
+            // Q4-A: Restaurar automáticamente el uso de cupón si este turno tenía uno aplicado
+            await _couponRepository.ReleaseByBookingsInTransactionAsync(
+                connection,
+                transaction,
+                complexId,
+                [bookingId],
+                userId,
+                now,
+                reason,
+                ct);
 
             await transaction.CommitAsync(ct);
             return true;
@@ -1497,7 +1602,8 @@ public sealed class BookingRepository : IBookingRepository
         Customer? customer,
         RecurringBookingRule recurringRule,
         bool skipConflicts,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? couponCode = null)
     {
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
@@ -1723,13 +1829,15 @@ public sealed class BookingRepository : IBookingRepository
             const string insertBookingSql = @"
                 INSERT INTO bookings (
                     id, complex_id, court_id, sport_id, customer_id, customer_name, customer_phone,
-                    customer_email, start_time_utc, end_time_utc, total_price, deposit_amount,
-                    status, expires_at_utc, is_recurring, recurring_group_id, notes,
+                    customer_email, start_time_utc, end_time_utc, total_price, original_price,
+                    quick_discount_percent, coupon_id, coupon_code_snapshot, coupon_discount_amount,
+                    deposit_amount, status, expires_at_utc, is_recurring, recurring_group_id, notes,
                     created_at, created_by, updated_at, updated_by
                 ) VALUES (
                     @Id, @ComplexId, @CourtId, @SportId, @CustomerId, @CustomerName, @CustomerPhone,
-                    @CustomerEmail, @StartTimeUtc, @EndTimeUtc, @TotalPrice, @DepositAmount,
-                    @Status, @ExpiresAtUtc, @IsRecurring, @RecurringGroupId, @Notes,
+                    @CustomerEmail, @StartTimeUtc, @EndTimeUtc, @TotalPrice, @OriginalPrice,
+                    @QuickDiscountPercent, @CouponId, @CouponCodeSnapshot, @CouponDiscountAmount,
+                    @DepositAmount, @Status, @ExpiresAtUtc, @IsRecurring, @RecurringGroupId, @Notes,
                     @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
                 );";
 
@@ -1739,6 +1847,83 @@ public sealed class BookingRepository : IBookingRepository
                 primaryBooking,
                 transaction,
                 cancellationToken: ct));
+
+            // Q9: Si la tanda semanal incluye cupón, se aplica únicamente al primer turno (k = 0)
+            if (!string.IsNullOrWhiteSpace(couponCode))
+            {
+                if (!primaryBooking.CustomerId.HasValue)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: "No se pudo identificar el cliente del turno para aplicar el cupón.");
+                }
+
+                var redemption = await _couponRepository.RedeemInTransactionAsync(
+                    connection,
+                    transaction,
+                    primaryBooking.ComplexId,
+                    couponCode,
+                    primaryBooking.Id,
+                    primaryBooking.CustomerId.Value,
+                    primaryBooking.SportId,
+                    primaryBooking.TotalPrice,
+                    primaryBooking.CreatedBy ?? Guid.Empty,
+                    primaryBooking.CreatedAt,
+                    ct);
+
+                if (!redemption.Success || !redemption.CouponId.HasValue)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: redemption.ErrorMessage ?? "El cupón no pudo aplicarse al primer turno de la tanda.");
+                }
+
+                if (primaryBooking.DepositAmount > redemption.FinalPrice)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: $"El monto de la seña (${primaryBooking.DepositAmount:N0}) supera el valor final con cupón (${redemption.FinalPrice:N0}).");
+                }
+
+                primaryBooking.CouponId = redemption.CouponId.Value;
+                primaryBooking.CouponCodeSnapshot = redemption.CouponCode;
+                primaryBooking.CouponDiscountAmount = redemption.DiscountApplied;
+                primaryBooking.TotalPrice = redemption.FinalPrice;
+                primaryBooking.Status = primaryBooking.DepositAmount >= primaryBooking.TotalPrice
+                    ? "confirmed"
+                    : (primaryBooking.DepositAmount > 0 ? "confirmed" : "pending");
+
+                const string updatePrimaryCouponSql = @"
+                    UPDATE bookings
+                    SET coupon_id = @CouponId,
+                        coupon_code_snapshot = @CouponCodeSnapshot,
+                        coupon_discount_amount = @CouponDiscountAmount,
+                        total_price = @TotalPrice,
+                        status = @Status
+                    WHERE id = @Id;";
+
+                await connection.ExecuteAsync(new CommandDefinition(
+                    updatePrimaryCouponSql,
+                    new
+                    {
+                        primaryBooking.Id,
+                        primaryBooking.CouponId,
+                        primaryBooking.CouponCodeSnapshot,
+                        primaryBooking.CouponDiscountAmount,
+                        primaryBooking.TotalPrice,
+                        primaryBooking.Status
+                    },
+                    transaction,
+                    cancellationToken: ct));
+
+                if (initialPayment != null)
+                {
+                    initialPayment.PaymentType = initialPayment.Amount >= primaryBooking.TotalPrice ? "full" : "deposit";
+                }
+            }
 
             if (initialPayment != null)
             {
@@ -1760,8 +1945,8 @@ public sealed class BookingRepository : IBookingRepository
                     cancellationToken: ct));
             }
 
-            // Insertar turnos 2..N como reservas reales independientes (sin seña inicial)
-            var followUpStatus = primaryBooking.TotalPrice <= 0m ? "confirmed" : "pending";
+            // Insertar turnos 2..N como reservas reales independientes (sin cupón ni seña inicial; Q9)
+            var followUpStatus = recurringRule.Price <= 0m ? "confirmed" : "pending";
             for (var i = 1; i < validSlots.Count; i++)
             {
                 var followUp = new Booking
@@ -1776,7 +1961,12 @@ public sealed class BookingRepository : IBookingRepository
                     CustomerEmail = primaryBooking.CustomerEmail,
                     StartTimeUtc = validSlots[i].StartTimeUtc,
                     EndTimeUtc = validSlots[i].EndTimeUtc,
-                    TotalPrice = primaryBooking.TotalPrice,
+                    TotalPrice = recurringRule.Price,
+                    OriginalPrice = primaryBooking.QuickDiscountPercent.HasValue ? primaryBooking.OriginalPrice : null,
+                    QuickDiscountPercent = primaryBooking.QuickDiscountPercent,
+                    CouponId = null,
+                    CouponCodeSnapshot = null,
+                    CouponDiscountAmount = 0m,
                     DepositAmount = 0m,
                     Status = followUpStatus,
                     IsRecurring = true,
@@ -2202,8 +2392,214 @@ public sealed class BookingRepository : IBookingRepository
                 }
             }
 
+            // Q4-A: Liberar cupones aplicados en los turnos futuros cancelados de la tanda
+            await _couponRepository.ReleaseByBookingsInTransactionAsync(
+                connection,
+                transaction,
+                complexId,
+                targetIds,
+                userId,
+                now,
+                reason,
+                ct);
+
             await transaction.CommitAsync(ct);
             return targets.Count;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<BookingWriteResult> ApplyCouponToBookingAsync(
+        Guid bookingId,
+        Guid complexId,
+        string couponCode,
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        try
+        {
+            const string lockBookingSql = @"
+                SELECT
+                    id AS Id,
+                    complex_id AS ComplexId,
+                    court_id AS CourtId,
+                    sport_id AS SportId,
+                    customer_id AS CustomerId,
+                    customer_name AS CustomerName,
+                    customer_phone AS CustomerPhone,
+                    customer_email AS CustomerEmail,
+                    total_price AS TotalPrice,
+                    original_price AS OriginalPrice,
+                    quick_discount_percent AS QuickDiscountPercent,
+                    coupon_id AS CouponId,
+                    coupon_code_snapshot AS CouponCodeSnapshot,
+                    coupon_discount_amount AS CouponDiscountAmount,
+                    deposit_amount AS DepositAmount,
+                    status AS Status,
+                    tournament_match_id AS TournamentMatchId,
+                    event_id AS EventId
+                FROM bookings
+                WHERE id = @BookingId
+                  AND complex_id = @ComplexId
+                  AND deleted_at IS NULL
+                FOR UPDATE;";
+
+            var booking = await connection.QueryFirstOrDefaultAsync<Booking>(new CommandDefinition(
+                lockBookingSql,
+                new { BookingId = bookingId, ComplexId = complexId },
+                transaction,
+                cancellationToken: ct));
+
+            if (booking is null)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(BookingWriteStatus.NotFound);
+            }
+
+            if (booking.Status is "cancelled" or "blocked" or "expired")
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: "No se puede aplicar un cupón a un turno cancelado, vencido o a un bloqueo operativo.");
+            }
+
+            if (booking.TournamentMatchId.HasValue || booking.EventId.HasValue)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: "Los cupones solo aplican a turnos individuales o fechas de tandas semanales, no a partidos de torneo ni eventos.");
+            }
+
+            if (booking.CouponId.HasValue)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: "Este turno ya posee un cupón de descuento aplicado.");
+            }
+
+            // Resolver o crear el cliente si es una reserva histórica sin customer_id vinculado
+            var resolvedCustomerId = booking.CustomerId;
+            if (!resolvedCustomerId.HasValue)
+            {
+                const string lookupCustomerSql = @"
+                    SELECT id
+                    FROM customers
+                    WHERE complex_id = @ComplexId
+                      AND phone = @Phone
+                      AND deleted_at IS NULL
+                    LIMIT 1;";
+
+                resolvedCustomerId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                    lookupCustomerSql,
+                    new { ComplexId = complexId, Phone = booking.CustomerPhone },
+                    transaction,
+                    cancellationToken: ct));
+
+                if (!resolvedCustomerId.HasValue)
+                {
+                    var newCustomerId = Guid.NewGuid();
+                    const string insertCustomerSql = @"
+                        INSERT INTO customers (
+                            id, complex_id, customer_type, name, phone, email, is_active,
+                            created_at, created_by, updated_at, updated_by
+                        ) VALUES (
+                            @Id, @ComplexId, 'individual', @Name, @Phone, @Email, TRUE,
+                            @Now, @UserId, @Now, @UserId
+                        );";
+
+                    await connection.ExecuteAsync(new CommandDefinition(
+                        insertCustomerSql,
+                        new
+                        {
+                            Id = newCustomerId,
+                            ComplexId = complexId,
+                            Name = booking.CustomerName,
+                            Phone = booking.CustomerPhone,
+                            Email = booking.CustomerEmail,
+                            Now = now,
+                            UserId = userId
+                        },
+                        transaction,
+                        cancellationToken: ct));
+
+                    resolvedCustomerId = newCustomerId;
+                }
+            }
+
+            var redemption = await _couponRepository.RedeemInTransactionAsync(
+                connection,
+                transaction,
+                complexId,
+                couponCode,
+                booking.Id,
+                resolvedCustomerId.Value,
+                booking.SportId,
+                booking.TotalPrice,
+                userId,
+                now,
+                ct);
+
+            if (!redemption.Success || !redemption.CouponId.HasValue)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: redemption.ErrorMessage ?? "El cupón no pudo aplicarse al turno.");
+            }
+
+            if (booking.DepositAmount > redemption.FinalPrice)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: $"No se puede aplicar el cupón porque el valor final (${redemption.FinalPrice:N0}) resultaría menor a lo ya abonado (${booking.DepositAmount:N0}).");
+            }
+
+            var nextStatus = booking.DepositAmount >= redemption.FinalPrice ? "confirmed" : booking.Status;
+
+            const string updateBookingSql = @"
+                UPDATE bookings
+                SET customer_id = @CustomerId,
+                    original_price = COALESCE(original_price, total_price),
+                    coupon_id = @CouponId,
+                    coupon_code_snapshot = @CouponCodeSnapshot,
+                    coupon_discount_amount = @CouponDiscountAmount,
+                    total_price = @FinalPrice,
+                    status = @NextStatus,
+                    updated_at = @Now,
+                    updated_by = @UserId
+                WHERE id = @BookingId;";
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                updateBookingSql,
+                new
+                {
+                    BookingId = booking.Id,
+                    CustomerId = resolvedCustomerId.Value,
+                    CouponId = redemption.CouponId.Value,
+                    CouponCodeSnapshot = redemption.CouponCode,
+                    CouponDiscountAmount = redemption.DiscountApplied,
+                    redemption.FinalPrice,
+                    NextStatus = nextStatus,
+                    Now = now,
+                    UserId = userId
+                },
+                transaction,
+                cancellationToken: ct));
+
+            await transaction.CommitAsync(ct);
+            return new BookingWriteResult(BookingWriteStatus.Success);
         }
         catch
         {

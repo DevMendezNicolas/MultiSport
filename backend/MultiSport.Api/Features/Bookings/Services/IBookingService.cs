@@ -56,6 +56,13 @@ public interface IBookingService
         RescheduleBookingRequest request,
         CancellationToken ct);
 
+    Task<Results<Ok<BookingResponse>, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ApplyCouponToBookingAsync(
+        Guid bookingId,
+        Guid complexId,
+        Guid userId,
+        ApplyCouponToBookingRequest request,
+        CancellationToken ct);
+
     Task<Results<Ok<ExtendRecurringSeriesResponse>, NotFound, Conflict<ProblemDetails>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ExtendRecurringSeriesAsync(
         Guid groupId,
         Guid complexId,

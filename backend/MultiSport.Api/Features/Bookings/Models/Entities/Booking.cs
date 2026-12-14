@@ -13,6 +13,11 @@ public class Booking
     public DateTimeOffset StartTimeUtc { get; set; }
     public DateTimeOffset EndTimeUtc { get; set; }
     public decimal TotalPrice { get; set; }
+    public decimal? OriginalPrice { get; set; }
+    public int? QuickDiscountPercent { get; set; }
+    public Guid? CouponId { get; set; }
+    public string? CouponCodeSnapshot { get; set; }
+    public decimal CouponDiscountAmount { get; set; }
     public decimal DepositAmount { get; set; }
     public string Status { get; set; } = "pending";
     public DateTimeOffset? ExpiresAtUtc { get; set; }
