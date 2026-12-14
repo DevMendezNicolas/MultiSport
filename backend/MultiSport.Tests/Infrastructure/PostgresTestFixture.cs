@@ -85,6 +85,10 @@ public static class PostgresTestEnvironment
         await conn.ExecuteAsync("DELETE FROM courts WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM complex_sports WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM sports WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM refresh_tokens WHERE user_id IN (SELECT id FROM users WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM password_reset_tokens WHERE user_id IN (SELECT id FROM users WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM email_verification_tokens WHERE user_id IN (SELECT id FROM users WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM users WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM complexes WHERE id = @ComplexId;", new { ComplexId = complexId });
     }
 
