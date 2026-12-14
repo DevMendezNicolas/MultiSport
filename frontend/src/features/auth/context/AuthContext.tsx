@@ -1,6 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { authApi } from '../api/authApi'
-import type { AuthResponse, LoginPayload, RegisterComplexPayload, RegisterSuccessResponse, UserInfoDto } from '../types'
+import type {
+  AuthResponse,
+  ChangePasswordPayload,
+  LoginPayload,
+  RegisterComplexPayload,
+  RegisterSuccessResponse,
+  UserInfoDto,
+} from '../types'
 import { AuthContext, type AuthContextType } from './authContextDef'
 import {
   getAccessToken,
@@ -169,6 +176,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }
 
+  const changePassword = async (payload: ChangePasswordPayload): Promise<void> => {
+    await authApi.changePassword(payload)
+    startSessionTermination()
+    clearActivityTimestamp()
+    setUser(null)
+    setToken(null)
+    setAccessToken(null)
+    queryClient.clear()
+    broadcastLogout()
+  }
+
   const value: AuthContextType = {
     user,
     accessToken,
@@ -177,6 +195,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     login,
     register,
     logout,
+    changePassword,
     refreshSession,
     handleSessionExpired,
   }
