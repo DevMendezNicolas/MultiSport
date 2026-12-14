@@ -122,7 +122,7 @@ public sealed class CustomerIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task BookingWithSamePhone_DoesNotOverwriteMasterCustomerName_AndAppearsInHistoryWithEvents()
     {
-        var sportId = await PostgresTestEnvironment.EnsureSportAsync(_factory, "Fútbol 5");
+        var sportId = await PostgresTestEnvironment.EnsureSportAsync(_factory, "Futbol 5");
         var courtId = await PostgresTestEnvironment.CreateTestCourtAsync(_factory, _complexA, "Cancha Historial");
         var csId = await PostgresTestEnvironment.AddCourtSportAsync(_factory, courtId, sportId, 20000m, 60);
         // Lunes (1) 09:00 a 23:00

@@ -202,6 +202,36 @@ public sealed class ComplexSportsIntegrationTests : IAsyncLifetime
         Assert.IsType<Created<ComplexSportItemResponse>>(recreateRes.Result);
     }
 
+    [Fact]
+    public async Task BaseCatalog_IncludesFutsalNatacionHockey_HasNoAccentDuplicates_AndRejectsAccentedConflicts()
+    {
+        var catalogA = await _sportService.GetCatalogAsync(_complexA, CancellationToken.None);
+        var enabledNames = catalogA.Value!.EnabledSports.Select(s => s.Name).ToList();
+
+        Assert.Contains("Futbol 5", enabledNames);
+        Assert.Contains("Futsal", enabledNames);
+        Assert.Contains("Natacion", enabledNames);
+        Assert.Contains("Hockey", enabledNames);
+        Assert.DoesNotContain("Fútbol 5", enabledNames);
+
+        // EnsureSportAsync con tilde debe resolver el UUID canónico de Futbol 5 sin duplicar
+        var resolvedF5 = await PostgresTestEnvironment.EnsureSportAsync(_factory, "Fútbol 5");
+        Assert.Equal(Guid.Parse("608029c8-745f-4841-8bbc-5cb413c92917"), resolvedF5);
+
+        // Crear deportes propios con tilde sobre nombres base debe devolverse como 409 Conflict
+        var conflictFutbol = await _sportService.CreateCustomSportAsync(
+            _complexA, _userA, new CreateCustomSportRequest("Fútbol 5", 10), CancellationToken.None);
+        Assert.IsType<Conflict<ProblemDetails>>(conflictFutbol.Result);
+
+        var conflictNatacion = await _sportService.CreateCustomSportAsync(
+            _complexA, _userA, new CreateCustomSportRequest("Natación", 1), CancellationToken.None);
+        Assert.IsType<Conflict<ProblemDetails>>(conflictNatacion.Result);
+
+        var conflictPadel = await _sportService.CreateCustomSportAsync(
+            _complexA, _userA, new CreateCustomSportRequest("Pádel", 4), CancellationToken.None);
+        Assert.IsType<Conflict<ProblemDetails>>(conflictPadel.Result);
+    }
+
     private static CreateTournamentRequest BuildTournamentRequest(Guid sportId, string name) =>
         new(
             SportId: sportId,

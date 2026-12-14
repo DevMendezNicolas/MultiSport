@@ -47,7 +47,7 @@ public sealed class CustomerSortingAndMetricsIntegrationTests : IAsyncLifetime
         _complexA = await PostgresTestEnvironment.CreateTestComplexAsync(_factory, "sortA");
         _complexB = await PostgresTestEnvironment.CreateTestComplexAsync(_factory, "sortB");
         _userId = Guid.NewGuid();
-        _sportId = await PostgresTestEnvironment.EnsureSportAsync(_factory, "Fútbol 5");
+        _sportId = await PostgresTestEnvironment.EnsureSportAsync(_factory, "Futbol 5");
 
         _courtA1 = await PostgresTestEnvironment.CreateTestCourtAsync(_factory, _complexA, "Cancha Sort 1");
         _courtA2 = await PostgresTestEnvironment.CreateTestCourtAsync(_factory, _complexA, "Cancha Sort 2");

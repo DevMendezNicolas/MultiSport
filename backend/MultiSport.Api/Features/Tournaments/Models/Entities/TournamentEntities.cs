@@ -64,7 +64,8 @@ public static class TournamentConstants
             normalized.Contains("futsal", StringComparison.Ordinal) ||
             normalized.Contains("football", StringComparison.Ordinal) ||
             normalized.Contains("handball", StringComparison.Ordinal) ||
-            normalized.Contains("balonmano", StringComparison.Ordinal))
+            normalized.Contains("balonmano", StringComparison.Ordinal) ||
+            normalized.Contains("hockey", StringComparison.Ordinal))
         {
             return FootballAndHandballEventTypes;
         }

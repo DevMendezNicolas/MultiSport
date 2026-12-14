@@ -47,7 +47,7 @@ public sealed class EventIntegrationTests : IAsyncLifetime
         _complexA = await PostgresTestEnvironment.CreateTestComplexAsync(_factory, "evA");
         _complexB = await PostgresTestEnvironment.CreateTestComplexAsync(_factory, "evB");
         _userId = Guid.NewGuid();
-        _sportF5 = await PostgresTestEnvironment.EnsureSportAsync(_factory, "Fútbol 5");
+        _sportF5 = await PostgresTestEnvironment.EnsureSportAsync(_factory, "Futbol 5");
 
         _court1 = await PostgresTestEnvironment.CreateTestCourtAsync(_factory, _complexA, "Cancha Norte");
         _court2 = await PostgresTestEnvironment.CreateTestCourtAsync(_factory, _complexA, "Cancha Sur");

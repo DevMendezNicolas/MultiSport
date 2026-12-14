@@ -171,7 +171,7 @@ public sealed class SportRepository : ISportRepository
             WHERE s.deleted_at IS NULL
               AND s.is_active = TRUE
               AND (s.complex_id IS NULL OR s.complex_id = @ComplexId)
-              AND LOWER(BTRIM(s.name)) = LOWER(BTRIM(@Name))
+              AND LOWER(BTRIM(public.immutable_unaccent(s.name))) = LOWER(BTRIM(public.immutable_unaccent(@Name)))
               AND (@ExcludeSportId::uuid IS NULL OR s.id <> @ExcludeSportId)
             LIMIT 1;";
 

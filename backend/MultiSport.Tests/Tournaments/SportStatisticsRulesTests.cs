@@ -71,6 +71,18 @@ public sealed class SportStatisticsRulesTests
     }
 
     [Fact]
+    public void Hockey_AllowsGoalsAndCards_AndRejectsPoint()
+    {
+        var allowed = TournamentConstants.GetAllowedEventTypesForSport("Hockey");
+
+        Assert.Equal(4, allowed.Count);
+        Assert.True(TournamentConstants.IsEventTypeAllowedForSport("Hockey", "goal"));
+        Assert.True(TournamentConstants.IsEventTypeAllowedForSport("Hockey", "yellow_card"));
+        Assert.True(TournamentConstants.IsEventTypeAllowedForSport("Hockey", "red_card"));
+        Assert.False(TournamentConstants.IsEventTypeAllowedForSport("Hockey", "point"));
+    }
+
+    [Fact]
     public void UndefinedSport_DoesNotSilentlyReuseFootballEvents()
     {
         var allowed = TournamentConstants.GetAllowedEventTypesForSport("Ajedrez");
