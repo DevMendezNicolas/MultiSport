@@ -6,7 +6,8 @@ public sealed record RegisterComplexRequest(
     string Name,
     string Email,
     string Password,
-    string ConfirmPassword
+    string ConfirmPassword,
+    bool AcceptedTerms = false
 );
 
 public sealed class RegisterComplexRequestValidator : AbstractValidator<RegisterComplexRequest>
@@ -32,5 +33,8 @@ public sealed class RegisterComplexRequestValidator : AbstractValidator<Register
 
         RuleFor(x => x.ConfirmPassword)
             .Equal(x => x.Password).WithMessage("Las contraseñas no coinciden.");
+
+        RuleFor(x => x.AcceptedTerms)
+            .Equal(true).WithMessage("Debés aceptar los Términos y Condiciones y la Política de Privacidad.");
     }
 }

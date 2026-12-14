@@ -63,9 +63,9 @@ public sealed class AuthRepository : IAuthRepository
 
         const string insertUserSql = @"
             INSERT INTO users (
-                id, complex_id, email, password_hash, role, is_active, is_email_verified, email_verified_at_utc, failed_login_attempts, created_at, updated_at
+                id, complex_id, email, password_hash, role, is_active, is_email_verified, email_verified_at_utc, terms_accepted_at_utc, privacy_accepted_at_utc, terms_version, failed_login_attempts, created_at, updated_at
             ) VALUES (
-                @Id, @ComplexId, @Email, @PasswordHash, @Role, @IsActive, @IsEmailVerified, @EmailVerifiedAtUtc, @FailedLoginAttempts, @CreatedAt, @UpdatedAt
+                @Id, @ComplexId, @Email, @PasswordHash, @Role, @IsActive, @IsEmailVerified, @EmailVerifiedAtUtc, @TermsAcceptedAtUtc, @PrivacyAcceptedAtUtc, @TermsVersion, @FailedLoginAttempts, @CreatedAt, @UpdatedAt
             );";
 
         await connection.ExecuteAsync(new CommandDefinition(
@@ -80,6 +80,9 @@ public sealed class AuthRepository : IAuthRepository
                 user.IsActive,
                 user.IsEmailVerified,
                 user.EmailVerifiedAtUtc,
+                user.TermsAcceptedAtUtc,
+                user.PrivacyAcceptedAtUtc,
+                user.TermsVersion,
                 user.FailedLoginAttempts,
                 user.CreatedAt,
                 user.UpdatedAt

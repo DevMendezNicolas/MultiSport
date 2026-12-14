@@ -20,6 +20,7 @@ namespace MultiSport.Api.Features.Auth.Services;
 public sealed class AuthService : IAuthService
 {
     private const string RefreshTokenCookieName = "refreshToken";
+    public const string CurrentTermsVersion = "2026.12";
     private readonly IAuthRepository _repository;
     private readonly IConfiguration _configuration;
     private readonly IEmailService _emailService;
@@ -85,6 +86,9 @@ public sealed class AuthService : IAuthService
             IsActive = true,
             IsEmailVerified = false,
             EmailVerifiedAtUtc = null,
+            TermsAcceptedAtUtc = now,
+            PrivacyAcceptedAtUtc = now,
+            TermsVersion = CurrentTermsVersion,
             FailedLoginAttempts = 0,
             CreatedAt = now,
             UpdatedAt = now

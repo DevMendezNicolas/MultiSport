@@ -10,6 +10,9 @@ public sealed class User
     public bool IsActive { get; init; } = true;
     public bool IsEmailVerified { get; init; }
     public DateTimeOffset? EmailVerifiedAtUtc { get; init; }
+    public DateTimeOffset? TermsAcceptedAtUtc { get; init; }
+    public DateTimeOffset? PrivacyAcceptedAtUtc { get; init; }
+    public string? TermsVersion { get; init; }
     public int FailedLoginAttempts { get; init; }
     public DateTimeOffset? LockoutEndUtc { get; init; }
     public DateTimeOffset? LastLoginAtUtc { get; init; }
