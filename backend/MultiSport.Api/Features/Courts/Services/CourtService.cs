@@ -67,6 +67,7 @@ public sealed class CourtService : ICourtService
             ComplexId = complexId,
             Name = normalizedName,
             SurfaceType = request.SurfaceType.Trim(),
+            ImageKey = CourtImageCatalog.NormalizeOrDefault(request.ImageKey),
             IsCovered = request.IsCovered,
             HasLighting = request.HasLighting,
             IsActive = true,
@@ -138,7 +139,8 @@ public sealed class CourtService : ICourtService
             DurationMinutes: firstSport?.DurationMinutes ?? request.DurationMinutes,
             IsActive: court.IsActive,
             Sports: sportsResponseList,
-            CreatedAt: court.CreatedAt
+            CreatedAt: court.CreatedAt,
+            ImageKey: court.ImageKey
         );
 
         return TypedResults.Created($"/api/v1/courts/{court.Id}", courtResponse);
@@ -180,7 +182,8 @@ public sealed class CourtService : ICourtService
             DurationMinutes: firstSport?.DurationMinutes ?? 60,
             IsActive: court.IsActive,
             Sports: sportsResponseList,
-            CreatedAt: court.CreatedAt
+            CreatedAt: court.CreatedAt,
+            ImageKey: court.ImageKey
         );
 
         return TypedResults.Ok(response);
@@ -257,6 +260,9 @@ public sealed class CourtService : ICourtService
             ComplexId = complexId,
             Name = normalizedName,
             SurfaceType = request.SurfaceType.Trim(),
+            ImageKey = string.IsNullOrWhiteSpace(request.ImageKey)
+                ? existingCourt.ImageKey
+                : CourtImageCatalog.NormalizeOrDefault(request.ImageKey),
             IsCovered = request.IsCovered,
             HasLighting = request.HasLighting,
             IsActive = existingCourt.IsActive,
@@ -338,7 +344,8 @@ public sealed class CourtService : ICourtService
             DurationMinutes: firstSport?.DurationMinutes ?? request.DurationMinutes,
             IsActive: updatedCourt.IsActive,
             Sports: sportsResponseList,
-            CreatedAt: updatedCourt.CreatedAt
+            CreatedAt: updatedCourt.CreatedAt,
+            ImageKey: updatedCourt.ImageKey
         );
 
         return TypedResults.Ok(courtResponse);
@@ -438,7 +445,8 @@ public sealed class CourtService : ICourtService
                 DurationMinutes: firstSport?.DurationMinutes ?? 60,
                 IsActive: court.IsActive,
                 Sports: sportsResponseList,
-                CreatedAt: court.CreatedAt
+                CreatedAt: court.CreatedAt,
+                ImageKey: court.ImageKey
             ));
         }
 

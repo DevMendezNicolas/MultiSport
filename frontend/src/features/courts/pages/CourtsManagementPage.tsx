@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { CourtImageFrame } from '../components/CourtImageFrame'
-import { resolveCourtImage } from '../components/CourtVisualSystem'
+import { resolveCourtVisualByKey } from '../components/CourtVisualSystem'
 import { CreateCourtForm } from '../components/CreateCourtForm'
 import { DeleteCourtSheet } from '../components/DeleteCourtSheet'
 import { useCourts } from '../hooks/useCourts'
@@ -296,8 +296,7 @@ export const CourtsManagementPage: React.FC = () => {
                   )
                 ).sort((a, b) => (a === 0 ? 7 : a) - (b === 0 ? 7 : b))
 
-                const primarySport = court.sports[0]?.sportName || ''
-                const visual = resolveCourtImage(primarySport, court.surfaceType)
+                const visual = resolveCourtVisualByKey(court.imageKey)
 
                 return (
                   <article
@@ -307,8 +306,9 @@ export const CourtsManagementPage: React.FC = () => {
                     <CourtImageFrame
                       src={visual.imageUrl}
                       alt={visual.caption}
-                      fallbackLabel={court.surfaceType}
+                      fallbackLabel={visual.label}
                       loading="lazy"
+                      fit={visual.kind === 'sticker' ? 'contain' : 'cover'}
                       className="border-b border-[#31343E]"
                       imgClassName="transition-transform duration-500 group-hover:scale-105"
                     />
@@ -384,34 +384,37 @@ export const CourtsManagementPage: React.FC = () => {
                     </div>
 
                     {/* Barra de Acciones de Administración */}
-                    <div className="pt-4 border-t border-[#31343E] flex items-center justify-between gap-2">
+                    <div className="pt-4 border-t border-[#31343E] flex flex-wrap items-center gap-2">
                       <button
                         type="button"
                         onClick={() => navigate(`/admin/bookings?courtId=${court.id}`)}
                         title="Ver agenda de reservas de esta cancha"
-                        className="flex-1 min-h-[44px] px-3 py-2 bg-[#258653]/15 hover:bg-[#258653]/25 text-emerald-400 border border-[#258653]/40 rounded-xl text-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        className="flex-1 min-w-[140px] min-h-[44px] px-3 py-2 bg-[#258653]/15 hover:bg-[#258653]/25 text-emerald-400 border border-[#258653]/40 rounded-xl text-sm font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
-                        <Calendar className="h-4 w-4" strokeWidth={2} />
-                        <span>Ver Agenda</span>
+                        <Calendar className="h-4 w-4 shrink-0" strokeWidth={2} />
+                        <span>Ver agenda</span>
                       </button>
 
-                      <button
-                        type="button"
-                        onClick={() => handleOpenEdit(court.id)}
-                        className="flex-1 min-h-[44px] px-3 py-2 bg-[#22242B] border border-[#31343E] hover:bg-[#2d3039] text-[#F2F3F5] rounded-xl text-sm font-bold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <SlidersHorizontal className="h-4 w-4" strokeWidth={2} />
-                        <span>Modificar</span>
-                      </button>
+                      <div className="flex items-center gap-2 flex-1 min-w-[165px]">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEdit(court.id)}
+                          className="flex-1 min-h-[44px] px-3 py-2 bg-[#22242B] border border-[#31343E] hover:bg-[#2d3039] text-[#F2F3F5] rounded-xl text-sm font-bold whitespace-nowrap inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <SlidersHorizontal className="h-4 w-4 shrink-0" strokeWidth={2} />
+                          <span>Modificar</span>
+                        </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setDeletingCourt(court)}
-                        title="Dar de baja cancha"
-                        className="min-h-[44px] min-w-[44px] px-3 py-2 bg-[#22242B] border border-[#31343E] hover:border-red-500/50 hover:bg-red-950/30 text-[#9497A1] hover:text-red-400 rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" strokeWidth={2} />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingCourt(court)}
+                          title="Dar de baja cancha"
+                          aria-label={`Dar de baja ${court.name}`}
+                          className="min-h-[44px] min-w-[44px] shrink-0 px-3 py-2 bg-[#22242B] border border-[#31343E] hover:border-red-500/50 hover:bg-red-950/30 text-[#9497A1] hover:text-red-400 rounded-xl inline-flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" strokeWidth={2} />
+                        </button>
+                      </div>
                     </div>
                     </div>
                   </article>

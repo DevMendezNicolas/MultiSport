@@ -1,6 +1,7 @@
 using FluentValidation;
 using MultiSport.Api.Common;
 using MultiSport.Api.Features.Courts.Models.Dtos;
+using MultiSport.Api.Features.Courts.Models.Entities;
 
 namespace MultiSport.Api.Features.Courts.Validators;
 
@@ -15,6 +16,10 @@ public sealed class UpdateCourtRequestValidator : AbstractValidator<UpdateCourtR
         RuleFor(x => x.SurfaceType)
             .NotEmpty().WithMessage("El tipo de superficie es requerido.")
             .MaximumLength(50).WithMessage("El tipo de superficie no puede exceder 50 caracteres.");
+
+        RuleFor(x => x.ImageKey)
+            .Must(CourtImageCatalog.IsValidOrEmpty)
+            .WithMessage("La imagen de cancha seleccionada no pertenece al catálogo habilitado.");
 
         RuleFor(x => x.BasePrice)
             .GreaterThanOrEqualTo(0).WithMessage("El precio base de la cancha no puede ser negativo.");

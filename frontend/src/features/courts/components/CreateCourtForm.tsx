@@ -20,8 +20,13 @@ import {
   type CourtPricingTierPayload,
   type CourtSportConfigPayload,
 } from '../types'
+import { CourtImagePicker } from './CourtImagePicker'
 import { CourtImagePreview } from './CourtImagePreview'
-import { SURFACE_OPTIONS } from './CourtVisualSystem'
+import {
+  DEFAULT_COURT_IMAGE_KEY,
+  SURFACE_OPTIONS,
+  type CourtImageKey,
+} from './CourtVisualSystem'
 import { PricingTiersEditor, QUARTER_HOUR_TIME_OPTIONS } from './PricingTiersEditor'
 
 const DAYS_OF_WEEK = [
@@ -76,6 +81,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
   const [formData, setFormData] = useState<{
     name: string
     surfaceType: string
+    imageKey: CourtImageKey
     isCovered: boolean
     hasLighting: boolean
     basePrice: number
@@ -84,6 +90,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
   }>({
     name: '',
     surfaceType: SURFACE_OPTIONS[0],
+    imageKey: DEFAULT_COURT_IMAGE_KEY,
     isCovered: false,
     hasLighting: true,
     basePrice: 20000,
@@ -670,6 +677,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
     const payload: CreateCourtPayload = {
       name: formData.name.trim(),
       surfaceType: formData.surfaceType,
+      imageKey: formData.imageKey,
       isCovered: formData.isCovered,
       hasLighting: formData.hasLighting,
       basePrice: effectiveRootBasePrice,
@@ -691,6 +699,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
       setFormData({
         name: '',
         surfaceType: SURFACE_OPTIONS[0],
+        imageKey: DEFAULT_COURT_IMAGE_KEY,
         isCovered: false,
         hasLighting: true,
         basePrice: 20000,
@@ -733,11 +742,6 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
       })
     }
   }
-
-  const firstSport = useMemo(() => {
-    if (formData.sportIds.length === 0) return undefined
-    return sports.find((s) => s.id === formData.sportIds[0])
-  }, [sports, formData.sportIds])
 
   const previewBasePrice = useMemo(() => {
     if (customizePricesBySport && formData.sportIds.length > 0) {
@@ -918,6 +922,11 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   </label>
                 </div>
               </div>
+
+              <CourtImagePicker
+                value={formData.imageKey}
+                onChange={(nextKey) => setFormData((prev) => ({ ...prev, imageKey: nextKey }))}
+              />
             </div>
           )}
 
@@ -939,9 +948,6 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                     Disciplinas Permitidas * ({formData.sportIds.length} seleccionadas)
                   </label>
                   <div className="flex items-center gap-3">
-                    <span className="text-sm font-mono text-[#9497A1]">
-                      La primera define la imagen de referencia
-                    </span>
                     <Link
                       to="/admin/sports"
                       className="text-sm font-semibold text-[#258653] hover:text-[#4ADE80] underline underline-offset-2 transition-colors"
@@ -957,7 +963,6 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {sports.map((sport) => {
                       const isSelected = formData.sportIds.includes(sport.id)
-                      const isPrimarySport = formData.sportIds[0] === sport.id
 
                       return (
                         <button
@@ -972,14 +977,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
                         >
                           <span className="truncate">{sport.name}</span>
                           {isSelected && (
-                            <span className="flex items-center gap-1">
-                              {isPrimarySport && (
-                                <span className="text-sm font-mono font-bold text-white bg-[#258653] px-1.5 py-0.5 rounded-md">
-                                  1°
-                                </span>
-                              )}
-                              <Check className="h-4 w-4 text-emerald-400" strokeWidth={3} />
-                            </span>
+                            <Check className="h-4 w-4 text-emerald-400 shrink-0" strokeWidth={3} />
                           )}
                         </button>
                       )
@@ -1449,7 +1447,7 @@ export const CreateCourtForm: React.FC<CreateCourtFormProps> = ({ onSuccess }) =
 
       <div className="lg:col-span-5 sticky top-6">
         <CourtImagePreview
-          firstSportName={firstSport?.name}
+          imageKey={formData.imageKey}
           surfaceType={formData.surfaceType}
           isCovered={formData.isCovered}
           hasLighting={formData.hasLighting}

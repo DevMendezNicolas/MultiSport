@@ -83,6 +83,7 @@ export interface CourtSportConfigPayload {
 export interface CreateCourtPayload {
   name: string
   surfaceType: string
+  imageKey: string
   isCovered: boolean
   hasLighting: boolean
   basePrice: number
@@ -95,6 +96,7 @@ export interface CreateCourtPayload {
 export interface UpdateCourtPayload {
   name: string
   surfaceType: string
+  imageKey: string
   isCovered: boolean
   hasLighting: boolean
   basePrice: number
@@ -129,6 +131,7 @@ export interface CourtResponse {
   complexId: string
   name: string
   surfaceType: string
+  imageKey: string
   isCovered: boolean
   hasLighting: boolean
   basePrice: number

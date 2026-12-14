@@ -7,6 +7,7 @@ export interface CourtImageFrameProps {
   alt: string
   fallbackLabel?: string
   loading?: 'eager' | 'lazy'
+  fit?: 'cover' | 'contain'
   className?: string
   imgClassName?: string
 }
@@ -16,6 +17,7 @@ export const CourtImageFrame: React.FC<CourtImageFrameProps> = ({
   alt,
   fallbackLabel,
   loading = 'lazy',
+  fit = 'cover',
   className,
   imgClassName,
 }) => {
@@ -25,7 +27,7 @@ export const CourtImageFrame: React.FC<CourtImageFrameProps> = ({
   return (
     <div
       className={cn(
-        'relative w-full aspect-video overflow-hidden bg-[#16181D]',
+        'relative w-full aspect-video overflow-hidden bg-[#16181D] flex items-center justify-center',
         className
       )}
     >
@@ -47,7 +49,11 @@ export const CourtImageFrame: React.FC<CourtImageFrameProps> = ({
           loading={loading}
           decoding="async"
           onError={() => setFailedSrc(src)}
-          className={cn('w-full h-full object-cover object-center', imgClassName)}
+          className={cn(
+            'w-full h-full object-center',
+            fit === 'contain' ? 'object-contain p-3 sm:p-4' : 'object-cover',
+            imgClassName
+          )}
         />
       )}
     </div>

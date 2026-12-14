@@ -13,7 +13,7 @@ import { useCourts } from '../hooks/useCourts'
 import { useDailyGrid } from '@/features/bookings/hooks/useBookings'
 import { getTodayLocalDateStr, utcToLocalParts } from '@/features/bookings/types/timeline.types'
 import { CourtImageFrame } from './CourtImageFrame'
-import { resolveCourtImage } from './CourtVisualSystem'
+import { resolveCourtVisualByKey } from './CourtVisualSystem'
 import type { CourtResponse } from '../types'
 import type { DailyGridCourtItem } from '@/features/bookings/types'
 
@@ -281,8 +281,7 @@ export const CourtOperationalCards: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {filteredCourts.map((court) => {
             const live = getCourtLiveState(court)
-            const primarySport = court.sports[0]?.sportName || ''
-            const visual = resolveCourtImage(primarySport, court.surfaceType)
+            const visual = resolveCourtVisualByKey(court.imageKey)
 
             return (
               <article
@@ -293,8 +292,9 @@ export const CourtOperationalCards: React.FC = () => {
                 <CourtImageFrame
                   src={visual.imageUrl}
                   alt={visual.caption}
-                  fallbackLabel={court.surfaceType}
+                  fallbackLabel={visual.label}
                   loading="lazy"
+                  fit={visual.kind === 'sticker' ? 'contain' : 'cover'}
                   className="border-b border-[#31343E] bg-[#17181C]"
                   imgClassName="transition-transform duration-700 group-hover:scale-105"
                 />

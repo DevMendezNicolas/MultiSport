@@ -27,8 +27,14 @@ import {
   type CourtSportConfigPayload,
   type UpdateCourtPayload,
 } from '../types'
+import { CourtImagePicker } from '../components/CourtImagePicker'
 import { CourtImagePreview } from '../components/CourtImagePreview'
-import { SURFACE_OPTIONS } from '../components/CourtVisualSystem'
+import {
+  DEFAULT_COURT_IMAGE_KEY,
+  normalizeCourtImageKey,
+  SURFACE_OPTIONS,
+  type CourtImageKey,
+} from '../components/CourtVisualSystem'
 import { PricingTiersEditor, QUARTER_HOUR_TIME_OPTIONS } from '../components/PricingTiersEditor'
 
 const DAYS_OF_WEEK = [
@@ -52,6 +58,7 @@ export const EditCourtPage: React.FC = () => {
   const [formData, setFormData] = useState<{
     name: string
     surfaceType: string
+    imageKey: CourtImageKey
     isCovered: boolean
     hasLighting: boolean
     basePrice: number
@@ -60,6 +67,7 @@ export const EditCourtPage: React.FC = () => {
   }>({
     name: '',
     surfaceType: SURFACE_OPTIONS[0],
+    imageKey: DEFAULT_COURT_IMAGE_KEY,
     isCovered: false,
     hasLighting: true,
     basePrice: 20000,
@@ -325,6 +333,7 @@ export const EditCourtPage: React.FC = () => {
     const initialForm = {
       name: court.name,
       surfaceType: court.surfaceType,
+      imageKey: normalizeCourtImageKey(court.imageKey),
       isCovered: court.isCovered,
       hasLighting: court.hasLighting,
       basePrice: refPrice,
@@ -761,6 +770,7 @@ export const EditCourtPage: React.FC = () => {
     const payload: UpdateCourtPayload = {
       name: formData.name.trim(),
       surfaceType: formData.surfaceType,
+      imageKey: formData.imageKey,
       isCovered: formData.isCovered,
       hasLighting: formData.hasLighting,
       basePrice: effectiveRootBasePrice,
@@ -804,11 +814,6 @@ export const EditCourtPage: React.FC = () => {
       })
     }
   }
-
-  const firstSport = useMemo(() => {
-    if (formData.sportIds.length === 0) return undefined
-    return sports.find((s) => s.id === formData.sportIds[0])
-  }, [sports, formData.sportIds])
 
   const previewBasePrice = useMemo(() => {
     if (customizePricesBySport && formData.sportIds.length > 0) {
@@ -959,6 +964,12 @@ export const EditCourtPage: React.FC = () => {
                 </div>
               </label>
             </div>
+
+            <CourtImagePicker
+              key={court ? `${court.id}-${initialSnapshot ? 'hydrated' : 'pending'}` : 'loading'}
+              value={formData.imageKey}
+              onChange={(nextKey) => setFormData((prev) => ({ ...prev, imageKey: nextKey }))}
+            />
           </section>
 
           {/* 2. DEPORTES COMPATIBLES */}
@@ -1349,7 +1360,7 @@ export const EditCourtPage: React.FC = () => {
 
         <div className="lg:col-span-5 sticky top-24">
           <CourtImagePreview
-            firstSportName={firstSport?.name}
+            imageKey={formData.imageKey}
             surfaceType={formData.surfaceType}
             isCovered={formData.isCovered}
             hasLighting={formData.hasLighting}

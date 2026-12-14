@@ -6,6 +6,7 @@ public sealed class Court
     public Guid ComplexId { get; init; }
     public string Name { get; init; } = string.Empty;
     public string SurfaceType { get; init; } = string.Empty;
+    public string ImageKey { get; init; } = CourtImageCatalog.DefaultImageKey;
     public bool IsCovered { get; init; }
     public bool HasLighting { get; init; }
     public bool IsActive { get; init; } = true;

@@ -110,10 +110,10 @@ public sealed class CourtRepository : ICourtRepository
 
         const string insertCourtSql = @"
             INSERT INTO courts (
-                id, complex_id, name, surface_type, is_covered, has_lighting,
+                id, complex_id, name, surface_type, image_key, is_covered, has_lighting,
                 is_active, created_at, created_by, updated_at, updated_by
             ) VALUES (
-                @Id, @ComplexId, @Name, @SurfaceType, @IsCovered, @HasLighting,
+                @Id, @ComplexId, @Name, @SurfaceType, @ImageKey, @IsCovered, @HasLighting,
                 @IsActive, @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
             );";
 
@@ -125,6 +125,7 @@ public sealed class CourtRepository : ICourtRepository
                 court.ComplexId,
                 court.Name,
                 court.SurfaceType,
+                court.ImageKey,
                 court.IsCovered,
                 court.HasLighting,
                 court.IsActive,
@@ -196,7 +197,7 @@ public sealed class CourtRepository : ICourtRepository
     public async Task<Court?> GetCourtByIdAsync(Guid courtId, Guid complexId, CancellationToken ct)
     {
         const string sql = @"
-            SELECT id, complex_id, name, surface_type, is_covered, has_lighting,
+            SELECT id, complex_id, name, surface_type, image_key, is_covered, has_lighting,
                    is_active, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
             FROM courts
             WHERE id = @CourtId AND complex_id = @ComplexId AND deleted_at IS NULL;";
@@ -248,7 +249,7 @@ public sealed class CourtRepository : ICourtRepository
     public async Task<IReadOnlyList<Court>> GetCourtsByComplexIdAsync(Guid complexId, CancellationToken ct)
     {
         const string sql = @"
-            SELECT id, complex_id, name, surface_type, is_covered, has_lighting,
+            SELECT id, complex_id, name, surface_type, image_key, is_covered, has_lighting,
                    is_active, created_at, created_by, updated_at, updated_by, deleted_at, deleted_by
             FROM courts
             WHERE complex_id = @ComplexId AND deleted_at IS NULL
@@ -360,6 +361,7 @@ public sealed class CourtRepository : ICourtRepository
             UPDATE courts
             SET name = @Name,
                 surface_type = @SurfaceType,
+                image_key = @ImageKey,
                 is_covered = @IsCovered,
                 has_lighting = @HasLighting,
                 updated_at = @UpdatedAt,
@@ -374,6 +376,7 @@ public sealed class CourtRepository : ICourtRepository
                 court.ComplexId,
                 court.Name,
                 court.SurfaceType,
+                court.ImageKey,
                 court.IsCovered,
                 court.HasLighting,
                 court.UpdatedAt,
