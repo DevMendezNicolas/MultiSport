@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from '@/lib/queryClient'
 import { Toaster } from 'sonner'
 import { LandingPage } from '@/features/landing'
+import { LegalPage } from '@/features/legal'
 import { LoginPage, RegisterPage, VerifyEmailPage, OnboardingWizardPage, AuthProvider } from '@/features/auth'
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute'
 import { AdminLayout } from '@/components/layout/AdminLayout'
@@ -36,6 +37,9 @@ function App() {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/terminos" element={<LegalPage initialTab="terms" />} />
+            <Route path="/privacidad" element={<LegalPage initialTab="privacy" />} />
+            <Route path="/legal" element={<Navigate to="/terminos" replace />} />
 
             {/* Rutas Protegidas del Panel de Administración */}
             <Route element={<ProtectedRoute />}>

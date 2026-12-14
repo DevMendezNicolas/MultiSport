@@ -18,7 +18,10 @@ export const RegisterPage: React.FC = () => {
     email: '',
     password: '',
     confirmPassword: '',
+    acceptedTerms: false,
   })
+
+  const [termsError, setTermsError] = useState(false)
 
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
@@ -127,6 +130,15 @@ export const RegisterPage: React.FC = () => {
       return
     }
 
+    if (!formData.acceptedTerms) {
+      setTermsError(true)
+      toast.error('Aceptación requerida', {
+        description: 'Debés aceptar los Términos y Condiciones y la Política de Privacidad para continuar.',
+      })
+      return
+    }
+
+    setTermsError(false)
     registerMutation.mutate(formData)
   }
 
@@ -363,6 +375,64 @@ export const RegisterPage: React.FC = () => {
                   </div>
                 </div>
 
+                {/* Aceptación de Términos y Política de Privacidad */}
+                <div
+                  className={`rounded-xl border p-3.5 transition-colors ${
+                    termsError
+                      ? 'border-red-500/70 bg-red-950/20'
+                      : 'border-[#31343E] bg-[#111215]/70'
+                  }`}
+                >
+                  <label
+                    htmlFor="acceptedTerms"
+                    className="min-h-[44px] flex items-start gap-3 cursor-pointer select-none"
+                  >
+                    <input
+                      id="acceptedTerms"
+                      name="acceptedTerms"
+                      type="checkbox"
+                      checked={formData.acceptedTerms}
+                      onChange={(e) => {
+                        const checked = e.target.checked
+                        setFormData((prev) => ({ ...prev, acceptedTerms: checked }))
+                        if (checked) {
+                          setTermsError(false)
+                        }
+                      }}
+                      className="mt-0.5 h-5 w-5 shrink-0 rounded border-[#31343E] bg-[#111215] accent-[#258653] cursor-pointer"
+                    />
+                    <span className="text-sm text-[#C9CCD4] leading-relaxed">
+                      Acepto los{' '}
+                      <Link
+                        to="/terminos"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[#92D4B3] font-semibold hover:underline"
+                      >
+                        Términos y Condiciones
+                      </Link>{' '}
+                      y la{' '}
+                      <Link
+                        to="/privacidad"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="text-[#92D4B3] font-semibold hover:underline"
+                      >
+                        Política de Privacidad
+                      </Link>{' '}
+                      de MultiSport.
+                    </span>
+                  </label>
+
+                  {termsError && (
+                    <p role="alert" className="mt-2 text-sm text-red-400">
+                      Debés aceptar los Términos y Condiciones y la Política de Privacidad para crear tu cuenta.
+                    </p>
+                  )}
+                </div>
+
                 {/* Botón de Envío */}
                 <button
                   type="submit"
@@ -394,9 +464,19 @@ export const RegisterPage: React.FC = () => {
       </main>
 
       {/* Pie de Página */}
-      <footer className="relative z-10 py-6 px-4 text-center text-sm text-[#9497A1] font-mono flex items-center justify-center gap-2">
-        <ShieldCheck className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
-        <span>MultiSport 2026 &bull; Conexión segura TLS &bull; Todos los derechos reservados</span>
+      <footer className="relative z-10 py-6 px-4 text-center text-sm text-[#9497A1] font-mono flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#327357] shrink-0" strokeWidth={2} />
+          <span>MultiSport 2026 &bull; Conexión segura TLS</span>
+        </div>
+        <div className="flex items-center gap-4 font-body">
+          <Link to="/terminos" className="min-h-[44px] inline-flex items-center hover:text-[#92D4B3] transition-colors">
+            Términos y Condiciones
+          </Link>
+          <Link to="/privacidad" className="min-h-[44px] inline-flex items-center hover:text-[#92D4B3] transition-colors">
+            Política de Privacidad
+          </Link>
+        </div>
       </footer>
     </div>
   )

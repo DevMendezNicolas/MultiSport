@@ -123,7 +123,7 @@ export const LoginPage: React.FC = () => {
       {/* Contenedor Principal: Split-Screen moderno */}
       <main className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         <div className="w-full max-w-7xl mx-auto rounded-2xl overflow-hidden border border-[#31343E] bg-[#111215] shadow-2xl grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
-          
+
           {/* Columna Izquierda: Identidad Deportiva & Social Proof (50% en Desktop) */}
           <div className="lg:col-span-6 relative flex flex-col justify-between p-8 sm:p-12 overflow-hidden bg-[#17181C]">
             {/* Gradiente y destellos sutiles de fondo */}
@@ -132,71 +132,34 @@ export const LoginPage: React.FC = () => {
 
             {/* Estado de red y versión */}
             <div className="relative z-10 flex items-center justify-between">
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#22242B]/90 border border-[#31343E] shadow-sm">
-                <span className="w-2 h-2 rounded-full bg-[#327357] animate-pulse" />
-                <span className="font-mono text-sm uppercase tracking-wider text-[#F2F3F5] font-semibold">
-                  MultiSport Club OS
-                </span>
-                <span className="text-sm text-[#9497A1] hidden sm:inline">• Red de +140 Complejos</span>
-              </div>
 
-              <div className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#327357]/20 border border-[#327357]/40 text-[#92D4B3] text-sm font-semibold">
-                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={2} />
-                <span>Pistas Activas</span>
-              </div>
+
+
             </div>
 
             {/* Mensaje de Impacto de Marca */}
             <div className="relative z-10 my-auto py-8 max-w-lg">
-              <div className="inline-flex items-center gap-2 mb-3 px-2.5 py-1 rounded bg-[#D46211]/15 border border-[#D46211]/30 text-[#D46211] text-sm font-semibold tracking-wider uppercase">
-                <span>Control de Infraestructura</span>
-              </div>
-              
+
+
               <h2 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F2F3F5] tracking-tight uppercase leading-none">
                 Poder de Cancha.
                 <br />
                 <span className="text-[#D46211]">Precisión</span> Total.
               </h2>
-              
+
               <p className="mt-4 text-[#9497A1] text-sm sm:text-base leading-relaxed">
                 Orquestación de partidos en tiempo real, gestión de iluminación y cobros instantáneos en la red multideportiva líder.
               </p>
             </div>
 
-            {/* Testimonial Operativo / KPI */}
-            <div className="relative z-10 mt-auto pt-4">
-              <div className="p-4 sm:p-5 rounded-xl bg-[#22242B]/80 border border-[#31343E] backdrop-blur-md shadow-lg flex flex-col gap-2.5">
-                <div className="flex items-center justify-between text-sm">
-                  <div className="flex items-center gap-1 text-[#D46211]">
-                    <span className="font-mono font-bold tracking-widest text-[#D46211]">★★★★★</span>
-                  </div>
-                  <span className="font-mono text-sm text-[#92D4B3] bg-[#327357]/20 border border-[#327357]/30 px-2 py-0.5 rounded uppercase tracking-wider font-semibold">
-                    KPI: 99.98% Uptime
-                  </span>
-                </div>
-                
-                <p className="text-sm text-[#F2F3F5] italic leading-relaxed">
-                  “Gestionamos 12 canchas y más de 300 reservas diarias con cero errores operativos.”
-                </p>
 
-                <div className="flex items-center gap-3 pt-1">
-                  <div className="w-8 h-8 rounded-lg bg-[#17181C] border border-[#31343E] flex items-center justify-center font-bold text-sm text-[#D46211]">
-                    EM
-                  </div>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-sm font-semibold text-[#F2F3F5] truncate">Esteban Morales</span>
-                    <span className="text-sm text-[#9497A1] truncate">Director Operativo • Club Central Urbano</span>
-                  </div>
-                </div>
-              </div>
-            </div>
 
           </div>
 
           {/* Columna Derecha: Formulario de Autenticación (50% en Desktop) */}
           <div className="lg:col-span-6 bg-[#1d1e24] flex flex-col justify-center items-center p-6 sm:p-10 lg:p-12 border-t lg:border-t-0 lg:border-l border-[#31343E]">
             <div className="w-full max-w-[420px] flex flex-col">
-              
+
               {/* Encabezado del Formulario */}
               <div className="mb-6">
                 <div className="flex items-center gap-2 mb-2">
@@ -360,11 +323,7 @@ export const LoginPage: React.FC = () => {
                 </Link>
               </div>
 
-              {/* Garantía de Seguridad */}
-              <div className="mt-6 flex items-center justify-center gap-1.5 text-sm text-[#9497A1]">
-                <ShieldCheck className="h-4 w-4 text-[#327357]" strokeWidth={2} />
-                <span>Cifrado TLS 1.3 • Acceso Protegido</span>
-              </div>
+
 
             </div>
           </div>
@@ -373,9 +332,19 @@ export const LoginPage: React.FC = () => {
       </main>
 
       {/* Pie de Página */}
-      <footer className="relative z-10 py-6 px-4 text-center text-sm text-[#9497A1] font-mono flex items-center justify-center gap-2">
-        <ShieldCheck className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
-        <span>MultiSport 2026 &bull; Conexión segura TLS &bull; Todos los derechos reservados</span>
+      <footer className="relative z-10 py-6 px-4 text-center text-sm text-[#9497A1] font-mono flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-3.5 w-3.5 text-[#327357] shrink-0" strokeWidth={2} />
+          <span>MultiSport 2026 &bull; Conexión segura TLS</span>
+        </div>
+        <div className="flex items-center gap-4 font-body">
+          <Link to="/terminos" className="min-h-[44px] inline-flex items-center hover:text-[#92D4B3] transition-colors">
+            Términos y Condiciones
+          </Link>
+          <Link to="/privacidad" className="min-h-[44px] inline-flex items-center hover:text-[#92D4B3] transition-colors">
+            Política de Privacidad
+          </Link>
+        </div>
       </footer>
     </div>
   )
