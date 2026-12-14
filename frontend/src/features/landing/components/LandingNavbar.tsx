@@ -21,9 +21,7 @@ export const LandingNavbar: React.FC = () => {
           <Link to="/" className="flex items-center gap-2 group">
             <MultiSportLogo />
           </Link>
-          <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded text-sm font-mono tracking-wider bg-[#22242B] border border-[#31343E] text-[#9497A1] uppercase">
-            Pro Club OS
-          </span>
+
         </div>
 
         {/* Desktop Navigation Links */}

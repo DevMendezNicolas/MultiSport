@@ -4,7 +4,6 @@ import {
   CalendarRange,
   Clock,
   Dumbbell,
-  KeyRound,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -76,15 +75,7 @@ export const AdminLayout: React.FC = () => {
 
         {/* Derecha: Acceso rápido a Seguridad y Cerrar sesión */}
         <div className="flex items-center gap-2 shrink-0">
-          <Link
-            to="/admin/settings?tab=security"
-            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-sm font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E] flex items-center justify-center gap-2 transition-colors"
-            title="Cambiar contraseña"
-            aria-label="Cambiar contraseña"
-          >
-            <KeyRound className="h-4 w-4 text-[#258653]" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Seguridad</span>
-          </Link>
+
 
           <button
             type="button"
