@@ -38,6 +38,7 @@ public interface IAuthService
     Task<Results<NoContent, ProblemHttpResult>> ChangePasswordAsync(
         Guid userId, 
         ChangePasswordRequest request, 
+        HttpContext httpContext, 
         CancellationToken ct);
 
     Task<Results<Ok<ProblemDetails>, ProblemHttpResult>> VerifyEmailAsync(

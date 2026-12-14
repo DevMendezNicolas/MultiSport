@@ -65,11 +65,14 @@ public static class AuthEndpoints
 
         group.MapPost("/change-password", ChangePassword)
              .WithName("ChangePassword")
-             .WithSummary("Cambia la contraseña del usuario actualmente autenticado")
+             .WithSummary("Cambia la contraseña del usuario actualmente autenticado y revoca todas sus sesiones activas")
              .RequireAuthorization()
+             .RequireRateLimiting("auth-rate-limit")
              .Produces(StatusCodes.Status204NoContent)
              .ProducesValidationProblem()
-             .ProducesProblem(StatusCodes.Status400BadRequest);
+             .Produces(StatusCodes.Status401Unauthorized)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
+             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         group.MapPost("/verify-email", VerifyEmail)
              .WithName("VerifyEmail")
@@ -205,6 +208,7 @@ public static class AuthEndpoints
         IValidator<ChangePasswordRequest> validator,
         IAuthService service,
         ClaimsPrincipal claimsPrincipal,
+        HttpContext httpContext,
         CancellationToken ct)
     {
         var validationResult = await validator.ValidateAsync(request, ct);
@@ -221,7 +225,7 @@ public static class AuthEndpoints
             return TypedResults.Unauthorized();
         }
 
-        var result = await service.ChangePasswordAsync(userId, request, ct);
+        var result = await service.ChangePasswordAsync(userId, request, httpContext, ct);
         return result.Result switch
         {
             NoContent => TypedResults.NoContent(),

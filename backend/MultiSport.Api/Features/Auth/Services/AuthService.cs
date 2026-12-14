@@ -378,6 +378,7 @@ public sealed class AuthService : IAuthService
     public async Task<Results<NoContent, ProblemHttpResult>> ChangePasswordAsync(
         Guid userId,
         ChangePasswordRequest request,
+        HttpContext httpContext,
         CancellationToken ct)
     {
         var user = await _repository.GetUserByIdAsync(userId, ct);
@@ -401,9 +402,19 @@ public sealed class AuthService : IAuthService
                 statusCode: StatusCodes.Status400BadRequest);
         }
 
+        if (string.Equals(request.CurrentPassword, request.NewPassword, StringComparison.Ordinal))
+        {
+            return TypedResults.Problem(
+                title: "Contraseña repetida",
+                detail: "La nueva contraseña debe ser distinta a la contraseña actual.",
+                statusCode: StatusCodes.Status400BadRequest);
+        }
+
         var newPasswordHash = BCrypt.Net.BCrypt.EnhancedHashPassword(request.NewPassword, workFactor: 12);
-        await _repository.UpdatePasswordHashAsync(userId, newPasswordHash, ct);
-        _logger.LogInformation("Contraseña cambiada exitosamente para usuario autenticado {UserId}", userId);
+        await _repository.UpdatePasswordHashAndRevokeTokensAsync(userId, newPasswordHash, ct);
+        DeleteRefreshTokenCookie(httpContext);
+
+        _logger.LogInformation("Contraseña cambiada exitosamente para usuario autenticado {UserId}. Todas las sesiones activas fueron revocadas.", userId);
 
         return TypedResults.NoContent();
     }

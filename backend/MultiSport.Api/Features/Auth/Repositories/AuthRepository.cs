@@ -246,6 +246,37 @@ public sealed class AuthRepository : IAuthRepository
         await connection.ExecuteAsync(new CommandDefinition(sql, new { UserId = userId, NewPasswordHash = newPasswordHash }, cancellationToken: ct));
     }
 
+    public async Task UpdatePasswordHashAndRevokeTokensAsync(Guid userId, string newPasswordHash, CancellationToken ct)
+    {
+        const string updatePasswordSql = @"
+            UPDATE users
+            SET password_hash = @NewPasswordHash,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = @UserId AND deleted_at IS NULL;";
+
+        const string revokeTokensSql = @"
+            UPDATE refresh_tokens
+            SET revoked_at_utc = CURRENT_TIMESTAMP
+            WHERE user_id = @UserId AND revoked_at_utc IS NULL;";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            updatePasswordSql,
+            new { UserId = userId, NewPasswordHash = newPasswordHash },
+            transaction: transaction,
+            cancellationToken: ct));
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            revokeTokensSql,
+            new { UserId = userId },
+            transaction: transaction,
+            cancellationToken: ct));
+
+        await transaction.CommitAsync(ct);
+    }
+
     public async Task CreateEmailVerificationTokenAsync(EmailVerificationToken token, CancellationToken ct)
     {
         const string sql = @"
