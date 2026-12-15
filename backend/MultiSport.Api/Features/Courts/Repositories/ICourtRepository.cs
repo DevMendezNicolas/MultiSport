@@ -1,6 +1,14 @@
+using MultiSport.Api.Features.Courts.Models.Dtos;
 using MultiSport.Api.Features.Courts.Models.Entities;
 
 namespace MultiSport.Api.Features.Courts.Repositories;
+
+public sealed record CourtAtomicUpdateResult(
+    bool Succeeded,
+    bool NotFound,
+    Court? UpdatedCourt,
+    IReadOnlyList<CourtUpdateConflictItem> Conflicts
+);
 
 public interface ICourtRepository
 {
@@ -22,10 +30,16 @@ public interface ICourtRepository
     Task<int> GetActiveFutureBookingsCountAsync(Guid courtId, CancellationToken ct);
     Task<int> GetActiveFutureBookingsCountForSportAsync(Guid courtId, Guid sportId, CancellationToken ct);
     Task<IReadOnlyList<CourtFutureBooking>> GetActiveFutureBookingsAsync(Guid courtId, CancellationToken ct);
-    Task<Court> UpdateCourtWithSportsAndPricingRulesAsync(
+    Task<CourtAtomicUpdateResult> UpdateCourtAtomicallyAsync(
         Court court,
-        IEnumerable<CourtSport> courtSports,
-        IEnumerable<CourtPricingRule> pricingRules,
+        IReadOnlyList<CourtSport> courtSports,
+        IReadOnlyList<CourtPricingRule> pricingRules,
+        Func<
+            IReadOnlyList<CourtSport>,
+            IReadOnlyList<CourtPricingRule>,
+            IReadOnlyList<CourtFutureBooking>,
+            IReadOnlyList<CourtLegacyRecurringRule>,
+            IReadOnlyList<CourtUpdateConflictItem>> evaluateConflicts,
         CancellationToken ct);
     Task<bool> SoftDeleteCourtAsync(Guid courtId, Guid complexId, Guid userId, DateTimeOffset now, CancellationToken ct);
 }

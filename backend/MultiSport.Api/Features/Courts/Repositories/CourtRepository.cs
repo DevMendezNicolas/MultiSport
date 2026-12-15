@@ -1,6 +1,7 @@
 using System.Data;
 using Dapper;
 using MultiSport.Api.Common;
+using MultiSport.Api.Features.Courts.Models.Dtos;
 using MultiSport.Api.Features.Courts.Models.Entities;
 
 namespace MultiSport.Api.Features.Courts.Repositories;
@@ -307,8 +308,9 @@ public sealed class CourtRepository : ICourtRepository
             WHERE court_id = @CourtId
               AND sport_id = @SportId
               AND deleted_at IS NULL
-              AND status NOT IN ('cancelled', 'expired', 'blocked')
-              AND start_time_utc > CURRENT_TIMESTAMP;";
+              AND event_id IS NULL
+              AND status IN ('pending', 'confirmed')
+              AND end_time_utc > CURRENT_TIMESTAMP;";
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
         return await connection.ExecuteScalarAsync<int>(new CommandDefinition(
@@ -320,13 +322,30 @@ public sealed class CourtRepository : ICourtRepository
     public async Task<IReadOnlyList<CourtFutureBooking>> GetActiveFutureBookingsAsync(Guid courtId, CancellationToken ct)
     {
         const string sql = @"
-            SELECT id, court_id, sport_id, start_time_utc, end_time_utc, status
-            FROM bookings
-            WHERE court_id = @CourtId
-              AND deleted_at IS NULL
-              AND status NOT IN ('cancelled', 'expired', 'blocked')
-              AND start_time_utc > CURRENT_TIMESTAMP
-            ORDER BY start_time_utc ASC;";
+            SELECT
+                b.id AS Id,
+                b.court_id AS CourtId,
+                b.sport_id AS SportId,
+                s.name AS SportName,
+                b.customer_name AS CustomerName,
+                b.start_time_utc AS StartTimeUtc,
+                b.end_time_utc AS EndTimeUtc,
+                b.status AS Status,
+                b.is_recurring AS IsRecurring,
+                b.recurring_group_id AS RecurringGroupId,
+                b.tournament_match_id AS TournamentMatchId,
+                tm.tournament_id AS TournamentId,
+                t.name AS TournamentName
+            FROM bookings b
+            INNER JOIN sports s ON s.id = b.sport_id
+            LEFT JOIN tournament_matches tm ON tm.id = b.tournament_match_id AND tm.deleted_at IS NULL
+            LEFT JOIN tournaments t ON t.id = tm.tournament_id AND t.deleted_at IS NULL
+            WHERE b.court_id = @CourtId
+              AND b.deleted_at IS NULL
+              AND b.event_id IS NULL
+              AND b.status IN ('pending', 'confirmed')
+              AND b.end_time_utc > CURRENT_TIMESTAMP
+            ORDER BY b.start_time_utc ASC;";
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
         var bookings = await connection.QueryAsync<CourtFutureBooking>(new CommandDefinition(
@@ -336,10 +355,16 @@ public sealed class CourtRepository : ICourtRepository
         return bookings.AsList();
     }
 
-    public async Task<Court> UpdateCourtWithSportsAndPricingRulesAsync(
+    public async Task<CourtAtomicUpdateResult> UpdateCourtAtomicallyAsync(
         Court court,
-        IEnumerable<CourtSport> courtSports,
-        IEnumerable<CourtPricingRule> pricingRules,
+        IReadOnlyList<CourtSport> courtSports,
+        IReadOnlyList<CourtPricingRule> pricingRules,
+        Func<
+            IReadOnlyList<CourtSport>,
+            IReadOnlyList<CourtPricingRule>,
+            IReadOnlyList<CourtFutureBooking>,
+            IReadOnlyList<CourtLegacyRecurringRule>,
+            IReadOnlyList<CourtUpdateConflictItem>> evaluateConflicts,
         CancellationToken ct)
     {
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
@@ -351,11 +376,155 @@ public sealed class CourtRepository : ICourtRepository
             WHERE id = @Id AND complex_id = @ComplexId AND deleted_at IS NULL
             FOR UPDATE;";
 
-        await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+        var lockedId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
             lockCourtSql,
             new { court.Id, court.ComplexId },
             transaction: transaction,
             cancellationToken: ct));
+
+        if (!lockedId.HasValue)
+        {
+            await transaction.RollbackAsync(ct);
+            return new CourtAtomicUpdateResult(false, true, null, Array.Empty<CourtUpdateConflictItem>());
+        }
+
+        const string selectExistingCourtSportsSql = @"
+            SELECT id, court_id, sport_id, duration_minutes, base_price, created_at, updated_at
+            FROM courts_sports
+            WHERE court_id = @CourtId;";
+
+        var existingCourtSports = (await connection.QueryAsync<CourtSport>(new CommandDefinition(
+            selectExistingCourtSportsSql,
+            new { CourtId = court.Id },
+            transaction: transaction,
+            cancellationToken: ct))).AsList();
+
+        var existingCourtSportIds = existingCourtSports.Select(cs => cs.Id).ToArray();
+        var existingPricingRules = new List<CourtPricingRule>();
+        if (existingCourtSportIds.Length > 0)
+        {
+            const string selectExistingRulesSql = @"
+                SELECT id, court_sport_id, day_of_week, start_time, end_time, price, duration_minutes, created_at, updated_at
+                FROM court_pricing_rules
+                WHERE court_sport_id = ANY(@CourtSportIds)
+                ORDER BY day_of_week ASC, start_time ASC;";
+
+            existingPricingRules = (await connection.QueryAsync<CourtPricingRule>(new CommandDefinition(
+                selectExistingRulesSql,
+                new { CourtSportIds = existingCourtSportIds },
+                transaction: transaction,
+                cancellationToken: ct))).AsList();
+        }
+
+        var newSportIds = courtSports.Select(cs => cs.SportId).ToHashSet();
+        var removedSportIds = existingCourtSports
+            .Where(cs => !newSportIds.Contains(cs.SportId))
+            .Select(cs => cs.SportId)
+            .Distinct()
+            .ToArray();
+
+        // Validar compromisos futuros/en curso únicamente bajo lock FOR UPDATE si se quitan deportes o se recorta algún horario
+        var needsCommitmentValidation = removedSportIds.Length > 0
+            || DidAvailabilityShrink(existingCourtSports, existingPricingRules, courtSports, pricingRules);
+
+        if (needsCommitmentValidation)
+        {
+            const string protectedBookingsSql = @"
+                SELECT
+                    b.id AS Id,
+                    b.court_id AS CourtId,
+                    b.sport_id AS SportId,
+                    s.name AS SportName,
+                    b.customer_name AS CustomerName,
+                    b.start_time_utc AS StartTimeUtc,
+                    b.end_time_utc AS EndTimeUtc,
+                    b.status AS Status,
+                    b.is_recurring AS IsRecurring,
+                    b.recurring_group_id AS RecurringGroupId,
+                    b.tournament_match_id AS TournamentMatchId,
+                    tm.tournament_id AS TournamentId,
+                    t.name AS TournamentName
+                FROM bookings b
+                INNER JOIN sports s ON s.id = b.sport_id
+                LEFT JOIN tournament_matches tm ON tm.id = b.tournament_match_id AND tm.deleted_at IS NULL
+                LEFT JOIN tournaments t ON t.id = tm.tournament_id AND t.deleted_at IS NULL
+                WHERE b.court_id = @CourtId
+                  AND b.complex_id = @ComplexId
+                  AND b.deleted_at IS NULL
+                  AND b.event_id IS NULL
+                  AND b.status IN ('pending', 'confirmed')
+                  AND b.end_time_utc > CURRENT_TIMESTAMP
+                ORDER BY b.start_time_utc ASC;";
+
+            var protectedBookings = (await connection.QueryAsync<CourtFutureBooking>(new CommandDefinition(
+                protectedBookingsSql,
+                new { CourtId = court.Id, court.ComplexId },
+                transaction: transaction,
+                cancellationToken: ct))).AsList();
+
+            const string legacyRecurringRulesSql = @"
+                SELECT
+                    r.id AS Id,
+                    r.court_id AS CourtId,
+                    r.sport_id AS SportId,
+                    s.name AS SportName,
+                    r.customer_name AS CustomerName,
+                    r.day_of_week AS DayOfWeek,
+                    r.start_time AS StartTime,
+                    r.end_time AS EndTime
+                FROM recurring_booking_rules r
+                INNER JOIN sports s ON s.id = r.sport_id
+                WHERE r.court_id = @CourtId
+                  AND r.complex_id = @ComplexId
+                  AND r.deleted_at IS NULL
+                  AND r.is_active = TRUE
+                  AND COALESCE(r.generation_mode, 'legacy_infinite') = 'legacy_infinite'
+                ORDER BY r.day_of_week ASC, r.start_time ASC;";
+
+            var legacyRecurringRules = (await connection.QueryAsync<CourtLegacyRecurringRule>(new CommandDefinition(
+                legacyRecurringRulesSql,
+                new { CourtId = court.Id, court.ComplexId },
+                transaction: transaction,
+                cancellationToken: ct))).AsList();
+
+            var conflicts = evaluateConflicts(existingCourtSports, existingPricingRules, protectedBookings, legacyRecurringRules);
+            if (conflicts.Count > 0)
+            {
+                await transaction.RollbackAsync(ct);
+                return new CourtAtomicUpdateResult(false, false, null, conflicts);
+            }
+        }
+
+        // Reasignar de forma segura el deporte placeholder en reservas técnicas de Eventos o bloqueos operativos futuros
+        // si la disciplina quitada era su placeholder, antes de actualizar courts_sports
+        if (removedSportIds.Length > 0 && courtSports.Count > 0)
+        {
+            const string reassignPlaceholderSql = @"
+                UPDATE bookings
+                SET sport_id = @FallbackSportId,
+                    updated_at = @UpdatedAt,
+                    updated_by = @UpdatedBy
+                WHERE court_id = @CourtId
+                  AND complex_id = @ComplexId
+                  AND deleted_at IS NULL
+                  AND sport_id = ANY(@RemovedSportIds)
+                  AND end_time_utc > CURRENT_TIMESTAMP
+                  AND (event_id IS NOT NULL OR status = 'blocked');";
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                reassignPlaceholderSql,
+                new
+                {
+                    FallbackSportId = courtSports[0].SportId,
+                    court.UpdatedAt,
+                    court.UpdatedBy,
+                    CourtId = court.Id,
+                    court.ComplexId,
+                    RemovedSportIds = removedSportIds
+                },
+                transaction: transaction,
+                cancellationToken: ct));
+        }
 
         const string updateCourtSql = @"
             UPDATE courts
@@ -385,20 +554,6 @@ public sealed class CourtRepository : ICourtRepository
             transaction: transaction,
             cancellationToken: ct));
 
-        const string selectExistingCourtSportsSql = @"
-            SELECT id, court_id, sport_id, duration_minutes, base_price, created_at, updated_at
-            FROM courts_sports
-            WHERE court_id = @CourtId;";
-
-        var existingCourtSports = (await connection.QueryAsync<CourtSport>(new CommandDefinition(
-            selectExistingCourtSportsSql,
-            new { CourtId = court.Id },
-            transaction: transaction,
-            cancellationToken: ct))).ToList();
-
-        var newCourtSportsList = courtSports.ToList();
-        var newSportIds = newCourtSportsList.Select(cs => cs.SportId).ToHashSet();
-
         // 1. Eliminar courts_sports que ya no están asociados
         const string deleteCourtSportSql = "DELETE FROM courts_sports WHERE id = @Id;";
         var toDelete = existingCourtSports.Where(cs => !newSportIds.Contains(cs.SportId)).ToList();
@@ -422,7 +577,7 @@ public sealed class CourtRepository : ICourtRepository
             transaction: transaction,
             cancellationToken: ct));
 
-        // 3. Sincronizar courts_sports
+        // 3. Sincronizar courts_sports y mapear IDs reales para inserción consistente de reglas
         const string insertCourtSportSql = @"
             INSERT INTO courts_sports (
                 id, court_id, sport_id, duration_minutes, base_price, created_at, updated_at
@@ -437,11 +592,13 @@ public sealed class CourtRepository : ICourtRepository
                 updated_at = @UpdatedAt
             WHERE id = @Id;";
 
-        foreach (var cs in newCourtSportsList)
+        var persistedCourtSportIdMap = new Dictionary<Guid, Guid>();
+        foreach (var cs in courtSports)
         {
             var existing = existingCourtSports.FirstOrDefault(e => e.SportId == cs.SportId);
             if (existing is not null)
             {
+                persistedCourtSportIdMap[cs.Id] = existing.Id;
                 await connection.ExecuteAsync(new CommandDefinition(
                     updateCourtSportSql,
                     new
@@ -456,6 +613,7 @@ public sealed class CourtRepository : ICourtRepository
             }
             else
             {
+                persistedCourtSportIdMap[cs.Id] = cs.Id;
                 await connection.ExecuteAsync(new CommandDefinition(
                     insertCourtSportSql,
                     new
@@ -483,12 +641,16 @@ public sealed class CourtRepository : ICourtRepository
 
         foreach (var rule in pricingRules)
         {
+            var effectiveCourtSportId = persistedCourtSportIdMap.TryGetValue(rule.CourtSportId, out var mappedId)
+                ? mappedId
+                : rule.CourtSportId;
+
             await connection.ExecuteAsync(new CommandDefinition(
                 insertPricingRuleSql,
                 new
                 {
                     rule.Id,
-                    rule.CourtSportId,
+                    CourtSportId = effectiveCourtSportId,
                     rule.DayOfWeek,
                     rule.StartTime,
                     rule.EndTime,
@@ -502,7 +664,42 @@ public sealed class CourtRepository : ICourtRepository
         }
 
         await transaction.CommitAsync(ct);
-        return court;
+        return new CourtAtomicUpdateResult(true, false, court, Array.Empty<CourtUpdateConflictItem>());
+    }
+
+    private static bool DidAvailabilityShrink(
+        IReadOnlyList<CourtSport> existingCourtSports,
+        IReadOnlyList<CourtPricingRule> existingPricingRules,
+        IReadOnlyList<CourtSport> newCourtSports,
+        IReadOnlyList<CourtPricingRule> newPricingRules)
+    {
+        var newCourtSportBySportId = newCourtSports.ToDictionary(cs => cs.SportId, cs => cs.Id);
+
+        foreach (var existingCs in existingCourtSports)
+        {
+            if (!newCourtSportBySportId.TryGetValue(existingCs.SportId, out var newCourtSportId))
+            {
+                return true;
+            }
+
+            var oldRulesForSport = existingPricingRules.Where(r => r.CourtSportId == existingCs.Id);
+            foreach (var oldRule in oldRulesForSport)
+            {
+                var oldStart = oldRule.StartTime.ToTimeSpan();
+                var oldEnd = ComplexTimeHelper.NormalizeEndTimeSpan(oldRule.EndTime);
+
+                var newIntervalsForDay = newPricingRules
+                    .Where(r => r.CourtSportId == newCourtSportId && r.DayOfWeek == oldRule.DayOfWeek)
+                    .Select(r => (Start: r.StartTime.ToTimeSpan(), End: ComplexTimeHelper.NormalizeEndTimeSpan(r.EndTime)));
+
+                if (!ComplexTimeHelper.IsSliceCoveredByContinuousIntervals(oldStart, oldEnd, newIntervalsForDay))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     public async Task<bool> SoftDeleteCourtAsync(Guid courtId, Guid complexId, Guid userId, DateTimeOffset now, CancellationToken ct)

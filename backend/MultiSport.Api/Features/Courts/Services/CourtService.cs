@@ -212,12 +212,14 @@ public sealed class CourtService : ICourtService
         if (await _courtRepository.CourtNameExistsInComplexExcludingCourtAsync(complexId, normalizedName, courtId, ct))
         {
             _logger.LogWarning("Conflicto al actualizar cancha: nombre '{CourtName}' ya en uso en el complejo {ComplexId}", normalizedName, complexId);
-            return TypedResults.Conflict(new ProblemDetails
+            var dupProblem = new ProblemDetails
             {
                 Title = "Nombre de cancha duplicado",
                 Detail = $"Ya existe otra cancha activa con el nombre '{normalizedName}' en tu complejo.",
                 Status = StatusCodes.Status409Conflict
-            });
+            };
+            dupProblem.Extensions["conflictCode"] = CourtUpdateConflictCodes.DuplicateCourtName;
+            return TypedResults.Conflict(dupProblem);
         }
 
         var existingSportIds = await _courtRepository.GetExistingActiveSportIdsAsync(complexId, request.SportIds, ct);
@@ -233,24 +235,6 @@ public sealed class CourtService : ICourtService
         var sportIdsToLoad = currentCourtSports.Select(cs => cs.SportId).Concat(request.SportIds).Distinct();
         var allActiveSports = await _courtRepository.GetSportsByIdsAsync(sportIdsToLoad, ct);
         var sportsMap = allActiveSports.ToDictionary(s => s.Id);
-
-        // 1. Validar que no se desvinculen disciplinas con turnos futuros agendados (excluyendo bloqueos operativos)
-        var removedSports = currentCourtSports.Where(cs => !request.SportIds.Contains(cs.SportId)).ToList();
-        foreach (var removed in removedSports)
-        {
-            var futureBookingsForSport = await _courtRepository.GetActiveFutureBookingsCountForSportAsync(courtId, removed.SportId, ct);
-            if (futureBookingsForSport > 0)
-            {
-                var sportName = sportsMap.TryGetValue(removed.SportId, out var s) ? s.Name : "Deporte";
-                _logger.LogWarning("Intento de quitar deporte {SportName} con {Count} reservas futuras en cancha {CourtId}", sportName, futureBookingsForSport, courtId);
-                return TypedResults.Conflict(new ProblemDetails
-                {
-                    Title = "Disciplina con turnos futuros",
-                    Detail = $"No es posible desvincular el deporte '{sportName}' porque tiene {futureBookingsForSport} turno(s) futuro(s) agendado(s) en esta cancha. Debe reubicar o cancelar dichos turnos antes de retirar la disciplina.",
-                    Status = StatusCodes.Status409Conflict
-                });
-            }
-        }
 
         var now = DateTimeOffset.UtcNow;
 
@@ -304,28 +288,71 @@ public sealed class CourtService : ICourtService
 
         if (HasOverlappingRules(newPricingRules, out var conflictDetail))
         {
-            return TypedResults.Conflict(new ProblemDetails
+            var overlapProblem = new ProblemDetails
             {
                 Title = "Superposición horaria de reglas",
                 Detail = conflictDetail,
                 Status = StatusCodes.Status409Conflict
-            });
+            };
+            overlapProblem.Extensions["conflictCode"] = CourtUpdateConflictCodes.RuleOverlap;
+            return TypedResults.Conflict(overlapProblem);
         }
 
-        // 2. Validar que no queden turnos futuros desamparados fuera del nuevo horario comercial (en hora local UTC-3 y unión continua)
-        var futureBookings = await _courtRepository.GetActiveFutureBookingsAsync(courtId, ct);
-        if (HasUncoveredFutureBookings(futureBookings, updatedCourtSports, newPricingRules, out var uncoveredCount))
+        var atomicResult = await _courtRepository.UpdateCourtAtomicallyAsync(
+            updatedCourt,
+            updatedCourtSports,
+            newPricingRules,
+            (existingSportsUnderLock, _, protectedBookings, legacyRules) =>
+                CollectUpdateConflicts(
+                    existingSportsUnderLock,
+                    updatedCourtSports,
+                    newPricingRules,
+                    protectedBookings,
+                    legacyRules),
+            ct);
+
+        if (atomicResult.NotFound)
         {
-            _logger.LogWarning("Conflicto al modificar horarios: {Count} turnos futuros quedan fuera de la nueva disponibilidad", uncoveredCount);
-            return TypedResults.Conflict(new ProblemDetails
-            {
-                Title = "Turnos futuros fuera del nuevo horario",
-                Detail = $"No es posible modificar el horario operativo porque existen {uncoveredCount} turno(s) futuro(s) agendado(s) que quedan fuera de la nueva disponibilidad configurada. Debe reubicar o cancelar los turnos afectados antes de recortar el horario.",
-                Status = StatusCodes.Status409Conflict
-            });
+            return TypedResults.NotFound();
         }
 
-        await _courtRepository.UpdateCourtWithSportsAndPricingRulesAsync(updatedCourt, updatedCourtSports, newPricingRules, ct);
+        if (!atomicResult.Succeeded)
+        {
+            var conflicts = atomicResult.Conflicts;
+            var hasRemovedSportConflicts = conflicts.Any(c => c.ConflictType == "removed_sport");
+            var hasScheduleConflicts = conflicts.Any(c => c.ConflictType == "schedule_reduction");
+
+            var conflictCode = hasRemovedSportConflicts && hasScheduleConflicts
+                ? CourtUpdateConflictCodes.MixedCourtEditConflicts
+                : hasRemovedSportConflicts
+                    ? CourtUpdateConflictCodes.RemovedSportHasCommitments
+                    : CourtUpdateConflictCodes.ScheduleReductionConflicts;
+
+            var title = conflictCode switch
+            {
+                CourtUpdateConflictCodes.RemovedSportHasCommitments => "Disciplinas con compromisos activos",
+                CourtUpdateConflictCodes.ScheduleReductionConflicts => "Compromisos fuera del nuevo horario",
+                _ => "Cambios bloqueados por compromisos activos"
+            };
+
+            var detail = BuildConflictSummaryMessage(conflicts, hasRemovedSportConflicts, hasScheduleConflicts);
+
+            _logger.LogWarning(
+                "Actualización de cancha {CourtId} bloqueada por {ConflictCount} conflicto(s) ({ConflictCode})",
+                courtId,
+                conflicts.Count,
+                conflictCode);
+
+            var conflictProblem = new ProblemDetails
+            {
+                Title = title,
+                Detail = detail,
+                Status = StatusCodes.Status409Conflict
+            };
+            conflictProblem.Extensions["conflictCode"] = conflictCode;
+            conflictProblem.Extensions["conflicts"] = conflicts;
+            return TypedResults.Conflict(conflictProblem);
+        }
 
         _logger.LogInformation("Cancha '{CourtName}' ({CourtId}) modificada exitosamente en el complejo {ComplexId}.",
             updatedCourt.Name, courtId, complexId);
@@ -600,50 +627,220 @@ public sealed class CourtService : ICourtService
         return false;
     }
 
-    private static bool HasUncoveredFutureBookings(
-        IReadOnlyList<CourtFutureBooking> futureBookings,
-        IReadOnlyList<CourtSport> courtSports,
-        IReadOnlyList<CourtPricingRule> pricingRules,
-        out int uncoveredCount)
+    private static IReadOnlyList<CourtUpdateConflictItem> CollectUpdateConflicts(
+        IReadOnlyList<CourtSport> existingCourtSports,
+        IReadOnlyList<CourtSport> newCourtSports,
+        IReadOnlyList<CourtPricingRule> newPricingRules,
+        IReadOnlyList<CourtFutureBooking> protectedBookings,
+        IReadOnlyList<CourtLegacyRecurringRule> legacyRules)
     {
-        uncoveredCount = 0;
-        var courtSportBySportId = courtSports.ToDictionary(cs => cs.SportId, cs => cs.Id);
+        var conflicts = new List<CourtUpdateConflictItem>();
+        var newCourtSportBySportId = newCourtSports.ToDictionary(cs => cs.SportId, cs => cs.Id);
+        var removedSportIds = existingCourtSports
+            .Where(cs => !newCourtSportBySportId.ContainsKey(cs.SportId))
+            .Select(cs => cs.SportId)
+            .ToHashSet();
 
-        foreach (var booking in futureBookings)
+        foreach (var booking in protectedBookings)
         {
-            if (!courtSportBySportId.TryGetValue(booking.SportId, out var courtSportId))
+            var sourceType = booking.TournamentMatchId.HasValue
+                ? "tournament_match"
+                : booking.IsRecurring
+                    ? "recurring_booking"
+                    : "booking";
+
+            var localStart = ComplexTimeHelper.ToComplexLocal(booking.StartTimeUtc);
+            var localEnd = ComplexTimeHelper.ToComplexLocal(booking.EndTimeUtc);
+            var dayOfWeek = (int)localStart.DayOfWeek;
+            var dayName = ComplexTimeHelper.GetDayOfWeekName(dayOfWeek);
+            var localDate = localStart.ToString("yyyy-MM-dd");
+            var startTimeStr = localStart.ToString("HH:mm");
+            var endTimeStr = localEnd.ToString("HH:mm");
+            var referenceLabel = booking.TournamentMatchId.HasValue
+                ? (!string.IsNullOrWhiteSpace(booking.TournamentName)
+                    ? $"{booking.TournamentName} ({booking.CustomerName})"
+                    : booking.CustomerName)
+                : booking.CustomerName;
+
+            if (removedSportIds.Contains(booking.SportId) || !newCourtSportBySportId.TryGetValue(booking.SportId, out var courtSportId))
             {
-                uncoveredCount++;
+                conflicts.Add(new CourtUpdateConflictItem(
+                    ConflictType: "removed_sport",
+                    SourceType: sourceType,
+                    BookingId: booking.Id,
+                    RuleId: null,
+                    SportId: booking.SportId,
+                    SportName: booking.SportName,
+                    DayOfWeek: dayOfWeek,
+                    DayName: dayName,
+                    LocalDate: localDate,
+                    StartTime: startTimeStr,
+                    EndTime: endTimeStr,
+                    ReferenceLabel: referenceLabel,
+                    TournamentId: booking.TournamentId,
+                    TournamentName: booking.TournamentName));
                 continue;
             }
 
-            var slices = ComplexTimeHelper.SplitIntoComplexLocalDaySlices(booking.StartTimeUtc, booking.EndTimeUtc);
-            if (slices.Count == 0)
+            if (!IsBookingCoveredByRules(booking.StartTimeUtc, booking.EndTimeUtc, courtSportId, newPricingRules))
             {
-                uncoveredCount++;
-                continue;
-            }
-
-            var bookingCovered = true;
-            foreach (var slice in slices)
-            {
-                var availableIntervals = pricingRules
-                    .Where(r => r.CourtSportId == courtSportId && r.DayOfWeek == slice.DayOfWeek)
-                    .Select(r => (Start: r.StartTime.ToTimeSpan(), End: ComplexTimeHelper.NormalizeEndTimeSpan(r.EndTime)));
-
-                if (!ComplexTimeHelper.IsSliceCoveredByContinuousIntervals(slice.SliceStart, slice.SliceEnd, availableIntervals))
-                {
-                    bookingCovered = false;
-                    break;
-                }
-            }
-
-            if (!bookingCovered)
-            {
-                uncoveredCount++;
+                conflicts.Add(new CourtUpdateConflictItem(
+                    ConflictType: "schedule_reduction",
+                    SourceType: sourceType,
+                    BookingId: booking.Id,
+                    RuleId: null,
+                    SportId: booking.SportId,
+                    SportName: booking.SportName,
+                    DayOfWeek: dayOfWeek,
+                    DayName: dayName,
+                    LocalDate: localDate,
+                    StartTime: startTimeStr,
+                    EndTime: endTimeStr,
+                    ReferenceLabel: referenceLabel,
+                    TournamentId: booking.TournamentId,
+                    TournamentName: booking.TournamentName));
             }
         }
 
-        return uncoveredCount > 0;
+        foreach (var rule in legacyRules)
+        {
+            var dayName = ComplexTimeHelper.GetDayOfWeekName(rule.DayOfWeek);
+            var startTimeStr = rule.StartTime.ToString("HH:mm");
+            var endTimeStr = rule.EndTime.ToString("HH:mm");
+
+            if (removedSportIds.Contains(rule.SportId) || !newCourtSportBySportId.TryGetValue(rule.SportId, out var courtSportId))
+            {
+                conflicts.Add(new CourtUpdateConflictItem(
+                    ConflictType: "removed_sport",
+                    SourceType: "legacy_recurring_rule",
+                    BookingId: null,
+                    RuleId: rule.Id,
+                    SportId: rule.SportId,
+                    SportName: rule.SportName,
+                    DayOfWeek: rule.DayOfWeek,
+                    DayName: dayName,
+                    LocalDate: null,
+                    StartTime: startTimeStr,
+                    EndTime: endTimeStr,
+                    ReferenceLabel: rule.CustomerName));
+                continue;
+            }
+
+            if (!IsLegacyRuleCoveredByRules(rule, courtSportId, newPricingRules))
+            {
+                conflicts.Add(new CourtUpdateConflictItem(
+                    ConflictType: "schedule_reduction",
+                    SourceType: "legacy_recurring_rule",
+                    BookingId: null,
+                    RuleId: rule.Id,
+                    SportId: rule.SportId,
+                    SportName: rule.SportName,
+                    DayOfWeek: rule.DayOfWeek,
+                    DayName: dayName,
+                    LocalDate: null,
+                    StartTime: startTimeStr,
+                    EndTime: endTimeStr,
+                    ReferenceLabel: rule.CustomerName));
+            }
+        }
+
+        return conflicts;
+    }
+
+    private static bool IsBookingCoveredByRules(
+        DateTimeOffset startTimeUtc,
+        DateTimeOffset endTimeUtc,
+        Guid courtSportId,
+        IReadOnlyList<CourtPricingRule> pricingRules)
+    {
+        var slices = ComplexTimeHelper.SplitIntoComplexLocalDaySlices(startTimeUtc, endTimeUtc);
+        if (slices.Count == 0)
+        {
+            return false;
+        }
+
+        foreach (var slice in slices)
+        {
+            var availableIntervals = pricingRules
+                .Where(r => r.CourtSportId == courtSportId && r.DayOfWeek == slice.DayOfWeek)
+                .Select(r => (Start: r.StartTime.ToTimeSpan(), End: ComplexTimeHelper.NormalizeEndTimeSpan(r.EndTime)));
+
+            if (!ComplexTimeHelper.IsSliceCoveredByContinuousIntervals(slice.SliceStart, slice.SliceEnd, availableIntervals))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool IsLegacyRuleCoveredByRules(
+        CourtLegacyRecurringRule rule,
+        Guid courtSportId,
+        IReadOnlyList<CourtPricingRule> pricingRules)
+    {
+        var startSpan = rule.StartTime.ToTimeSpan();
+        var endSpan = ComplexTimeHelper.NormalizeEndTimeSpan(rule.EndTime);
+
+        if (endSpan > startSpan)
+        {
+            var availableIntervals = pricingRules
+                .Where(r => r.CourtSportId == courtSportId && r.DayOfWeek == rule.DayOfWeek)
+                .Select(r => (Start: r.StartTime.ToTimeSpan(), End: ComplexTimeHelper.NormalizeEndTimeSpan(r.EndTime)));
+
+            return ComplexTimeHelper.IsSliceCoveredByContinuousIntervals(startSpan, endSpan, availableIntervals);
+        }
+
+        // Regla fija legada que cruza medianoche: validar tramo del día inicial [start, 24:00] y tramo del día siguiente [00:00, end]
+        var sameDayIntervals = pricingRules
+            .Where(r => r.CourtSportId == courtSportId && r.DayOfWeek == rule.DayOfWeek)
+            .Select(r => (Start: r.StartTime.ToTimeSpan(), End: ComplexTimeHelper.NormalizeEndTimeSpan(r.EndTime)));
+
+        var nextDayOfWeek = (rule.DayOfWeek + 1) % 7;
+        var nextDayIntervals = pricingRules
+            .Where(r => r.CourtSportId == courtSportId && r.DayOfWeek == nextDayOfWeek)
+            .Select(r => (Start: r.StartTime.ToTimeSpan(), End: ComplexTimeHelper.NormalizeEndTimeSpan(r.EndTime)));
+
+        return ComplexTimeHelper.IsSliceCoveredByContinuousIntervals(startSpan, ComplexTimeHelper.EndOfDayTimeSpan, sameDayIntervals)
+            && ComplexTimeHelper.IsSliceCoveredByContinuousIntervals(TimeSpan.Zero, rule.EndTime.ToTimeSpan(), nextDayIntervals);
+    }
+
+    private static string BuildConflictSummaryMessage(
+        IReadOnlyList<CourtUpdateConflictItem> conflicts,
+        bool hasRemovedSportConflicts,
+        bool hasScheduleConflicts)
+    {
+        var regularCount = conflicts.Count(c => c.SourceType is "booking" or "recurring_booking");
+        var tournamentCount = conflicts.Count(c => c.SourceType == "tournament_match");
+        var legacyRuleCount = conflicts.Count(c => c.SourceType == "legacy_recurring_rule");
+
+        var parts = new List<string>();
+        if (regularCount > 0)
+        {
+            parts.Add($"{regularCount} turno(s) agendado(s)");
+        }
+        if (tournamentCount > 0)
+        {
+            parts.Add($"{tournamentCount} partido(s) de torneo programado(s)");
+        }
+        if (legacyRuleCount > 0)
+        {
+            parts.Add($"{legacyRuleCount} regla(s) de turno fijo activa(s)");
+        }
+
+        var breakdown = string.Join(", ", parts);
+
+        if (hasRemovedSportConflicts && hasScheduleConflicts)
+        {
+            return $"No se guardaron cambios porque los deportes retirados y el recorte horario afectan {breakdown}. Reubicá o cancelá esos compromisos antes de aplicar la modificación.";
+        }
+
+        if (hasRemovedSportConflicts)
+        {
+            var sportNames = string.Join(", ", conflicts.Where(c => c.ConflictType == "removed_sport").Select(c => c.SportName).Distinct());
+            return $"No es posible quitar {sportNames} porque existen {breakdown} asociados en esta cancha. Reubicá o cancelá dichos compromisos antes de retirar la disciplina.";
+        }
+
+        return $"No es posible recortar la disponibilidad porque {breakdown} quedarían fuera del nuevo horario configurado. Reubicá o cancelá los compromisos afectados para continuar.";
     }
 }

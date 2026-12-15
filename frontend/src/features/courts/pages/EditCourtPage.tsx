@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
   ArrowLeft,
   AlertCircle,
+  Calendar,
   Save,
   Check,
   Info,
@@ -10,7 +11,9 @@ import {
   Clock,
   DollarSign,
   AlertTriangle,
+  ShieldAlert,
   SlidersHorizontal,
+  Trophy,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react'
@@ -25,6 +28,7 @@ import {
   type CourtPricingRuleResponse,
   type CourtPricingTierPayload,
   type CourtSportConfigPayload,
+  type CourtUpdateConflictItem,
   type UpdateCourtPayload,
 } from '../types'
 import { CourtImagePicker } from '../components/CourtImagePicker'
@@ -89,6 +93,12 @@ export const EditCourtPage: React.FC = () => {
   const [initialSnapshot, setInitialSnapshot] = useState<string>('')
   const [showDiscardConfirm, setShowDiscardConfirm] = useState<boolean>(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [conflictBanner, setConflictBanner] = useState<{
+    title: string
+    detail: string
+    conflictCode?: string
+    conflicts: CourtUpdateConflictItem[]
+  } | null>(null)
 
   const normalizeTiersForModality = (
     tiersToNormalize: CourtPricingTierPayload[],
@@ -164,8 +174,11 @@ export const EditCourtPage: React.FC = () => {
     } else {
       const seenSlots = new Set<string>()
       const collapsed: CourtPricingTierPayload[] = []
+      const eligibleTiers = tiersToNormalize.filter(
+        (t) => !t.sportId || activeSportIds.includes(t.sportId)
+      )
 
-      for (const tier of tiersToNormalize) {
+      for (const tier of eligibleTiers) {
         const key = `${tier.dayOfWeek}_${tier.startTime}_${tier.endTime}`
         if (seenSlots.has(key)) continue
         seenSlots.add(key)
@@ -780,6 +793,8 @@ export const EditCourtPage: React.FC = () => {
       customSportPrices,
     }
 
+    setConflictBanner(null)
+
     try {
       await updateCourtMutation.mutateAsync({ id: courtId, payload })
       saveCourtCustomTierIntentions(courtId, effectivePricingTiers)
@@ -789,19 +804,37 @@ export const EditCourtPage: React.FC = () => {
       navigate('/admin/courts')
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
-        const problem = error.response.data
+        const problem = error.response.data as
+          | {
+              title?: string
+              detail?: string
+              conflictCode?: string
+              conflicts?: CourtUpdateConflictItem[]
+              errors?: Record<string, string[]>
+            }
+          | undefined
 
         if (error.response.status === 409) {
-          toast.error('Conflicto con turnos existentes', {
-            description:
-              problem?.detail ||
-              'Existen reservas futuras confirmadas en los horarios o disciplinas modificados.',
+          const title = problem?.title || 'No se pudieron guardar los cambios'
+          const detail =
+            problem?.detail ||
+            'Existen compromisos activos en los horarios o disciplinas modificados.'
+          const conflicts = Array.isArray(problem?.conflicts) ? problem.conflicts : []
+
+          setConflictBanner({
+            title,
+            detail,
+            conflictCode: problem?.conflictCode,
+            conflicts,
           })
+          toast.error(title, { description: detail })
+          window.scrollTo({ top: 0, behavior: 'smooth' })
           return
         }
 
         if (error.response.status === 400 && problem?.errors) {
           const detail = Object.values(problem.errors).flat().join(' ')
+          setErrors((prev) => ({ ...prev, general: detail }))
           toast.error('Error de validación', {
             description: detail,
           })
@@ -867,17 +900,99 @@ export const EditCourtPage: React.FC = () => {
 
       <div className="bg-[#16181D] border border-[#31343E] rounded-xl p-4 sm:p-5 flex items-start gap-3.5">
         <Info className="h-5 w-5 text-[#327357] mt-0.5 shrink-0" strokeWidth={2} />
-        <div className="text-sm text-[#9497A1] leading-relaxed font-mono font-medium">
-          <strong className="text-[#F2F3F5]">Protección de Integridad:</strong> Las modificaciones en tarifas aplican exclusivamente a nuevas reservas. Los turnos futuros agendados conservan su precio original pactado. Si modificás horarios o quitás disciplinas con turnos confirmados existentes, la operación será rechazada automáticamente.
+        <div className="text-sm text-[#9497A1] leading-relaxed font-medium">
+          <strong className="text-[#F2F3F5]">Edición inteligente:</strong> Podés modificar nombre,
+          imagen, superficie, tarifas o ampliar horarios aunque existan actividades futuras. Solo se
+          bloquean recortes horarios o quitas de deportes que afecten turnos regulares, tandas fijas
+          o partidos de torneo ya programados (los Eventos se gestionan de forma independiente).
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-8">
-          {errors.general && (
+          {conflictBanner && (
+            <div className="p-4 sm:p-5 bg-red-950/30 border border-red-800/60 rounded-2xl space-y-4">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="h-5 w-5 shrink-0 text-red-400 mt-0.5" strokeWidth={2} />
+                <div className="space-y-1 min-w-0">
+                  <h3 className="text-base font-bold text-red-200">{conflictBanner.title}</h3>
+                  <p className="text-sm text-red-200/90 leading-relaxed">{conflictBanner.detail}</p>
+                </div>
+              </div>
+
+              {conflictBanner.conflicts.length > 0 && (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {conflictBanner.conflicts.map((item, idx) => {
+                    const sourceLabel =
+                      item.sourceType === 'tournament_match'
+                        ? 'Partido de torneo'
+                        : item.sourceType === 'recurring_booking'
+                          ? 'Tanda semanal'
+                          : item.sourceType === 'legacy_recurring_rule'
+                            ? 'Regla fija semanal'
+                            : 'Turno regular'
+
+                    const reasonLabel =
+                      item.conflictType === 'removed_sport' ? 'Deporte quitado' : 'Recorte horario'
+
+                    const scheduleText = item.localDate
+                      ? `${item.dayName} ${item.localDate.split('-').reverse().join('/')} · ${item.startTime} a ${item.endTime}`
+                      : `Todos los ${item.dayName} · ${item.startTime} a ${item.endTime}`
+
+                    return (
+                      <div
+                        key={`${item.bookingId ?? item.ruleId ?? idx}-${item.conflictType}`}
+                        className="rounded-xl bg-[#16181D] border border-red-900/50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-md text-sm font-bold bg-red-950/70 text-red-300 border border-red-800/60">
+                              {reasonLabel}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md text-sm font-semibold bg-[#22242B] text-[#F2F3F5] border border-[#31343E]">
+                              {sourceLabel}
+                            </span>
+                            <span className="text-sm font-bold text-[#A7B9A5]">
+                              {item.sportName}
+                            </span>
+                          </div>
+                          <p className="text-sm font-mono text-[#F2F3F5]">{scheduleText}</p>
+                          <p className="text-sm text-[#9497A1] truncate">{item.referenceLabel}</p>
+                        </div>
+
+                        {item.tournamentId ? (
+                          <Link
+                            to={`/admin/tournaments/${item.tournamentId}?tab=fixture`}
+                            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors"
+                          >
+                            <Trophy className="h-3.5 w-3.5 text-[#258653]" strokeWidth={2} />
+                            <span>Ver torneo</span>
+                          </Link>
+                        ) : (
+                          <Link
+                            to={
+                              item.localDate
+                                ? `/admin/bookings?courtId=${courtId}&date=${item.localDate}`
+                                : `/admin/bookings?courtId=${courtId}`
+                            }
+                            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors"
+                          >
+                            <Calendar className="h-3.5 w-3.5 text-[#258653]" strokeWidth={2} />
+                            <span>Ver agenda</span>
+                          </Link>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {(errors.general || errors.days) && (
             <div className="p-4 bg-red-950/30 border border-red-800/50 rounded-xl text-red-300 text-sm font-mono flex items-center gap-2.5">
               <AlertCircle className="h-4 w-4 shrink-0 text-red-400" strokeWidth={2} />
-              <span>{errors.general}</span>
+              <span>{errors.general || errors.days}</span>
             </div>
           )}
 
