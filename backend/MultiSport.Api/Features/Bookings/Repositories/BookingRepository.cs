@@ -190,7 +190,10 @@ public sealed class BookingRepository : IBookingRepository
                 tm.tournament_id AS TournamentId,
                 t.name AS TournamentName,
                 b.event_id AS EventId,
-                ev.title AS EventTitle
+                ev.title AS EventTitle,
+                b.original_price AS OriginalPrice,
+                b.coupon_code_snapshot AS CouponCodeSnapshot,
+                b.coupon_discount_amount AS CouponDiscountAmount
             FROM bookings b
             JOIN range_bookings rb ON rb.id = b.id
             JOIN sports s ON s.id = b.sport_id
@@ -2464,12 +2467,12 @@ public sealed class BookingRepository : IBookingRepository
                 return new BookingWriteResult(BookingWriteStatus.NotFound);
             }
 
-            if (booking.Status is "cancelled" or "blocked" or "expired")
+            if (booking.Status is "cancelled" or "blocked" or "expired" or "completed")
             {
                 await transaction.RollbackAsync(ct);
                 return new BookingWriteResult(
                     BookingWriteStatus.CouponInvalid,
-                    ErrorMessage: "No se puede aplicar un cupón a un turno cancelado, vencido o a un bloqueo operativo.");
+                    ErrorMessage: "No se puede aplicar un cupón a un turno completado, cancelado, vencido o a un bloqueo operativo.");
             }
 
             if (booking.TournamentMatchId.HasValue || booking.EventId.HasValue)

@@ -500,7 +500,7 @@ public sealed class BookingService : IBookingService
             return TypedResults.NotFound();
         }
 
-        if (booking.Status == "cancelled" || booking.Status == "blocked")
+        if (booking.Status is "cancelled" or "blocked" or "expired")
         {
             return TypedResults.BadRequest(new ProblemDetails
             {
@@ -508,7 +508,7 @@ public sealed class BookingService : IBookingService
                 Title = "Operación no permitida",
                 Detail = booking.Status == "blocked"
                     ? "No se pueden registrar pagos sobre un bloqueo operativo."
-                    : "No se pueden registrar pagos en reservas canceladas."
+                    : "No se pueden registrar pagos en reservas canceladas o vencidas."
             });
         }
 
@@ -529,6 +529,29 @@ public sealed class BookingService : IBookingService
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Operación reservada al módulo de eventos",
                 Detail = "Los pagos de eventos deben registrarse directamente desde el detalle del evento."
+            });
+        }
+
+        var remainingBalance = Math.Max(0m, booking.TotalPrice - booking.DepositAmount);
+        if (remainingBalance <= 0m)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Turno ya saldado",
+                Detail = booking.TotalPrice <= 0m
+                    ? "Este turno se encuentra bonificado al 100% ($0) y no requiere pagos adicionales."
+                    : "Este turno ya se encuentra abonado en su totalidad y no tiene saldo pendiente."
+            });
+        }
+
+        if (request.Amount > remainingBalance)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Monto superior al saldo pendiente",
+                Detail = $"El monto ingresado (${request.Amount:N0}) supera el saldo pendiente del turno (${remainingBalance:N0})."
             });
         }
 

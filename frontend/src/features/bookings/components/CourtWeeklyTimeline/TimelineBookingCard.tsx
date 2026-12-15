@@ -42,7 +42,10 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
   const totalPrice = booking.totalPrice || 0
   const deposit = booking.depositAmount || 0
   const balance = Math.max(0, totalPrice - deposit)
-  const isPaidInFull = !isBlocked && deposit >= totalPrice && totalPrice > 0
+  const isSettledStatus = booking.status === 'confirmed' || booking.status === 'completed'
+  const isFullyBonified =
+    !isBlocked && !isEvent && !isTournamentMatch && totalPrice <= 0 && isSettledStatus
+  const isPaidInFull = !isBlocked && balance === 0 && (totalPrice > 0 || isSettledStatus)
   const isPartiallyPaid = !isBlocked && deposit > 0 && balance > 0
 
   // Separación física lateral para que turnos pegados tengan un gutter claro
@@ -100,7 +103,11 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
     cardClasses = 'bg-[#327357] text-white border border-[#3E8967] shadow-md hover:border-white/40'
     badgeBg = 'bg-[#23583E]'
     symbolIcon = <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
-    statusTooltip = 'Pagado Total'
+    statusTooltip = isFullyBonified
+      ? booking.couponCodeSnapshot
+        ? `Bonificado 100% (Cupón ${booking.couponCodeSnapshot})`
+        : 'Bonificado 100% (Confirmado)'
+      : 'Pagado Total'
   } else if (isPartiallyPaid) {
     cardClasses = 'bg-[#D46211] text-white border border-[#E57627] shadow-md hover:border-white/40'
     badgeBg = 'bg-[#A24808]'
@@ -187,7 +194,9 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
         {!isBlocked && !isEvent && (
           <div className="flex items-center gap-1 font-mono font-bold text-sm shrink-0 pl-1">
             <span>
-              {isPaidInFull
+              {isFullyBonified
+                ? 'Bonificado 100%'
+                : isPaidInFull
                 ? `$${totalPrice.toLocaleString('es-AR')}`
                 : isPartiallyPaid
                 ? `Resta $${balance.toLocaleString('es-AR')}`

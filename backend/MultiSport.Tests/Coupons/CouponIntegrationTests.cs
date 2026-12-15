@@ -357,4 +357,117 @@ public sealed class CouponIntegrationTests : IAsyncLifetime
             new { ComplexId = _complexId });
         Assert.Equal(1, appliedCount); // Solo el turno 1 sigue activo; el del turno 2 fue liberado
     }
+
+    [Fact]
+    public async Task FullDiscountCoupon_ConfirmsBookingWithoutPayments_ExposesGridCouponFields_GuardsOverpaymentAndCompleted_AndReleasesOnCancel()
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        // Cupón 100% porcentual (1 uso) y cupón de monto fijo igual al precio del turno
+        await _couponService.CreateAsync(_complexId, _userId, new CreateCouponRequest(
+            "FREE100", "Bonificación total", null, "percentage", 100m,
+            now.AddHours(-1), now.AddDays(30), false, false, null, false, null, 1, 1), CancellationToken.None);
+
+        await _couponService.CreateAsync(_complexId, _userId, new CreateCouponRequest(
+            "FIX20K", "Bono fijo 20000", null, "fixed_amount", 20000m,
+            now.AddHours(-1), now.AddDays(30), false, false, null, false, null, 5, 5), CancellationToken.None);
+
+        // 1. Alta con cupón 100%: confirmado automáticamente, TotalPrice = 0, Balance = 0, 0 filas en payments
+        var start1 = LocalAr(2027, 4, 15, 19, 0);
+        var createRes = await _bookingService.CreateBookingAsync(_complexId, _userId, new CreateBookingRequest(
+            _courtId, _futbolId, "Ana VIP", "+5491111110001", null,
+            start1, start1.AddHours(1), CustomPrice: 20000m, DepositAmount: 0m, PaymentMethod: null,
+            IsRecurring: false, Notes: "Cortesía", CustomerId: _customerAId, CouponCode: "FREE100"), CancellationToken.None);
+
+        var bonified = Assert.IsType<Created<BookingResponse>>(createRes.Result).Value!;
+        Assert.Equal("confirmed", bonified.Status);
+        Assert.Equal(20000m, bonified.OriginalPrice);
+        Assert.Equal(20000m, bonified.CouponDiscountAmount);
+        Assert.Equal("FREE100", bonified.CouponCodeSnapshot);
+        Assert.Equal(0m, bonified.TotalPrice);
+        Assert.Equal(0m, bonified.DepositAmount);
+        Assert.Equal(0m, bonified.Balance);
+        Assert.Empty(bonified.Payments);
+
+        await using var conn = await _factory.CreateConnectionAsync();
+        var paymentRows = await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM payments WHERE booking_id = @Id;", new { bonified.Id });
+        Assert.Equal(0, paymentRows);
+
+        // 2. Grilla diaria proyecta cupón y estado confirmado para el render verde "Bonificado 100%"
+        var gridRes = await _bookingService.GetDailyGridAsync(_complexId, new DateOnly(2027, 4, 15), CancellationToken.None);
+        var grid = Assert.IsType<Ok<DailyGridResponse>>(gridRes.Result).Value!;
+        var gridBooking = grid.Courts.SelectMany(c => c.Bookings).Single(b => b.Id == bonified.Id);
+        Assert.Equal("confirmed", gridBooking.Status);
+        Assert.Equal(0m, gridBooking.TotalPrice);
+        Assert.Equal(0m, gridBooking.DepositAmount);
+        Assert.Equal(20000m, gridBooking.OriginalPrice);
+        Assert.Equal("FREE100", gridBooking.CouponCodeSnapshot);
+        Assert.Equal(20000m, gridBooking.CouponDiscountAmount);
+
+        // 3. Registrar cobro sobre turno bonificado $0 debe rechazarse con 400 BadRequest sin crear filas en payments
+        var payZeroRes = await _bookingService.RecordPaymentAsync(
+            bonified.Id, _complexId, _userId,
+            new RecordPaymentRequest(5000m, "cash", "full", null, "Intento indebido"), CancellationToken.None);
+        Assert.IsType<BadRequest<ProblemDetails>>(payZeroRes.Result);
+        Assert.Equal(0, await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM payments WHERE booking_id = @Id;", new { bonified.Id }));
+
+        // 4. Cancelar turno bonificado (incluso con RefundDeposit = true) libera el cupón sin insertar reembolsos
+        var cancelRes = await _bookingService.CancelBookingAsync(
+            bonified.Id, _complexId, _userId,
+            new CancelBookingRequest("Cliente reprogramó", RefundDeposit: true, RefundMethod: "cash"), CancellationToken.None);
+        Assert.IsType<NoContent>(cancelRes.Result);
+        Assert.Equal(0, await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM payments WHERE booking_id = @Id;", new { bonified.Id }));
+        var releasedStatus = await conn.ExecuteScalarAsync<string>(
+            "SELECT status FROM coupon_redemptions WHERE booking_id = @Id;", new { bonified.Id });
+        Assert.Equal("released", releasedStatus);
+
+        // 5. Turno pendiente sin seña -> aplicar cupón de 100% a posteriori lo pasa a confirmed sin crear pagos
+        var start2 = LocalAr(2027, 4, 16, 19, 0);
+        var pendingRes = await _bookingService.CreateBookingAsync(_complexId, _userId, new CreateBookingRequest(
+            _courtId, _futbolId, "Ana VIP", "+5491111110001", null,
+            start2, start2.AddHours(1), CustomPrice: 20000m, DepositAmount: 0m, PaymentMethod: null,
+            IsRecurring: false, Notes: null, CustomerId: _customerAId), CancellationToken.None);
+        var pendingBooking = Assert.IsType<Created<BookingResponse>>(pendingRes.Result).Value!;
+        Assert.Equal("pending", pendingBooking.Status);
+
+        var applyRes = await _bookingService.ApplyCouponToBookingAsync(
+            pendingBooking.Id, _complexId, _userId, new ApplyCouponToBookingRequest("FIX20K"), CancellationToken.None);
+        var settledBooking = Assert.IsType<Ok<BookingResponse>>(applyRes.Result).Value!;
+        Assert.Equal("confirmed", settledBooking.Status);
+        Assert.Equal(0m, settledBooking.TotalPrice);
+        Assert.Equal(0m, settledBooking.Balance);
+        Assert.Equal(0, await conn.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM payments WHERE booking_id = @Id;", new { pendingBooking.Id }));
+
+        // 6. Aplicar cupón a un turno ya completado debe rechazarse con 400 BadRequest
+        var start3 = LocalAr(2027, 4, 17, 19, 0);
+        var completedRes = await _bookingService.CreateBookingAsync(_complexId, _userId, new CreateBookingRequest(
+            _courtId, _futbolId, "Ana VIP", "+5491111110001", null,
+            start3, start3.AddHours(1), CustomPrice: 20000m, DepositAmount: 0m, PaymentMethod: null,
+            IsRecurring: false, Notes: null, CustomerId: _customerAId), CancellationToken.None);
+        var completedBooking = Assert.IsType<Created<BookingResponse>>(completedRes.Result).Value!;
+        await conn.ExecuteAsync("UPDATE bookings SET status = 'completed' WHERE id = @Id;", new { completedBooking.Id });
+
+        var applyOnCompleted = await _bookingService.ApplyCouponToBookingAsync(
+            completedBooking.Id, _complexId, _userId, new ApplyCouponToBookingRequest("FIX20K"), CancellationToken.None);
+        Assert.IsType<BadRequest<ProblemDetails>>(applyOnCompleted.Result);
+        Assert.Equal("completed", await conn.ExecuteScalarAsync<string>(
+            "SELECT status FROM bookings WHERE id = @Id;", new { completedBooking.Id }));
+
+        // 7. Turno parcialmente abonado ($10.000 de $20.000): rechazar cobro excedente ($15.000 > saldo $10.000)
+        var start4 = LocalAr(2027, 4, 18, 19, 0);
+        var partialRes = await _bookingService.CreateBookingAsync(_complexId, _userId, new CreateBookingRequest(
+            _courtId, _futbolId, "Ana VIP", "+5491111110001", null,
+            start4, start4.AddHours(1), CustomPrice: 20000m, DepositAmount: 10000m, PaymentMethod: "cash",
+            IsRecurring: false, Notes: null, CustomerId: _customerAId), CancellationToken.None);
+        var partialBooking = Assert.IsType<Created<BookingResponse>>(partialRes.Result).Value!;
+
+        var overpayRes = await _bookingService.RecordPaymentAsync(
+            partialBooking.Id, _complexId, _userId,
+            new RecordPaymentRequest(15000m, "cash", "full", null, "Sobrepago"), CancellationToken.None);
+        Assert.IsType<BadRequest<ProblemDetails>>(overpayRes.Result);
+    }
 }

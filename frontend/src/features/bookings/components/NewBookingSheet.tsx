@@ -1309,6 +1309,22 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                 </div>
 
                 {/* Seña / Anticipo Inicial */}
+                {!isCouponTotalNegative && effectivePrice === 0 ? (
+                  <div className="rounded-xl border border-[#258653]/40 bg-[#258653]/15 p-3.5 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-bold text-[#4ADE80]">
+                        Turno bonificado al 100%
+                      </span>
+                      <span className="text-sm font-mono font-black text-white">$0</span>
+                    </div>
+                    <p className="text-sm text-[#A7B9A5] leading-relaxed">
+                      {appliedCoupon
+                        ? `El cupón ${appliedCoupon.code} cubre el valor total del turno.`
+                        : 'El importe final a abonar es $0.'}{' '}
+                      La reserva quedará confirmada automáticamente sin requerir seña ni registro de pago.
+                    </p>
+                  </div>
+                ) : (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label className="text-sm font-mono font-bold text-[#9497A1] uppercase tracking-wider">
@@ -1431,6 +1447,7 @@ export const NewBookingSheet: React.FC<NewBookingSheetProps> = ({
                     </div>
                   )}
                 </div>
+                )}
 
                 {/* Turno Fijo Semanal */}
                 <div className="p-3.5 rounded-xl bg-[#22242B] border border-[#31343E] space-y-3.5">

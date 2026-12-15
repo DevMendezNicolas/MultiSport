@@ -56,7 +56,10 @@ export const DemoBookingPreviewSheet: React.FC<DemoBookingPreviewSheetProps> = (
   const totalPrice = booking?.totalPrice || 0
   const deposit = booking?.depositAmount || 0
   const balance = Math.max(0, totalPrice - deposit)
-  const isPaidInFull = !isBlocked && deposit >= totalPrice && totalPrice > 0
+  const isPaidInFull =
+    !isBlocked &&
+    balance === 0 &&
+    (totalPrice > 0 || booking?.status === 'confirmed' || booking?.status === 'completed')
   const isPartiallyPaid = !isBlocked && deposit > 0 && balance > 0
 
   return (

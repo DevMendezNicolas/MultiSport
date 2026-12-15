@@ -247,6 +247,9 @@ public record GridBookingItem
     public string? TournamentName { get; init; }
     public Guid? EventId { get; init; }
     public string? EventTitle { get; init; }
+    public decimal? OriginalPrice { get; init; }
+    public string? CouponCodeSnapshot { get; init; }
+    public decimal CouponDiscountAmount { get; init; }
 
     public GridBookingItem() { }
 
@@ -272,7 +275,10 @@ public record GridBookingItem
         Guid? RecurringGroupId = null,
         int? SeriesPosition = null,
         int? SeriesTotal = null,
-        bool IsLastInSeries = false)
+        bool IsLastInSeries = false,
+        decimal? OriginalPrice = null,
+        string? CouponCodeSnapshot = null,
+        decimal CouponDiscountAmount = 0m)
     {
         this.Id = Id;
         this.CourtId = CourtId;
@@ -296,6 +302,9 @@ public record GridBookingItem
         this.TournamentName = TournamentName;
         this.EventId = EventId;
         this.EventTitle = EventTitle;
+        this.OriginalPrice = OriginalPrice;
+        this.CouponCodeSnapshot = CouponCodeSnapshot;
+        this.CouponDiscountAmount = CouponDiscountAmount;
     }
 }
 

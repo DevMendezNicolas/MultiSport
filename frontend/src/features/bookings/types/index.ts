@@ -207,6 +207,9 @@ export interface GridBookingItem {
   tournamentName?: string | null
   eventId?: string | null
   eventTitle?: string | null
+  originalPrice?: number | null
+  couponCodeSnapshot?: string | null
+  couponDiscountAmount?: number
 }
 
 export interface DailyGridCourtItem {
