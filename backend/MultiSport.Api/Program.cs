@@ -32,6 +32,9 @@ using MultiSport.Api.Features.Events.Services;
 using MultiSport.Api.Features.Sports.Endpoints;
 using MultiSport.Api.Features.Sports.Repositories;
 using MultiSport.Api.Features.Sports.Services;
+using MultiSport.Api.Features.Statistics.Endpoints;
+using MultiSport.Api.Features.Statistics.Repositories;
+using MultiSport.Api.Features.Statistics.Services;
 using MultiSport.Api.Features.System;
 using MultiSport.Api.Features.Tournaments.Endpoints;
 using MultiSport.Api.Features.Tournaments.Repositories;
@@ -96,6 +99,8 @@ builder.Services.AddScoped<ICouponRepository, CouponRepository>();
 builder.Services.AddScoped<ICouponService, CouponService>();
 builder.Services.AddScoped<IEventRepository, EventRepository>();
 builder.Services.AddScoped<IEventService, EventService>();
+builder.Services.AddScoped<IStatisticsRepository, StatisticsRepository>();
+builder.Services.AddScoped<IStatisticsService, StatisticsService>();
 builder.Services.AddHostedService<EventCompletionBackgroundService>();
 
 // Configuración de Autenticación con JWT Bearer
@@ -278,5 +283,6 @@ apiV1.MapTournamentsEndpoints();
 apiV1.MapCustomerEndpoints();
 apiV1.MapCouponEndpoints();
 apiV1.MapEventEndpoints();
+apiV1.MapStatisticsEndpoints();
 
 app.Run();

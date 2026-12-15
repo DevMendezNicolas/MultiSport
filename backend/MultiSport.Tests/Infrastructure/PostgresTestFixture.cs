@@ -69,15 +69,18 @@ public static class PostgresTestEnvironment
 
     public static async Task DeleteTestComplexAsync(IDbConnectionFactory factory, Guid complexId)
     {
-        // Limpiar en orden seguro respetando FKs con ON DELETE RESTRICT (events -> customers, event_courts -> courts, coupons -> bookings/customers)
+        // Limpiar en orden seguro respetando FKs con ON DELETE RESTRICT (events -> customers, event_courts -> courts, coupons -> bookings/customers, tournament_payments -> tournaments)
         await using var conn = await factory.CreateConnectionAsync();
         await conn.ExecuteAsync("DELETE FROM coupon_redemptions WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM payments WHERE booking_id IN (SELECT id FROM bookings WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM bookings WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM coupon_sports WHERE coupon_id IN (SELECT id FROM coupons WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM coupon_customers WHERE coupon_id IN (SELECT id FROM coupons WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM coupons WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM recurring_booking_rules WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM event_payments WHERE event_id IN (SELECT id FROM events WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM events WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
+        await conn.ExecuteAsync("DELETE FROM tournament_payments WHERE tournament_id IN (SELECT id FROM tournaments WHERE complex_id = @ComplexId);", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM tournaments WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM teams WHERE complex_id = @ComplexId;", new { ComplexId = complexId });
         await conn.ExecuteAsync("DELETE FROM players WHERE complex_id = @ComplexId;", new { ComplexId = complexId });

@@ -19,6 +19,7 @@ import {
 } from '@/features/tournaments'
 import { CustomerDetailPage, CustomersListPage } from '@/features/customers'
 import { CouponsManagementPage } from '@/features/coupons'
+import { StatisticsPage } from '@/features/statistics'
 import {
   CreateEventPage,
   EditEventPage,
@@ -60,7 +61,8 @@ function App() {
                 <Route path="events/new" element={<CreateEventPage />} />
                 <Route path="events/:id" element={<EventDetailPage />} />
                 <Route path="events/:id/edit" element={<EditEventPage />} />
-                <Route path="finances" element={<Navigate to="/admin" replace />} />
+                <Route path="statistics" element={<StatisticsPage />} />
+                <Route path="finances" element={<Navigate to="/admin/statistics" replace />} />
                 <Route path="settings" element={<ComplexSettingsPage />} />
               </Route>
             </Route>

@@ -8,6 +8,7 @@ import courtsTriptychImg from '@/assets/home-page/courts-triptych.jpg'
 import eventsDashboardImg from '@/assets/home-page/events-dashboard.webp'
 import athleteActionImg from '@/assets/home-page/athlete-action.jpg'
 import courtPadelImg from '@/assets/home-page/court-padel.jpg'
+import courtSoccerImg from '@/assets/home-page/court-soccer.jpg'
 import sportsEquipmentImg from '@/assets/home-page/sports-equipment.jpg'
 
 interface OperationalModule {
@@ -60,6 +61,15 @@ export const DashboardOverview: React.FC = () => {
       imageAlt: 'Equipamiento deportivo para promociones y beneficios del complejo',
     },
     {
+      to: '/admin/statistics',
+      title: 'Estadísticas',
+      description:
+        'Panel financiero y operativo del complejo: ingresos reales, ocupación de canchas, rendimiento de torneos, eventos, clientes y cupones.',
+      actionText: 'Ver Estadísticas',
+      image: courtSoccerImg,
+      imageAlt: 'Vista aérea de cancha deportiva para análisis operativo y estadístico del complejo',
+    },
+    {
       to: '/admin/settings',
       title: 'Configuración del Predio',
       description:
@@ -102,7 +112,7 @@ export const DashboardOverview: React.FC = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {modules.map((module) => (
             <article
               key={module.to}

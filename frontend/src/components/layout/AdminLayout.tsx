@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
+  BarChart3,
   CalendarRange,
   Clock,
   Dumbbell,
@@ -43,6 +44,7 @@ export const AdminLayout: React.FC = () => {
     { to: '/admin/events', label: 'Eventos', icon: CalendarRange },
     { to: '/admin/tournaments', label: 'Torneos', icon: Trophy },
     { to: '/admin/coupons', label: 'Cupones', icon: TicketPercent },
+    { to: '/admin/statistics', label: 'Estadísticas', icon: BarChart3 },
     { to: '/admin/settings', label: 'Configuración', icon: Settings },
   ]
 
