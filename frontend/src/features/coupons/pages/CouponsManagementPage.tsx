@@ -11,10 +11,9 @@ import {
   TicketPercent,
   Users,
 } from 'lucide-react'
-import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { useCancelCoupon, useCouponsList } from '../hooks/useCoupons'
+import { useCouponsList } from '../hooks/useCoupons'
 import {
   formatCouponValidityDate,
   formatDiscountLabel,
@@ -22,6 +21,7 @@ import {
 import { CouponStatusBadge } from '../components/CouponStatusBadge'
 import { CouponFormSheet } from '../components/CouponFormSheet'
 import { CouponDetailSheet } from '../components/CouponDetailSheet'
+import { CancelCouponSheet } from '../components/CancelCouponSheet'
 import type { CouponStatusFilter, CouponSummaryDto } from '../types'
 
 const PAGE_SIZE = 10
@@ -49,7 +49,6 @@ export const CouponsManagementPage: React.FC = () => {
     pageSize: PAGE_SIZE,
   })
 
-  const cancelMutation = useCancelCoupon()
   const totalPages = data ? Math.max(1, Math.ceil(data.totalCount / data.pageSize)) : 1
 
   const handleOpenCreate = () => {
@@ -60,15 +59,6 @@ export const CouponsManagementPage: React.FC = () => {
   const handleOpenEdit = (coupon: CouponSummaryDto) => {
     setEditingCoupon(coupon)
     setIsFormOpen(true)
-  }
-
-  const handleConfirmCancel = async () => {
-    if (!cancellingCoupon) return
-    await cancelMutation.mutateAsync({
-      id: cancellingCoupon.id,
-      payload: { reason: 'Baja definitiva desde panel de cupones' },
-    })
-    setCancellingCoupon(null)
   }
 
   const canEdit = (c: CouponSummaryDto) => c.effectiveStatus !== 'cancelled'
@@ -414,24 +404,11 @@ export const CouponsManagementPage: React.FC = () => {
         onClose={() => setDetailCouponId(null)}
       />
 
-      <AlertDialog
+      <CancelCouponSheet
+        key={cancellingCoupon?.id ?? 'cancel-coupon-closed'}
+        coupon={cancellingCoupon}
         isOpen={Boolean(cancellingCoupon)}
         onClose={() => setCancellingCoupon(null)}
-        onConfirm={handleConfirmCancel}
-        title="¿Dar de baja definitivamente este cupón?"
-        description={
-          cancellingCoupon ? (
-            <span>
-              El cupón <strong>{cancellingCoupon.code}</strong> ({cancellingCoupon.name}) dejará de
-              estar disponible para nuevos turnos. Seguirá visible en tu historial paginado y los
-              turnos ya otorgados no serán modificados.
-            </span>
-          ) : null
-        }
-        confirmText="Dar de baja"
-        cancelText="Volver"
-        isDestructive
-        isLoading={cancelMutation.isPending}
       />
     </div>
   )

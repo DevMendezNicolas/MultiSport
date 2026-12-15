@@ -12,13 +12,12 @@ import {
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
-import { AlertDialog } from '@/components/ui/alert-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import { extractSportApiError } from '../api/sportsApi'
 import { CustomSportFormSheet } from '../components/CustomSportFormSheet'
+import { DeleteCustomSportSheet } from '../components/DeleteCustomSportSheet'
 import {
-  useDeleteCustomSport,
   useDisableBaseSport,
   useEnableBaseSport,
   useSportsCatalog,
@@ -59,7 +58,6 @@ export const SportsManagementPage: React.FC = () => {
   const { data: catalog, isLoading, isError, refetch } = useSportsCatalog()
   const enableMutation = useEnableBaseSport()
   const disableMutation = useDisableBaseSport()
-  const deleteMutation = useDeleteCustomSport()
 
   const [searchQuery, setSearchQuery] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -113,18 +111,6 @@ export const SportsManagementPage: React.FC = () => {
       toast.error(extractSportApiError(error, 'No se pudo habilitar el deporte.'))
     } finally {
       setBusySportId(null)
-    }
-  }
-
-  const handleConfirmDeleteCustom = async () => {
-    if (!deletingSport) return
-    try {
-      await deleteMutation.mutateAsync(deletingSport.id)
-      toast.success(`Deporte propio "${deletingSport.name}" eliminado.`)
-      setDeletingSport(null)
-    } catch (error) {
-      toast.error(extractSportApiError(error, 'No se pudo eliminar el deporte.'))
-      setDeletingSport(null)
     }
   }
 
@@ -268,18 +254,17 @@ export const SportsManagementPage: React.FC = () => {
                             </button>
                             <button
                               type="button"
-                              disabled={inUse || deleteMutation.isPending}
                               onClick={() => setDeletingSport(sport)}
                               title={
                                 inUse
-                                  ? `No se puede eliminar mientras esté en uso (${usageSummary})`
+                                  ? `Ver restricciones de eliminación (${usageSummary})`
                                   : 'Eliminar deporte propio'
                               }
                               className={cn(
-                                'min-h-[44px] px-3.5 rounded-xl border text-sm font-bold inline-flex items-center gap-1.5 transition-colors',
+                                'min-h-[44px] px-3.5 rounded-xl border text-sm font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer',
                                 inUse
-                                  ? 'border-[#31343E] bg-[#22242B]/50 text-[#9497A1]/50 cursor-not-allowed'
-                                  : 'border-red-500/40 bg-red-950/30 hover:bg-red-950/60 text-red-300 cursor-pointer'
+                                  ? 'border-[#31343E] bg-[#22242B]/70 text-[#9497A1] hover:border-red-500/40 hover:text-red-300'
+                                  : 'border-red-500/40 bg-red-950/30 hover:bg-red-950/60 text-red-300'
                               )}
                             >
                               <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
@@ -371,16 +356,11 @@ export const SportsManagementPage: React.FC = () => {
         }}
       />
 
-      <AlertDialog
+      <DeleteCustomSportSheet
+        key={deletingSport?.id ?? 'delete-sport-closed'}
+        sport={deletingSport}
         isOpen={Boolean(deletingSport)}
         onClose={() => setDeletingSport(null)}
-        onConfirm={() => void handleConfirmDeleteCustom()}
-        title={`Eliminar "${deletingSport?.name ?? ''}"`}
-        description="Este deporte propio dejará de estar disponible para nuevas canchas y torneos en tu complejo. Los registros históricos conservarán su referencia."
-        confirmText="Eliminar deporte"
-        cancelText="Cancelar"
-        isDestructive
-        isLoading={deleteMutation.isPending}
       />
     </div>
   )
