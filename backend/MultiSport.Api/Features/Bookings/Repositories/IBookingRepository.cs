@@ -10,13 +10,24 @@ public enum BookingWriteStatus
     CourtNotFound,
     SportNotAvailableOnCourt,
     OutsideOperatingHours,
-    RecurringRuleConflict
+    RecurringRuleConflict,
+    RecurringScheduleConflict,
+    CouponInvalid
 }
 
 public record BookingWriteResult(
     BookingWriteStatus Status,
     string? ErrorMessage = null,
-    Booking? Booking = null
+    Booking? Booking = null,
+    IReadOnlyList<RecurringConflictItem>? Conflicts = null,
+    IReadOnlyList<DateOnly>? SkippedDates = null
+);
+
+public record ExtendSeriesWriteResult(
+    BookingWriteStatus Status,
+    string? ErrorMessage = null,
+    ExtendRecurringSeriesResponse? Response = null,
+    IReadOnlyList<RecurringConflictItem>? Conflicts = null
 );
 
 public interface IBookingRepository
@@ -32,6 +43,42 @@ public interface IBookingRepository
         Payment? payment,
         Customer? customer,
         RecurringBookingRule? recurringRule,
+        CancellationToken ct,
+        string? couponCode = null);
+    Task<BookingWriteResult> CreateRecurringSeriesWithBookingsAsync(
+        Booking primaryBooking,
+        IReadOnlyList<(DateTimeOffset StartTimeUtc, DateTimeOffset EndTimeUtc)> candidateSlots,
+        Payment? initialPayment,
+        Customer? customer,
+        RecurringBookingRule recurringRule,
+        bool skipConflicts,
+        CancellationToken ct,
+        string? couponCode = null);
+    Task<BookingWriteResult> ApplyCouponToBookingAsync(
+        Guid bookingId,
+        Guid complexId,
+        string couponCode,
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken ct);
+    Task<ExtendSeriesWriteResult> ExtendRecurringSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        int weeks,
+        decimal? priceOverride,
+        bool skipConflicts,
+        DateTimeOffset now,
+        CancellationToken ct);
+    Task<int> CancelFutureSeriesBookingsAsync(
+        Guid groupId,
+        Guid complexId,
+        DateTimeOffset fromStartTimeUtc,
+        string reason,
+        bool refundDeposits,
+        string? refundMethod,
+        Guid userId,
+        DateTimeOffset now,
         CancellationToken ct);
     Task<Payment> RecordPaymentAsync(
         Payment payment,

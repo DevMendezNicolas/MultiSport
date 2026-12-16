@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
   ArrowLeft,
   AlertCircle,
+  Calendar,
   Save,
   Check,
   Info,
@@ -10,7 +11,9 @@ import {
   Clock,
   DollarSign,
   AlertTriangle,
+  ShieldAlert,
   SlidersHorizontal,
+  Trophy,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react'
@@ -25,19 +28,18 @@ import {
   type CourtPricingRuleResponse,
   type CourtPricingTierPayload,
   type CourtSportConfigPayload,
+  type CourtUpdateConflictItem,
   type UpdateCourtPayload,
 } from '../types'
+import { CourtImagePicker } from '../components/CourtImagePicker'
 import { CourtImagePreview } from '../components/CourtImagePreview'
+import {
+  DEFAULT_COURT_IMAGE_KEY,
+  normalizeCourtImageKey,
+  SURFACE_OPTIONS,
+  type CourtImageKey,
+} from '../components/CourtVisualSystem'
 import { PricingTiersEditor, QUARTER_HOUR_TIME_OPTIONS } from '../components/PricingTiersEditor'
-
-const SURFACE_OPTIONS = [
-  'Césped Sintético',
-  'Césped Natural',
-  'Cemento / Hormigón',
-  'Parquet / Madera',
-  'Polvo de Ladrillo',
-  'Cristal / Blindex',
-] as const
 
 const DAYS_OF_WEEK = [
   { id: 1, short: 'Lun', name: 'Lunes' },
@@ -60,6 +62,7 @@ export const EditCourtPage: React.FC = () => {
   const [formData, setFormData] = useState<{
     name: string
     surfaceType: string
+    imageKey: CourtImageKey
     isCovered: boolean
     hasLighting: boolean
     basePrice: number
@@ -68,6 +71,7 @@ export const EditCourtPage: React.FC = () => {
   }>({
     name: '',
     surfaceType: SURFACE_OPTIONS[0],
+    imageKey: DEFAULT_COURT_IMAGE_KEY,
     isCovered: false,
     hasLighting: true,
     basePrice: 20000,
@@ -89,6 +93,12 @@ export const EditCourtPage: React.FC = () => {
   const [initialSnapshot, setInitialSnapshot] = useState<string>('')
   const [showDiscardConfirm, setShowDiscardConfirm] = useState<boolean>(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [conflictBanner, setConflictBanner] = useState<{
+    title: string
+    detail: string
+    conflictCode?: string
+    conflicts: CourtUpdateConflictItem[]
+  } | null>(null)
 
   const normalizeTiersForModality = (
     tiersToNormalize: CourtPricingTierPayload[],
@@ -164,8 +174,11 @@ export const EditCourtPage: React.FC = () => {
     } else {
       const seenSlots = new Set<string>()
       const collapsed: CourtPricingTierPayload[] = []
+      const eligibleTiers = tiersToNormalize.filter(
+        (t) => !t.sportId || activeSportIds.includes(t.sportId)
+      )
 
-      for (const tier of tiersToNormalize) {
+      for (const tier of eligibleTiers) {
         const key = `${tier.dayOfWeek}_${tier.startTime}_${tier.endTime}`
         if (seenSlots.has(key)) continue
         seenSlots.add(key)
@@ -333,6 +346,7 @@ export const EditCourtPage: React.FC = () => {
     const initialForm = {
       name: court.name,
       surfaceType: court.surfaceType,
+      imageKey: normalizeCourtImageKey(court.imageKey),
       isCovered: court.isCovered,
       hasLighting: court.hasLighting,
       basePrice: refPrice,
@@ -769,6 +783,7 @@ export const EditCourtPage: React.FC = () => {
     const payload: UpdateCourtPayload = {
       name: formData.name.trim(),
       surfaceType: formData.surfaceType,
+      imageKey: formData.imageKey,
       isCovered: formData.isCovered,
       hasLighting: formData.hasLighting,
       basePrice: effectiveRootBasePrice,
@@ -777,6 +792,8 @@ export const EditCourtPage: React.FC = () => {
       pricingTiers: effectivePricingTiers,
       customSportPrices,
     }
+
+    setConflictBanner(null)
 
     try {
       await updateCourtMutation.mutateAsync({ id: courtId, payload })
@@ -787,19 +804,37 @@ export const EditCourtPage: React.FC = () => {
       navigate('/admin/courts')
     } catch (error) {
       if (axios.isAxiosError(error) && error.response) {
-        const problem = error.response.data
+        const problem = error.response.data as
+          | {
+              title?: string
+              detail?: string
+              conflictCode?: string
+              conflicts?: CourtUpdateConflictItem[]
+              errors?: Record<string, string[]>
+            }
+          | undefined
 
         if (error.response.status === 409) {
-          toast.error('Conflicto con turnos existentes', {
-            description:
-              problem?.detail ||
-              'Existen reservas futuras confirmadas en los horarios o disciplinas modificados.',
+          const title = problem?.title || 'No se pudieron guardar los cambios'
+          const detail =
+            problem?.detail ||
+            'Existen compromisos activos en los horarios o disciplinas modificados.'
+          const conflicts = Array.isArray(problem?.conflicts) ? problem.conflicts : []
+
+          setConflictBanner({
+            title,
+            detail,
+            conflictCode: problem?.conflictCode,
+            conflicts,
           })
+          toast.error(title, { description: detail })
+          window.scrollTo({ top: 0, behavior: 'smooth' })
           return
         }
 
         if (error.response.status === 400 && problem?.errors) {
           const detail = Object.values(problem.errors).flat().join(' ')
+          setErrors((prev) => ({ ...prev, general: detail }))
           toast.error('Error de validación', {
             description: detail,
           })
@@ -812,11 +847,6 @@ export const EditCourtPage: React.FC = () => {
       })
     }
   }
-
-  const firstSport = useMemo(() => {
-    if (formData.sportIds.length === 0) return undefined
-    return sports.find((s) => s.id === formData.sportIds[0])
-  }, [sports, formData.sportIds])
 
   const previewBasePrice = useMemo(() => {
     if (customizePricesBySport && formData.sportIds.length > 0) {
@@ -834,7 +864,7 @@ export const EditCourtPage: React.FC = () => {
 
   if (isLoadingCourt || isLoadingSports) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+      <div className="max-w-7xl mx-auto space-y-6">
         <div className="h-10 bg-[#22242B] animate-pulse rounded-xl border border-[#31343E]" />
         <div className="h-32 bg-[#22242B] animate-pulse rounded-xl border border-[#31343E]" />
         <div className="h-64 bg-[#22242B] animate-pulse rounded-xl border border-[#31343E]" />
@@ -843,10 +873,10 @@ export const EditCourtPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 text-[#F2F3F5]">
+    <div className="max-w-7xl mx-auto pb-4 space-y-8 text-[#F2F3F5]">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-[#31343E] pb-5">
         <div>
-          <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1">
+          <div className="flex items-center gap-2 text-sm font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1">
             <Link to="/admin/courts" className="hover:text-emerald-400 transition-colors">
               Canchas
             </Link>
@@ -861,7 +891,7 @@ export const EditCourtPage: React.FC = () => {
         <button
           type="button"
           onClick={handleAttemptClose}
-          className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 border border-[#31343E] bg-[#22242B] rounded-xl text-xs font-bold uppercase tracking-wider text-[#F2F3F5] hover:bg-[#2d3039] transition-colors cursor-pointer self-start sm:self-auto"
+          className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 border border-[#31343E] bg-[#22242B] rounded-xl text-sm font-bold uppercase tracking-wider text-[#F2F3F5] hover:bg-[#2d3039] transition-colors cursor-pointer self-start sm:self-auto"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} />
           <span>Volver a Canchas</span>
@@ -870,17 +900,99 @@ export const EditCourtPage: React.FC = () => {
 
       <div className="bg-[#16181D] border border-[#31343E] rounded-xl p-4 sm:p-5 flex items-start gap-3.5">
         <Info className="h-5 w-5 text-[#327357] mt-0.5 shrink-0" strokeWidth={2} />
-        <div className="text-xs text-[#9497A1] leading-relaxed font-mono font-medium">
-          <strong className="text-[#F2F3F5]">Protección de Integridad:</strong> Las modificaciones en tarifas aplican exclusivamente a nuevas reservas. Los turnos futuros agendados conservan su precio original pactado. Si modificás horarios o quitás disciplinas con turnos confirmados existentes, la operación será rechazada automáticamente.
+        <div className="text-sm text-[#9497A1] leading-relaxed font-medium">
+          <strong className="text-[#F2F3F5]">Edición inteligente:</strong> Podés modificar nombre,
+          imagen, superficie, tarifas o ampliar horarios aunque existan actividades futuras. Solo se
+          bloquean recortes horarios o quitas de deportes que afecten turnos regulares, tandas fijas
+          o partidos de torneo ya programados (los Eventos se gestionan de forma independiente).
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <form onSubmit={handleSubmit} className="lg:col-span-7 space-y-8">
-          {errors.general && (
-            <div className="p-4 bg-red-950/30 border border-red-800/50 rounded-xl text-red-300 text-xs font-mono flex items-center gap-2.5">
+          {conflictBanner && (
+            <div className="p-4 sm:p-5 bg-red-950/30 border border-red-800/60 rounded-2xl space-y-4">
+              <div className="flex items-start gap-3">
+                <ShieldAlert className="h-5 w-5 shrink-0 text-red-400 mt-0.5" strokeWidth={2} />
+                <div className="space-y-1 min-w-0">
+                  <h3 className="text-base font-bold text-red-200">{conflictBanner.title}</h3>
+                  <p className="text-sm text-red-200/90 leading-relaxed">{conflictBanner.detail}</p>
+                </div>
+              </div>
+
+              {conflictBanner.conflicts.length > 0 && (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {conflictBanner.conflicts.map((item, idx) => {
+                    const sourceLabel =
+                      item.sourceType === 'tournament_match'
+                        ? 'Partido de torneo'
+                        : item.sourceType === 'recurring_booking'
+                          ? 'Tanda semanal'
+                          : item.sourceType === 'legacy_recurring_rule'
+                            ? 'Regla fija semanal'
+                            : 'Turno regular'
+
+                    const reasonLabel =
+                      item.conflictType === 'removed_sport' ? 'Deporte quitado' : 'Recorte horario'
+
+                    const scheduleText = item.localDate
+                      ? `${item.dayName} ${item.localDate.split('-').reverse().join('/')} · ${item.startTime} a ${item.endTime}`
+                      : `Todos los ${item.dayName} · ${item.startTime} a ${item.endTime}`
+
+                    return (
+                      <div
+                        key={`${item.bookingId ?? item.ruleId ?? idx}-${item.conflictType}`}
+                        className="rounded-xl bg-[#16181D] border border-red-900/50 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded-md text-sm font-bold bg-red-950/70 text-red-300 border border-red-800/60">
+                              {reasonLabel}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md text-sm font-semibold bg-[#22242B] text-[#F2F3F5] border border-[#31343E]">
+                              {sourceLabel}
+                            </span>
+                            <span className="text-sm font-bold text-[#A7B9A5]">
+                              {item.sportName}
+                            </span>
+                          </div>
+                          <p className="text-sm font-mono text-[#F2F3F5]">{scheduleText}</p>
+                          <p className="text-sm text-[#9497A1] truncate">{item.referenceLabel}</p>
+                        </div>
+
+                        {item.tournamentId ? (
+                          <Link
+                            to={`/admin/tournaments/${item.tournamentId}?tab=fixture`}
+                            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors"
+                          >
+                            <Trophy className="h-3.5 w-3.5 text-[#258653]" strokeWidth={2} />
+                            <span>Ver torneo</span>
+                          </Link>
+                        ) : (
+                          <Link
+                            to={
+                              item.localDate
+                                ? `/admin/bookings?courtId=${courtId}&date=${item.localDate}`
+                                : `/admin/bookings?courtId=${courtId}`
+                            }
+                            className="min-h-[40px] px-3 py-1.5 rounded-lg bg-[#22242B] border border-[#31343E] hover:border-[#258653] text-sm font-bold text-[#F2F3F5] inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center transition-colors"
+                          >
+                            <Calendar className="h-3.5 w-3.5 text-[#258653]" strokeWidth={2} />
+                            <span>Ver agenda</span>
+                          </Link>
+                        )}
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {(errors.general || errors.days) && (
+            <div className="p-4 bg-red-950/30 border border-red-800/50 rounded-xl text-red-300 text-sm font-mono flex items-center gap-2.5">
               <AlertCircle className="h-4 w-4 shrink-0 text-red-400" strokeWidth={2} />
-              <span>{errors.general}</span>
+              <span>{errors.general || errors.days}</span>
             </div>
           )}
 
@@ -895,7 +1007,7 @@ export const EditCourtPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div>
-                <label htmlFor="courtName" className="block text-xs font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1.5">
+                <label htmlFor="courtName" className="block text-sm font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1.5">
                   Nombre de la Cancha *
                 </label>
                 <input
@@ -918,11 +1030,11 @@ export const EditCourtPage: React.FC = () => {
                     errors.name ? 'border-red-500' : 'border-[#31343E] focus:border-[#258653]'
                   }`}
                 />
-                {errors.name && <p className="text-xs text-red-400 mt-1 font-mono">{errors.name}</p>}
+                {errors.name && <p className="text-sm text-red-400 mt-1 font-mono">{errors.name}</p>}
               </div>
 
               <div>
-                <label htmlFor="surfaceType" className="block text-xs font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1.5">
+                <label htmlFor="surfaceType" className="block text-sm font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1.5">
                   Tipo de Superficie *
                 </label>
                 <select
@@ -949,8 +1061,8 @@ export const EditCourtPage: React.FC = () => {
                   className="h-4 w-4 rounded border-[#31343E] bg-[#16181D] text-[#258653] focus:ring-0 cursor-pointer"
                 />
                 <div>
-                  <span className="text-xs font-bold text-[#F2F3F5] block">Cancha Techada</span>
-                  <span className="text-xs font-medium text-[#9497A1]">Protección contra lluvia o intemperie</span>
+                  <span className="text-sm font-bold text-[#F2F3F5] block">Cancha Techada</span>
+                  <span className="text-sm font-medium text-[#9497A1]">Protección contra lluvia o intemperie</span>
                 </div>
               </label>
 
@@ -962,23 +1074,37 @@ export const EditCourtPage: React.FC = () => {
                   className="h-4 w-4 rounded border-[#31343E] bg-[#16181D] text-[#258653] focus:ring-0 cursor-pointer"
                 />
                 <div>
-                  <span className="text-xs font-bold text-[#F2F3F5] block">Iluminación Artificial</span>
-                  <span className="text-xs font-medium text-[#9497A1]">Apta para turnos nocturnos</span>
+                  <span className="text-sm font-bold text-[#F2F3F5] block">Iluminación Artificial</span>
+                  <span className="text-sm font-medium text-[#9497A1]">Apta para turnos nocturnos</span>
                 </div>
               </label>
             </div>
+
+            <CourtImagePicker
+              key={court ? `${court.id}-${initialSnapshot ? 'hydrated' : 'pending'}` : 'loading'}
+              value={formData.imageKey}
+              onChange={(nextKey) => setFormData((prev) => ({ ...prev, imageKey: nextKey }))}
+            />
           </section>
 
           {/* 2. DEPORTES COMPATIBLES */}
           <section className="bg-[#16181D] border border-[#31343E] rounded-2xl p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-[#31343E] pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#31343E] pb-3">
               <h2 className="text-base font-black uppercase tracking-tight text-[#F2F3F5] font-headline">
                 Deportes Compatibles *
               </h2>
-              <span className="text-xs font-medium text-[#9497A1]">Seleccioná al menos una disciplina</span>
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-medium text-[#9497A1]">Seleccioná al menos una disciplina</span>
+                <Link
+                  to="/admin/sports"
+                  className="text-sm font-semibold text-[#258653] hover:text-[#4ADE80] underline underline-offset-2 transition-colors"
+                >
+                  Gestionar deportes
+                </Link>
+              </div>
             </div>
 
-            {errors.sportIds && <p className="text-xs text-red-400 font-mono">{errors.sportIds}</p>}
+            {errors.sportIds && <p className="text-sm text-red-400 font-mono">{errors.sportIds}</p>}
 
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {sports.map((sport) => {
@@ -994,7 +1120,7 @@ export const EditCourtPage: React.FC = () => {
                         : 'border-[#31343E] bg-[#22242B] hover:bg-[#2d3039] text-[#9497A1]'
                     }`}
                   >
-                    <span className="text-xs font-bold uppercase">{sport.name}</span>
+                    <span className="text-sm font-bold uppercase">{sport.name}</span>
                     {isSelected && <Check className="h-4 w-4 text-emerald-400" strokeWidth={2.5} />}
                   </button>
                 )
@@ -1011,10 +1137,10 @@ export const EditCourtPage: React.FC = () => {
                     className="h-4 w-4 rounded border-[#31343E] bg-[#16181D] text-[#258653] focus:ring-0 cursor-pointer"
                   />
                   <div>
-                    <span className="text-xs font-bold text-[#F2F3F5] block">
+                    <span className="text-sm font-bold text-[#F2F3F5] block">
                       Personalizar precios, duraciones y franjas según el deporte
                     </span>
-                    <span className="text-xs font-medium text-[#9497A1]">
+                    <span className="text-sm font-medium text-[#9497A1]">
                       Cada disciplina tendrá su propio precio base, duración y franjas horarias específicas
                     </span>
                   </div>
@@ -1030,7 +1156,7 @@ export const EditCourtPage: React.FC = () => {
                 <h2 className="text-base font-black uppercase tracking-tight text-[#F2F3F5] font-headline">
                   {customizePricesBySport ? 'Tarifas y Duraciones por Deporte' : 'Tarifa y Duración Base'}
                 </h2>
-                <p className="text-xs text-[#9497A1] mt-0.5">
+                <p className="text-sm text-[#9497A1] mt-0.5">
                   Al modificar estos valores generales se actualizan automáticamente todas las franjas que no hayan sido personalizadas individualmente.
                 </p>
               </div>
@@ -1039,7 +1165,7 @@ export const EditCourtPage: React.FC = () => {
             {!customizePricesBySport ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                 <div>
-                  <label htmlFor="basePrice" className="block text-xs font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1.5">
+                  <label htmlFor="basePrice" className="block text-sm font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1.5">
                     Precio Base ($) *
                   </label>
                   <div className="relative">
@@ -1057,12 +1183,12 @@ export const EditCourtPage: React.FC = () => {
                     />
                   </div>
                   {errors.basePrice && (
-                    <p className="text-xs text-red-400 mt-1 font-mono">{errors.basePrice}</p>
+                    <p className="text-sm text-red-400 mt-1 font-mono">{errors.basePrice}</p>
                   )}
                 </div>
 
                 <div>
-                  <label htmlFor="durationMinutes" className="block text-xs font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1.5">
+                  <label htmlFor="durationMinutes" className="block text-sm font-mono font-bold uppercase tracking-wider text-[#9497A1] mb-1.5">
                     Duración del Turno (min) *
                   </label>
                   <div className="relative">
@@ -1080,7 +1206,7 @@ export const EditCourtPage: React.FC = () => {
                     />
                   </div>
                   {errors.durationMinutes && (
-                    <p className="text-xs text-red-400 mt-1 font-mono">{errors.durationMinutes}</p>
+                    <p className="text-sm text-red-400 mt-1 font-mono">{errors.durationMinutes}</p>
                   )}
                 </div>
               </div>
@@ -1094,9 +1220,9 @@ export const EditCourtPage: React.FC = () => {
                   }
                   return (
                     <div key={sportId} className="p-4 bg-[#22242B] border border-[#31343E] rounded-xl grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
-                      <span className="text-xs font-bold uppercase text-[#F2F3F5]">{sport?.name || sportId}</span>
+                      <span className="text-sm font-bold uppercase text-[#F2F3F5]">{sport?.name || sportId}</span>
                       <div>
-                        <span className="text-[11px] font-mono uppercase font-bold text-[#9497A1] block mb-1">Precio Base ($)</span>
+                        <span className="text-sm font-mono uppercase font-bold text-[#9497A1] block mb-1">Precio Base ($)</span>
                         <NumericInput
                           value={config.basePrice}
                           onChange={(val) => handleSportBasePriceChange(sportId, val)}
@@ -1105,7 +1231,7 @@ export const EditCourtPage: React.FC = () => {
                         />
                       </div>
                       <div>
-                        <span className="text-[11px] font-mono uppercase font-bold text-[#9497A1] block mb-1">Duración (min)</span>
+                        <span className="text-sm font-mono uppercase font-bold text-[#9497A1] block mb-1">Duración (min)</span>
                         <NumericInput
                           value={config.durationMinutes}
                           onChange={(val) => handleSportDurationChange(sportId, val)}
@@ -1117,7 +1243,7 @@ export const EditCourtPage: React.FC = () => {
                   )
                 })}
                 {errors.customSports && (
-                  <p className="text-xs text-red-400 font-mono">{errors.customSports}</p>
+                  <p className="text-sm text-red-400 font-mono">{errors.customSports}</p>
                 )}
               </div>
             )}
@@ -1130,7 +1256,7 @@ export const EditCourtPage: React.FC = () => {
                 <h2 className="text-base font-black uppercase tracking-tight text-[#F2F3F5] font-headline">
                   Días Operativos y Horarios
                 </h2>
-                <p className="text-xs text-[#9497A1] mt-0.5">
+                <p className="text-sm text-[#9497A1] mt-0.5">
                   Definí los días activos y el horario general, o desplegá las franjas avanzadas para personalizar un día o turno puntual.
                 </p>
               </div>
@@ -1138,21 +1264,21 @@ export const EditCourtPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleSelectAllDays}
-                  className="min-h-[36px] text-xs font-mono font-bold uppercase px-3 py-1.5 bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] rounded-lg transition-colors cursor-pointer"
+                  className="min-h-[36px] text-sm font-mono font-bold uppercase px-3 py-1.5 bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] rounded-lg transition-colors cursor-pointer"
                 >
                   Todos
                 </button>
                 <button
                   type="button"
                   onClick={handleSelectWeekdays}
-                  className="min-h-[36px] text-xs font-mono font-bold uppercase px-3 py-1.5 bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] rounded-lg transition-colors cursor-pointer"
+                  className="min-h-[36px] text-sm font-mono font-bold uppercase px-3 py-1.5 bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] rounded-lg transition-colors cursor-pointer"
                 >
                   Lun-Vie
                 </button>
                 <button
                   type="button"
                   onClick={handleSelectWeekends}
-                  className="min-h-[36px] text-xs font-mono font-bold uppercase px-3 py-1.5 bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] rounded-lg transition-colors cursor-pointer"
+                  className="min-h-[36px] text-sm font-mono font-bold uppercase px-3 py-1.5 bg-[#22242B] hover:bg-[#2d3039] text-[#F2F3F5] border border-[#31343E] rounded-lg transition-colors cursor-pointer"
                 >
                   Sáb-Dom
                 </button>
@@ -1167,7 +1293,7 @@ export const EditCourtPage: React.FC = () => {
                     key={day.id}
                     type="button"
                     onClick={() => handleToggleDay(day.id)}
-                    className={`min-h-[44px] py-2 text-center text-xs font-mono font-bold uppercase transition-colors cursor-pointer border rounded-xl ${
+                    className={`min-h-[44px] py-2 text-center text-sm font-mono font-bold uppercase transition-colors cursor-pointer border rounded-xl ${
                       isSelected
                         ? 'bg-[#258653] border-[#258653] text-white shadow-xs'
                         : 'bg-[#22242B] border-[#31343E] text-[#9497A1] hover:text-[#F2F3F5] hover:bg-[#2d3039]'
@@ -1182,10 +1308,10 @@ export const EditCourtPage: React.FC = () => {
             {!isAdvancedPricingMode && !hasComplexSchedule && (
               <div className="p-4 sm:p-5 border border-[#31343E] bg-[#1E2027] rounded-xl space-y-4">
                 <div className="flex items-center justify-between border-b border-[#31343E] pb-2">
-                  <span className="text-xs font-mono uppercase font-bold text-[#F2F3F5]">
+                  <span className="text-sm font-mono uppercase font-bold text-[#F2F3F5]">
                     Horario General de Funcionamiento
                   </span>
-                  <span className="text-xs font-mono font-semibold text-[#9497A1]">
+                  <span className="text-sm font-mono font-semibold text-[#9497A1]">
                     Aplica a todos los días activos
                   </span>
                 </div>
@@ -1194,7 +1320,7 @@ export const EditCourtPage: React.FC = () => {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="edit-opening-time"
-                      className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider flex items-center gap-1.5"
+                      className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider flex items-center gap-1.5"
                     >
                       <Clock className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
                       <span>Horario de Apertura *</span>
@@ -1216,7 +1342,7 @@ export const EditCourtPage: React.FC = () => {
                   <div className="space-y-1.5">
                     <label
                       htmlFor="edit-closing-time"
-                      className="text-xs font-mono uppercase font-bold text-[#9497A1] tracking-wider flex items-center gap-1.5"
+                      className="text-sm font-mono uppercase font-bold text-[#9497A1] tracking-wider flex items-center gap-1.5"
                     >
                       <Clock className="h-3.5 w-3.5 text-[#327357]" strokeWidth={2} />
                       <span>Horario de Cierre *</span>
@@ -1245,16 +1371,16 @@ export const EditCourtPage: React.FC = () => {
                 className="w-full p-4 flex items-center justify-between text-left hover:bg-[#22242B] transition-colors cursor-pointer"
               >
                 <div className="space-y-0.5">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#F2F3F5] flex items-center gap-2">
+                  <span className="text-sm font-bold uppercase tracking-wider text-[#F2F3F5] flex items-center gap-2">
                     <SlidersHorizontal className="h-4 w-4 text-[#327357]" strokeWidth={2} />
                     <span>Configuraciones avanzadas de franjas y tarifas por día</span>
                     {customizedTiersCount > 0 && (
-                      <span className="text-[10px] font-mono font-bold text-emerald-400 bg-[#258653]/15 px-2 py-0.5 rounded-md border border-[#327357]/30">
+                      <span className="text-sm font-mono font-bold text-emerald-400 bg-[#258653]/15 px-2 py-0.5 rounded-md border border-[#327357]/30">
                         {customizedTiersCount} personalizada(s)
                       </span>
                     )}
                   </span>
-                  <span className="text-xs font-mono text-[#9497A1] block">
+                  <span className="text-sm font-mono text-[#9497A1] block">
                     {isAdvancedPricingMode
                       ? 'Podés ajustar horarios o precios de días/franjas específicas manteniendo el resto vinculado al valor general.'
                       : 'Desplegá esta sección solo si necesitás personalizar el horario o tarifa de un día o franja particular.'}
@@ -1293,7 +1419,7 @@ export const EditCourtPage: React.FC = () => {
               )}
             </div>
 
-            {errors.tiers && <p className="text-xs text-red-400 font-mono">{errors.tiers}</p>}
+            {errors.tiers && <p className="text-sm text-red-400 font-mono">{errors.tiers}</p>}
           </section>
 
           {showDiscardConfirm ? (
@@ -1304,21 +1430,21 @@ export const EditCourtPage: React.FC = () => {
                   ¿Descartar modificaciones sin guardar?
                 </span>
               </div>
-              <p className="text-xs text-[#9497A1] leading-relaxed font-mono">
+              <p className="text-sm text-[#9497A1] leading-relaxed font-mono">
                 Tenés cambios pendientes en la configuración de la cancha. Si salís ahora, se perderán las modificaciones realizadas.
               </p>
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowDiscardConfirm(false)}
-                  className="min-h-[44px] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#F2F3F5] bg-[#22242B] border border-[#31343E] hover:bg-[#2d3039] rounded-xl cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 text-sm font-bold uppercase tracking-wider text-[#F2F3F5] bg-[#22242B] border border-[#31343E] hover:bg-[#2d3039] rounded-xl cursor-pointer"
                 >
                   Continuar Editando
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmDiscard}
-                  className="min-h-[44px] px-5 py-2 text-xs font-bold uppercase tracking-wider text-white bg-red-600 hover:bg-red-700 rounded-xl cursor-pointer shadow-md"
+                  className="min-h-[44px] px-5 py-2 text-sm font-bold uppercase tracking-wider text-white bg-red-600 hover:bg-red-700 rounded-xl cursor-pointer shadow-md"
                 >
                   Descartar y Salir
                 </button>
@@ -1330,7 +1456,7 @@ export const EditCourtPage: React.FC = () => {
                 type="button"
                 onClick={handleAttemptClose}
                 disabled={updateCourtMutation.isPending}
-                className="min-h-[44px] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#9497A1] hover:text-[#F2F3F5] bg-[#22242B] border border-[#31343E] hover:bg-[#2d3039] rounded-xl transition-colors cursor-pointer"
+                className="min-h-[44px] px-6 py-2.5 text-sm font-bold uppercase tracking-wider text-[#9497A1] hover:text-[#F2F3F5] bg-[#22242B] border border-[#31343E] hover:bg-[#2d3039] rounded-xl transition-colors cursor-pointer"
               >
                 Cancelar
               </button>
@@ -1338,7 +1464,7 @@ export const EditCourtPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={updateCourtMutation.isPending}
-                className="min-h-[44px] px-8 py-2.5 text-xs font-bold uppercase tracking-wider text-white bg-[#258653] hover:bg-[#1E6E44] rounded-xl shadow-md transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-8 py-2.5 text-sm font-bold uppercase tracking-wider text-white bg-[#258653] hover:bg-[#1E6E44] rounded-xl shadow-md transition-colors inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Save className="h-4 w-4" strokeWidth={2} />
                 <span>{updateCourtMutation.isPending ? 'Guardando...' : 'Guardar Modificaciones'}</span>
@@ -1349,7 +1475,7 @@ export const EditCourtPage: React.FC = () => {
 
         <div className="lg:col-span-5 sticky top-24">
           <CourtImagePreview
-            firstSportName={firstSport?.name}
+            imageKey={formData.imageKey}
             surfaceType={formData.surfaceType}
             isCovered={formData.isCovered}
             hasLighting={formData.hasLighting}

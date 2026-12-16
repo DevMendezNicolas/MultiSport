@@ -9,5 +9,6 @@ public sealed record UpdateCourtRequest(
     int DurationMinutes,
     IReadOnlyList<Guid> SportIds,
     IReadOnlyList<CourtPricingTierDto> PricingTiers,
-    IReadOnlyList<CourtSportConfigDto>? CustomSportPrices = null
+    IReadOnlyList<CourtSportConfigDto>? CustomSportPrices = null,
+    string? ImageKey = null
 );

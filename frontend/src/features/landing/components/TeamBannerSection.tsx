@@ -11,7 +11,7 @@ export const TeamBannerSection: React.FC = () => {
           
           {/* Lado Izquierdo: Titular Principal */}
           <div className="lg:col-span-7">
-            <div className="text-xs font-mono font-bold tracking-widest text-[#D46211] uppercase">
+            <div className="text-sm font-mono font-bold tracking-widest text-[#D46211] uppercase">
               HECHO PARA EL MOVIMIENTO
             </div>
             

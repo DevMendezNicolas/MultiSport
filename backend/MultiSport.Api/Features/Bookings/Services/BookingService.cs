@@ -5,6 +5,7 @@ using MultiSport.Api.Common;
 using MultiSport.Api.Features.Bookings.Models.Dtos;
 using MultiSport.Api.Features.Bookings.Models.Entities;
 using MultiSport.Api.Features.Bookings.Repositories;
+using MultiSport.Api.Features.Coupons.Services;
 using Npgsql;
 
 namespace MultiSport.Api.Features.Bookings.Services;
@@ -112,11 +113,11 @@ public sealed class BookingService : IBookingService
         var localStartTime = ComplexTimeHelper.ToComplexLocal(request.StartTimeUtc);
         var localEndTime = ComplexTimeHelper.ToComplexLocal(request.EndTimeUtc);
 
-        // 1. Obtener o cotizar precio según la franja en la que comienza el turno
-        decimal totalPrice;
+        // 1. Obtener o cotizar precio base según la franja en la que comienza el turno
+        decimal basePrice;
         if (request.CustomPrice.HasValue)
         {
-            totalPrice = request.CustomPrice.Value;
+            basePrice = request.CustomPrice.Value;
         }
         else
         {
@@ -126,10 +127,13 @@ public sealed class BookingService : IBookingService
                 (int)localStartTime.DayOfWeek,
                 TimeOnly.FromTimeSpan(localStartTime.TimeOfDay),
                 ct);
-            totalPrice = quotedPrice;
+            basePrice = quotedPrice;
         }
 
-        if (request.DepositAmount > totalPrice)
+        var priceAfterQuickDiscount = CouponPricingCalculator.ApplyQuickDiscount(basePrice, request.QuickDiscountPercent);
+        var hasCoupon = !string.IsNullOrWhiteSpace(request.CouponCode);
+
+        if (request.DepositAmount > priceAfterQuickDiscount)
         {
             return TypedResults.BadRequest(new ProblemDetails
             {
@@ -139,8 +143,8 @@ public sealed class BookingService : IBookingService
             });
         }
 
-        // 2. Determinar estado inicial
-        var status = request.DepositAmount >= totalPrice
+        // 2. Determinar estado inicial (se recalcula en repositorio si se aplica cupón)
+        var status = request.DepositAmount >= priceAfterQuickDiscount
             ? "confirmed"
             : (request.DepositAmount > 0 ? "confirmed" : "pending");
 
@@ -153,12 +157,16 @@ public sealed class BookingService : IBookingService
             ComplexId = complexId,
             CourtId = request.CourtId,
             SportId = request.SportId,
+            CustomerId = request.CustomerId,
             CustomerName = request.CustomerName.Trim(),
             CustomerPhone = request.CustomerPhone.Trim(),
             CustomerEmail = string.IsNullOrWhiteSpace(request.CustomerEmail) ? null : request.CustomerEmail.Trim(),
             StartTimeUtc = request.StartTimeUtc,
             EndTimeUtc = request.EndTimeUtc,
-            TotalPrice = totalPrice,
+            TotalPrice = priceAfterQuickDiscount,
+            OriginalPrice = (request.QuickDiscountPercent.HasValue || hasCoupon) ? basePrice : null,
+            QuickDiscountPercent = request.QuickDiscountPercent,
+            CouponDiscountAmount = 0m,
             DepositAmount = request.DepositAmount,
             Status = status,
             IsRecurring = request.IsRecurring,
@@ -178,7 +186,7 @@ public sealed class BookingService : IBookingService
                 BookingId = bookingId,
                 Amount = request.DepositAmount,
                 PaymentMethod = request.PaymentMethod ?? "cash",
-                PaymentType = request.DepositAmount >= totalPrice ? "full" : "deposit",
+                PaymentType = request.DepositAmount >= priceAfterQuickDiscount ? "full" : "deposit",
                 Status = "approved",
                 Notes = "Seña o pago inicial al reservar",
                 CreatedAt = now,
@@ -195,46 +203,100 @@ public sealed class BookingService : IBookingService
         };
 
         RecurringBookingRule? recurringRule = null;
-        if (request.IsRecurring)
-        {
-            recurringRule = new RecurringBookingRule
-            {
-                Id = Guid.NewGuid(),
-                ComplexId = complexId,
-                CourtId = request.CourtId,
-                SportId = request.SportId,
-                CustomerName = request.CustomerName.Trim(),
-                CustomerPhone = request.CustomerPhone.Trim(),
-                DayOfWeek = (int)localStartTime.DayOfWeek,
-                StartTime = TimeOnly.FromTimeSpan(localStartTime.TimeOfDay),
-                EndTime = TimeOnly.FromTimeSpan(localEndTime.TimeOfDay),
-                Price = totalPrice,
-                IsActive = true,
-                Notes = request.Notes?.Trim(),
-                CreatedAt = now,
-                CreatedBy = userId,
-                UpdatedAt = now,
-                UpdatedBy = userId
-            };
-        }
+        BookingWriteResult writeResult;
 
         try
         {
-            var writeResult = await _repository.CreateBookingWithOptionalPaymentAsync(
-                booking,
-                payment,
-                customer,
-                recurringRule,
-                ct);
+            if (request.IsRecurring)
+            {
+                var weeksCount = request.RecurringWeeks ?? 4;
+                var localDate = DateOnly.FromDateTime(localStartTime.DateTime);
+                var startSpan = localStartTime.TimeOfDay;
+                var duration = request.EndTimeUtc - request.StartTimeUtc;
+
+                var candidateSlots = new List<(DateTimeOffset StartTimeUtc, DateTimeOffset EndTimeUtc)>(weeksCount);
+                for (var k = 0; k < weeksCount; k++)
+                {
+                    var slotStartUtc = ComplexTimeHelper.CombineComplexLocalToUtc(localDate.AddDays(7 * k), startSpan);
+                    candidateSlots.Add((slotStartUtc, slotStartUtc.Add(duration)));
+                }
+
+                recurringRule = new RecurringBookingRule
+                {
+                    Id = Guid.NewGuid(),
+                    ComplexId = complexId,
+                    CourtId = request.CourtId,
+                    SportId = request.SportId,
+                    CustomerName = request.CustomerName.Trim(),
+                    CustomerPhone = request.CustomerPhone.Trim(),
+                    DayOfWeek = (int)localStartTime.DayOfWeek,
+                    StartTime = TimeOnly.FromTimeSpan(localStartTime.TimeOfDay),
+                    EndTime = TimeOnly.FromTimeSpan(localEndTime.TimeOfDay),
+                    Price = priceAfterQuickDiscount,
+                    IsActive = true,
+                    GenerationMode = "finite_materialized",
+                    PlannedOccurrences = weeksCount,
+                    Notes = request.Notes?.Trim(),
+                    CreatedAt = now,
+                    CreatedBy = userId,
+                    UpdatedAt = now,
+                    UpdatedBy = userId
+                };
+
+                writeResult = await _repository.CreateRecurringSeriesWithBookingsAsync(
+                    booking,
+                    candidateSlots,
+                    payment,
+                    customer,
+                    recurringRule,
+                    request.SkipConflicts,
+                    ct,
+                    request.CouponCode);
+            }
+            else
+            {
+                writeResult = await _repository.CreateBookingWithOptionalPaymentAsync(
+                    booking,
+                    payment,
+                    customer,
+                    null,
+                    ct,
+                    request.CouponCode);
+            }
 
             if (writeResult.Status != BookingWriteStatus.Success)
             {
+                if (writeResult.Status == BookingWriteStatus.RecurringScheduleConflict)
+                {
+                    var problem = new ProblemDetails
+                    {
+                        Status = StatusCodes.Status409Conflict,
+                        Title = "Conflictos en fechas de la tanda semanal",
+                        Detail = writeResult.ErrorMessage
+                    };
+                    if (writeResult.Conflicts is { Count: > 0 })
+                    {
+                        problem.Extensions["conflicts"] = writeResult.Conflicts;
+                    }
+                    return TypedResults.Conflict(problem);
+                }
+
                 if (writeResult.Status == BookingWriteStatus.RecurringRuleConflict)
                 {
                     return TypedResults.Conflict(new ProblemDetails
                     {
                         Status = StatusCodes.Status409Conflict,
                         Title = "Conflicto con turno fijo",
+                        Detail = writeResult.ErrorMessage
+                    });
+                }
+
+                if (writeResult.Status == BookingWriteStatus.CouponInvalid)
+                {
+                    return TypedResults.BadRequest(new ProblemDetails
+                    {
+                        Status = StatusCodes.Status400BadRequest,
+                        Title = "Cupón no aplicable",
                         Detail = writeResult.ErrorMessage
                     });
                 }
@@ -261,7 +323,11 @@ public sealed class BookingService : IBookingService
         }
 
         var createdDetail = await _repository.GetBookingDetailByIdAsync(booking.Id, complexId, ct);
-        return TypedResults.Created($"/api/v1/bookings/{booking.Id}", createdDetail!);
+        var finalDetail = writeResult.SkippedDates is { Count: > 0 }
+            ? createdDetail! with { SkippedDates = writeResult.SkippedDates }
+            : createdDetail!;
+
+        return TypedResults.Created($"/api/v1/bookings/{booking.Id}", finalDetail);
     }
 
     public async Task<Results<Created<BookingResponse>, Conflict<ProblemDetails>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> CreateBlockAsync(
@@ -434,7 +500,7 @@ public sealed class BookingService : IBookingService
             return TypedResults.NotFound();
         }
 
-        if (booking.Status == "cancelled" || booking.Status == "blocked")
+        if (booking.Status is "cancelled" or "blocked" or "expired")
         {
             return TypedResults.BadRequest(new ProblemDetails
             {
@@ -442,7 +508,50 @@ public sealed class BookingService : IBookingService
                 Title = "Operación no permitida",
                 Detail = booking.Status == "blocked"
                     ? "No se pueden registrar pagos sobre un bloqueo operativo."
-                    : "No se pueden registrar pagos en reservas canceladas."
+                    : "No se pueden registrar pagos en reservas canceladas o vencidas."
+            });
+        }
+
+        if (booking.TournamentMatchId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Operación reservada al módulo de torneos",
+                Detail = "Los cobros de partidos de torneo deben registrarse desde la caja del torneo para mantener desglosada la cuenta corriente por equipo."
+            });
+        }
+
+        if (booking.EventId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Operación reservada al módulo de eventos",
+                Detail = "Los pagos de eventos deben registrarse directamente desde el detalle del evento."
+            });
+        }
+
+        var remainingBalance = Math.Max(0m, booking.TotalPrice - booking.DepositAmount);
+        if (remainingBalance <= 0m)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Turno ya saldado",
+                Detail = booking.TotalPrice <= 0m
+                    ? "Este turno se encuentra bonificado al 100% ($0) y no requiere pagos adicionales."
+                    : "Este turno ya se encuentra abonado en su totalidad y no tiene saldo pendiente."
+            });
+        }
+
+        if (request.Amount > remainingBalance)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Monto superior al saldo pendiente",
+                Detail = $"El monto ingresado (${request.Amount:N0}) supera el saldo pendiente del turno (${remainingBalance:N0})."
             });
         }
 
@@ -480,7 +589,7 @@ public sealed class BookingService : IBookingService
         ));
     }
 
-    public async Task<Results<NoContent, NotFound, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBookingAsync(
+    public async Task<Results<NoContent, NotFound, BadRequest<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBookingAsync(
         Guid bookingId,
         Guid complexId,
         Guid userId,
@@ -491,6 +600,26 @@ public sealed class BookingService : IBookingService
         if (booking is null)
         {
             return TypedResults.NotFound();
+        }
+
+        if (booking.TournamentMatchId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Cancelación no permitida desde el calendario",
+                Detail = "Los partidos de torneo no pueden cancelarse desde la grilla diaria. Desasigná la cancha o gestioná el partido desde el fixture del torneo."
+            });
+        }
+
+        if (booking.EventId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Cancelación no permitida desde el calendario",
+                Detail = "Las reservas de eventos no pueden cancelarse individualmente desde la grilla diaria. Gestioná la cancelación desde el módulo de Eventos."
+            });
         }
 
         if (booking.Status == "cancelled")
@@ -556,6 +685,16 @@ public sealed class BookingService : IBookingService
             });
         }
 
+        if (booking.Status == "completed")
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Reserva finalizada",
+                Detail = "No se puede reprogramar una reserva o partido que ya finalizó."
+            });
+        }
+
         if (booking.Status == "blocked")
         {
             return TypedResults.BadRequest(new ProblemDetails
@@ -563,6 +702,16 @@ public sealed class BookingService : IBookingService
                 Status = StatusCodes.Status400BadRequest,
                 Title = "Operación no válida para bloqueos",
                 Detail = "Para modificar un bloqueo operativo utilice la edición de bloqueos."
+            });
+        }
+
+        if (booking.EventId.HasValue)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Operación reservada al módulo de eventos",
+                Detail = "Las reservas de eventos no pueden reprogramarse desde la grilla de turnos. Modificá el horario o las canchas desde el módulo de Eventos."
             });
         }
 
@@ -624,6 +773,104 @@ public sealed class BookingService : IBookingService
         return TypedResults.Ok(detail!);
     }
 
+    public async Task<Results<Ok<ExtendRecurringSeriesResponse>, NotFound, Conflict<ProblemDetails>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ExtendRecurringSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        ExtendRecurringSeriesRequest request,
+        CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+
+        try
+        {
+            var writeResult = await _repository.ExtendRecurringSeriesAsync(
+                groupId,
+                complexId,
+                userId,
+                request.Weeks,
+                request.PricePerBooking,
+                request.SkipConflicts,
+                now,
+                ct);
+
+            if (writeResult.Status == BookingWriteStatus.NotFound)
+            {
+                return TypedResults.NotFound();
+            }
+
+            if (writeResult.Status == BookingWriteStatus.RecurringScheduleConflict)
+            {
+                var problem = new ProblemDetails
+                {
+                    Status = StatusCodes.Status409Conflict,
+                    Title = "Conflictos al extender tanda semanal",
+                    Detail = writeResult.ErrorMessage
+                };
+                if (writeResult.Conflicts is { Count: > 0 })
+                {
+                    problem.Extensions["conflicts"] = writeResult.Conflicts;
+                }
+                return TypedResults.Conflict(problem);
+            }
+
+            if (writeResult.Status != BookingWriteStatus.Success || writeResult.Response is null)
+            {
+                return TypedResults.BadRequest(new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "No se pudo extender la tanda semanal",
+                    Detail = writeResult.ErrorMessage
+                });
+            }
+
+            _logger.LogInformation("Tanda semanal {GroupId} extendida en {CreatedCount} turnos para complejo {ComplexId}",
+                groupId, writeResult.Response.CreatedCount, complexId);
+
+            return TypedResults.Ok(writeResult.Response);
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23P01")
+        {
+            _logger.LogWarning("Conflicto GiST al extender tanda semanal {GroupId}: {Message}", groupId, ex.Message);
+            return TypedResults.Conflict(new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Horario no disponible",
+                Detail = "Una o más fechas propuestas se superpusieron concurrentemente con otra reserva."
+            });
+        }
+    }
+
+    public async Task<Results<Ok<CancelFutureSeriesResponse>, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> CancelFutureSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        CancelFutureSeriesRequest request,
+        CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var cancelledCount = await _repository.CancelFutureSeriesBookingsAsync(
+            groupId,
+            complexId,
+            request.FromStartTimeUtc,
+            request.Reason,
+            request.RefundDeposits,
+            request.RefundMethod,
+            userId,
+            now,
+            ct);
+
+        if (cancelledCount == 0)
+        {
+            return TypedResults.NotFound();
+        }
+
+        _logger.LogInformation("Cancelados {CancelledCount} turnos futuros de la tanda semanal {GroupId} en complejo {ComplexId}",
+            cancelledCount, groupId, complexId);
+
+        return TypedResults.Ok(new CancelFutureSeriesResponse(groupId, cancelledCount));
+    }
+
     public async Task<Results<Ok<PriceQuoteResponse>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> GetPriceQuoteAsync(
         Guid complexId,
         PriceQuoteRequest request,
@@ -638,6 +885,47 @@ public sealed class BookingService : IBookingService
             ct);
 
         return TypedResults.Ok(new PriceQuoteResponse(price, ruleName, hasRule));
+    }
+
+    public async Task<Results<Ok<BookingResponse>, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ApplyCouponToBookingAsync(
+        Guid bookingId,
+        Guid complexId,
+        Guid userId,
+        ApplyCouponToBookingRequest request,
+        CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var writeResult = await _repository.ApplyCouponToBookingAsync(
+            bookingId,
+            complexId,
+            request.CouponCode,
+            userId,
+            now,
+            ct);
+
+        if (writeResult.Status == BookingWriteStatus.NotFound)
+        {
+            return TypedResults.NotFound();
+        }
+
+        if (writeResult.Status != BookingWriteStatus.Success)
+        {
+            return TypedResults.BadRequest(new ProblemDetails
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = "Cupón no aplicable",
+                Detail = writeResult.ErrorMessage
+            });
+        }
+
+        _logger.LogInformation(
+            "Cupón {CouponCode} aplicado individualmente a reserva {BookingId} en complejo {ComplexId}",
+            request.CouponCode.Trim().ToUpperInvariant(),
+            bookingId,
+            complexId);
+
+        var updatedDetail = await _repository.GetBookingDetailByIdAsync(bookingId, complexId, ct);
+        return TypedResults.Ok(updatedDetail!);
     }
 
     public async Task<Results<Ok<IReadOnlyList<CustomerLookupDto>>, UnauthorizedHttpResult>> SearchCustomersAsync(

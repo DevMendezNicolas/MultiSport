@@ -83,6 +83,7 @@ export interface CourtSportConfigPayload {
 export interface CreateCourtPayload {
   name: string
   surfaceType: string
+  imageKey: string
   isCovered: boolean
   hasLighting: boolean
   basePrice: number
@@ -95,6 +96,7 @@ export interface CreateCourtPayload {
 export interface UpdateCourtPayload {
   name: string
   surfaceType: string
+  imageKey: string
   isCovered: boolean
   hasLighting: boolean
   basePrice: number
@@ -129,6 +131,7 @@ export interface CourtResponse {
   complexId: string
   name: string
   surfaceType: string
+  imageKey: string
   isCovered: boolean
   hasLighting: boolean
   basePrice: number
@@ -143,4 +146,21 @@ export interface SportResponse {
   name: string
   iconUrl: string | null
   maxPlayers: number
+}
+
+export interface CourtUpdateConflictItem {
+  conflictType: 'removed_sport' | 'schedule_reduction'
+  sourceType: 'booking' | 'recurring_booking' | 'legacy_recurring_rule' | 'tournament_match'
+  bookingId?: string | null
+  ruleId?: string | null
+  sportId: string
+  sportName: string
+  dayOfWeek: number
+  dayName: string
+  localDate?: string | null
+  startTime: string
+  endTime: string
+  referenceLabel: string
+  tournamentId?: string | null
+  tournamentName?: string | null
 }

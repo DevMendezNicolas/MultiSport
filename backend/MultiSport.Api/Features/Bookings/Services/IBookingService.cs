@@ -42,7 +42,7 @@ public interface IBookingService
         RecordPaymentRequest request,
         CancellationToken ct);
 
-    Task<Results<NoContent, NotFound, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBookingAsync(
+    Task<Results<NoContent, NotFound, BadRequest<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBookingAsync(
         Guid bookingId,
         Guid complexId,
         Guid userId,
@@ -54,6 +54,27 @@ public interface IBookingService
         Guid complexId,
         Guid userId,
         RescheduleBookingRequest request,
+        CancellationToken ct);
+
+    Task<Results<Ok<BookingResponse>, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ApplyCouponToBookingAsync(
+        Guid bookingId,
+        Guid complexId,
+        Guid userId,
+        ApplyCouponToBookingRequest request,
+        CancellationToken ct);
+
+    Task<Results<Ok<ExtendRecurringSeriesResponse>, NotFound, Conflict<ProblemDetails>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ExtendRecurringSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        ExtendRecurringSeriesRequest request,
+        CancellationToken ct);
+
+    Task<Results<Ok<CancelFutureSeriesResponse>, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> CancelFutureSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        CancelFutureSeriesRequest request,
         CancellationToken ct);
 
     Task<Results<Ok<PriceQuoteResponse>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> GetPriceQuoteAsync(

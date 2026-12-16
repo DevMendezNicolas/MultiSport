@@ -1,1 +1,6 @@
 export * from './types'
+export * from './api/tournamentsApi'
+export * from './hooks/useTournaments'
+export * from './pages/TournamentsListPage'
+export * from './pages/CreateTournamentPage'
+export * from './pages/TournamentDetailPage'

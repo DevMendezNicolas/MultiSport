@@ -1,5 +1,5 @@
 import React from 'react'
-import { AlertCircle, Banknote, CheckCircle2, Phone, Repeat, Wrench } from 'lucide-react'
+import { AlertCircle, Banknote, CalendarRange, CheckCircle2, Phone, Repeat, Trophy, Wrench } from 'lucide-react'
 import {
   TIMELINE_CONFIG,
   calculateSlotLayout,
@@ -36,11 +36,16 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
     )
 
   const isBlocked = booking.status === 'blocked'
-  const isDraggable = !clippedStart && !clippedEnd
+  const isTournamentMatch = Boolean(booking.tournamentMatchId)
+  const isEvent = Boolean(booking.eventId)
+  const isDraggable = !clippedStart && !clippedEnd && booking.status !== 'completed' && !isEvent
   const totalPrice = booking.totalPrice || 0
   const deposit = booking.depositAmount || 0
   const balance = Math.max(0, totalPrice - deposit)
-  const isPaidInFull = !isBlocked && deposit >= totalPrice && totalPrice > 0
+  const isSettledStatus = booking.status === 'confirmed' || booking.status === 'completed'
+  const isFullyBonified =
+    !isBlocked && !isEvent && !isTournamentMatch && totalPrice <= 0 && isSettledStatus
+  const isPaidInFull = !isBlocked && balance === 0 && (totalPrice > 0 || isSettledStatus)
   const isPartiallyPaid = !isBlocked && deposit > 0 && balance > 0
 
   // Separación física lateral para que turnos pegados tengan un gutter claro
@@ -84,11 +89,25 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
     badgeBg = 'bg-[#22242B]'
     symbolIcon = <Wrench className="h-3.5 w-3.5 text-[#D46211]" strokeWidth={2.5} />
     statusTooltip = 'Mantenimiento / Bloqueo Operativo'
+  } else if (isEvent) {
+    cardClasses = 'bg-[#1D3B32] text-white border-2 border-[#4ADE80]/80 shadow-md hover:border-white/60'
+    badgeBg = 'bg-[#258653]'
+    symbolIcon = <CalendarRange className="h-3.5 w-3.5 text-white" strokeWidth={2.25} />
+    statusTooltip = `Evento Especial: ${booking.eventTitle || booking.customerName}`
+  } else if (isTournamentMatch) {
+    cardClasses = 'bg-[#164734] text-white border border-[#258653] shadow-md hover:border-white/40'
+    badgeBg = 'bg-[#258653]'
+    symbolIcon = <Trophy className="h-3.5 w-3.5 text-white" strokeWidth={2.25} />
+    statusTooltip = `Torneo: ${booking.tournamentName || 'Partido oficial'}`
   } else if (isPaidInFull) {
     cardClasses = 'bg-[#327357] text-white border border-[#3E8967] shadow-md hover:border-white/40'
     badgeBg = 'bg-[#23583E]'
     symbolIcon = <CheckCircle2 className="h-3.5 w-3.5 text-white" strokeWidth={2.5} />
-    statusTooltip = 'Pagado Total'
+    statusTooltip = isFullyBonified
+      ? booking.couponCodeSnapshot
+        ? `Bonificado 100% (Cupón ${booking.couponCodeSnapshot})`
+        : 'Bonificado 100% (Confirmado)'
+      : 'Pagado Total'
   } else if (isPartiallyPaid) {
     cardClasses = 'bg-[#D46211] text-white border border-[#E57627] shadow-md hover:border-white/40'
     badgeBg = 'bg-[#A24808]'
@@ -139,18 +158,22 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
         >
           {symbolIcon}
         </div>
-        <span className="font-mono text-xs font-bold text-white tracking-tight shrink-0 drop-shadow-xs">
+        <span className="font-mono text-sm font-bold text-white tracking-tight shrink-0 drop-shadow-xs">
           {timeRange}
         </span>
       </div>
 
       {/* Centro: Nombre del Titular o Razón de Bloqueo */}
       <div className="py-1 min-w-0">
-        <div className="font-headline text-xs sm:text-sm font-bold text-white truncate leading-tight">
-          {isBlocked ? booking.notes || 'Bloqueo técnico' : booking.customerName}
+        <div className="font-headline text-sm font-bold text-white truncate leading-tight">
+          {isBlocked
+            ? booking.notes || 'Bloqueo técnico'
+            : isEvent
+            ? booking.eventTitle || booking.customerName
+            : booking.customerName}
         </div>
         {!isBlocked && booking.customerPhone && (
-          <div className="flex items-center gap-1.5 text-xs text-white/85 font-mono truncate mt-0.5">
+          <div className="flex items-center gap-1.5 text-sm text-white/85 font-mono truncate mt-0.5">
             <Phone className="h-3 w-3 shrink-0 opacity-80" strokeWidth={2} />
             <span className="truncate">{booking.customerPhone}</span>
           </div>
@@ -158,22 +181,49 @@ export const TimelineBookingCard: React.FC<TimelineBookingCardProps> = ({
       </div>
 
       {/* Línea Inferior: Disciplina Deportiva y Saldo financiero */}
-      <div className="flex items-center justify-between text-xs pt-1 border-t border-black/15 text-white shrink-0">
-        <span className="truncate text-[11px] font-semibold opacity-90">
-          {isBlocked ? 'Bloqueo Operativo' : booking.sportName || 'Turno'}
+      <div className="flex items-center justify-between text-sm pt-1 border-t border-black/15 text-white shrink-0">
+        <span className="truncate text-sm font-semibold opacity-90">
+          {isBlocked
+            ? 'Bloqueo Operativo'
+            : isEvent
+              ? 'Evento Especial'
+              : isTournamentMatch
+                ? booking.tournamentName || 'Torneo'
+                : booking.sportName || 'Turno'}
         </span>
-        {!isBlocked && (
-          <div className="flex items-center gap-1 font-mono font-bold text-xs shrink-0 pl-1">
+        {!isBlocked && !isEvent && (
+          <div className="flex items-center gap-1 font-mono font-bold text-sm shrink-0 pl-1">
             <span>
-              {isPaidInFull
+              {isFullyBonified
+                ? 'Bonificado 100%'
+                : isPaidInFull
                 ? `$${totalPrice.toLocaleString('es-AR')}`
                 : isPartiallyPaid
                 ? `Resta $${balance.toLocaleString('es-AR')}`
                 : `Debe $${totalPrice.toLocaleString('es-AR')}`}
             </span>
             {booking.isRecurring && (
-              <span title="Turno fijo recurrente">
-                <Repeat className="h-3 w-3 text-white/90 shrink-0 ml-0.5" strokeWidth={2} />
+              <span
+                title={
+                  booking.isLastInSeries && booking.seriesPosition && booking.seriesTotal
+                    ? `Último turno de la tanda semanal (${booking.seriesPosition}/${booking.seriesTotal})`
+                    : booking.seriesPosition && booking.seriesTotal
+                      ? `Turno semanal ${booking.seriesPosition} de ${booking.seriesTotal}`
+                      : 'Turno fijo semanal'
+                }
+                className={
+                  booking.isLastInSeries
+                    ? 'inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#D46211] text-white text-sm font-bold ml-1 shadow-sm'
+                    : 'inline-flex items-center gap-0.5 px-1 py-0.5 rounded bg-black/25 text-white/95 text-sm font-bold ml-0.5'
+                }
+              >
+                <Repeat className="h-2.5 w-2.5 shrink-0" strokeWidth={2} />
+                {booking.seriesPosition && booking.seriesTotal && (
+                  <span>
+                    {booking.seriesPosition}/{booking.seriesTotal}
+                    {booking.isLastInSeries ? ' Último' : ''}
+                  </span>
+                )}
               </span>
             )}
           </div>

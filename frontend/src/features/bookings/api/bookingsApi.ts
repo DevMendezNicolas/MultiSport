@@ -12,6 +12,11 @@ import type {
   PriceQuoteRequest,
   PriceQuoteResponse,
   CustomerLookupDto,
+  ExtendRecurringSeriesRequest,
+  ExtendRecurringSeriesResponse,
+  CancelFutureSeriesRequest,
+  CancelFutureSeriesResponse,
+  ApplyCouponToBookingRequest,
 } from '../types'
 
 export const bookingsApi = {
@@ -56,6 +61,11 @@ export const bookingsApi = {
     return response.data
   },
 
+  applyCoupon: async (id: string, payload: ApplyCouponToBookingRequest): Promise<BookingResponse> => {
+    const response = await api.post<BookingResponse>(`/bookings/${id}/coupon`, payload)
+    return response.data
+  },
+
   getPriceQuote: async (payload: PriceQuoteRequest): Promise<PriceQuoteResponse> => {
     const response = await api.post<PriceQuoteResponse>('/bookings/quote', payload)
     return response.data
@@ -65,6 +75,28 @@ export const bookingsApi = {
     const response = await api.get<CustomerLookupDto[]>('/bookings/customers', {
       params: { query },
     })
+    return response.data
+  },
+
+  extendRecurringSeries: async (
+    groupId: string,
+    payload: ExtendRecurringSeriesRequest
+  ): Promise<ExtendRecurringSeriesResponse> => {
+    const response = await api.post<ExtendRecurringSeriesResponse>(
+      `/bookings/recurring/${groupId}/extend`,
+      payload
+    )
+    return response.data
+  },
+
+  cancelFutureSeries: async (
+    groupId: string,
+    payload: CancelFutureSeriesRequest
+  ): Promise<CancelFutureSeriesResponse> => {
+    const response = await api.post<CancelFutureSeriesResponse>(
+      `/bookings/recurring/${groupId}/cancel-future`,
+      payload
+    )
     return response.data
   },
 }

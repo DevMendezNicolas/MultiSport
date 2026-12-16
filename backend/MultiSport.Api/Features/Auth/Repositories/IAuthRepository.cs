@@ -21,6 +21,7 @@ public interface IAuthRepository
     Task<PasswordResetToken?> GetPasswordResetTokenByHashAsync(string tokenHash, CancellationToken ct);
     Task MarkPasswordResetTokenAsUsedAsync(Guid tokenId, CancellationToken ct);
     Task UpdatePasswordHashAsync(Guid userId, string newPasswordHash, CancellationToken ct);
+    Task UpdatePasswordHashAndRevokeTokensAsync(Guid userId, string newPasswordHash, CancellationToken ct);
 
     // Email verification
     Task CreateEmailVerificationTokenAsync(EmailVerificationToken token, CancellationToken ct);

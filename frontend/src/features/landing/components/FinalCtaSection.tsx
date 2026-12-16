@@ -16,7 +16,7 @@ export const FinalCtaSection: React.FC<FinalCtaSectionProps> = ({
           
           {/* Lado Izquierdo: Copywriting y CTA Directo */}
           <div className="lg:col-span-6 flex flex-col justify-center">
-            <div className="text-xs font-mono font-bold tracking-widest text-[#D46211] uppercase">
+            <div className="text-sm font-mono font-bold tracking-widest text-[#D46211] uppercase">
               EL PRÓXIMO PARTIDO EMPIEZA ACÁ
             </div>
 

@@ -43,7 +43,7 @@ export const FaqSection: React.FC = () => {
           
           {/* Lado Izquierdo: Copywriting */}
           <div className="lg:col-span-5">
-            <div className="text-xs font-mono font-bold tracking-widest text-[#D46211] uppercase">
+            <div className="text-sm font-mono font-bold tracking-widest text-[#D46211] uppercase">
               PREGUNTAS FRECUENTES
             </div>
             

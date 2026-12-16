@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-label="Mapa de demanda horaria y consolidacion financiera de MultiSport">
+  <defs>
+    <linearGradient id="bgStats" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#17181C" />
+      <stop offset="100%" stop-color="#111215" />
+    </linearGradient>
+  </defs>
+
+  <rect x="2" y="2" width="956" height="356" rx="18" fill="url(#bgStats)" stroke="#31343E" stroke-width="2" />
+
+  <text x="480" y="38" text-anchor="middle" fill="#F2F3F5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="18" font-weight="700">Visibilidad total: ocupacion horaria e ingresos conciliados</text>
+  <text x="480" y="58" text-anchor="middle" fill="#9497A1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">Vista ejecutiva de los indicadores que MultiSport calcula automaticamente para tu complejo</text>
+
+  <!-- Left Panel: Demand Heatmap Illustration -->
+  <rect x="26" y="80" width="490" height="252" rx="14" fill="#1E2027" stroke="#31343E" stroke-width="1.5" />
+  <text x="46" y="106" fill="#F2F3F5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">Mapa de Demanda (Franja 08:00 a 23:00)</text>
+  <text x="46" y="124" fill="#9497A1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5">Detecta horarios valle para lanzar cupones y horarios pico de maxima ocupacion</text>
+
+  <!-- Column headers -->
+  <g font-family="Consolas, monospace" font-size="10.5" fill="#9497A1" text-anchor="middle">
+    <text x="115" y="148">09:00</text>
+    <text x="169" y="148">11:00</text>
+    <text x="223" y="148">14:00</text>
+    <text x="277" y="148">17:00</text>
+    <text x="331" y="148">19:00</text>
+    <text x="385" y="148">21:00</text>
+    <text x="439" y="148">22:00</text>
+  </g>
+
+  <!-- Day labels -->
+  <g font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#C9CCD4">
+    <text x="46" y="172">Lun</text>
+    <text x="46" y="198">Mar</text>
+    <text x="46" y="224">Mie</text>
+    <text x="46" y="250">Jue</text>
+    <text x="46" y="276">Vie</text>
+    <text x="46" y="302">Sab</text>
+  </g>
+
+  <!-- Heatmap Cells (6 rows x 7 cols) -->
+  <!-- Row Lun -->
+  <rect x="92" y="156" width="46" height="20" rx="4" fill="#17181C" stroke="#2A2D36" />
+  <rect x="146" y="156" width="46" height="20" rx="4" fill="#164734" fill-opacity="0.55" />
+  <rect x="200" y="156" width="46" height="20" rx="4" fill="#164734" fill-opacity="0.55" />
+  <rect x="254" y="156" width="46" height="20" rx="4" fill="#164734" />
+  <rect x="308" y="156" width="46" height="20" rx="4" fill="#1E6E44" />
+  <rect x="362" y="156" width="46" height="20" rx="4" fill="#258653" />
+  <rect x="416" y="156" width="46" height="20" rx="4" fill="#1E6E44" />
+  <!-- Row Mar -->
+  <rect x="92" y="182" width="46" height="20" rx="4" fill="#164734" fill-opacity="0.45" />
+  <rect x="146" y="182" width="46" height="20" rx="4" fill="#164734" fill-opacity="0.65" />
+  <rect x="200" y="182" width="46" height="20" rx="4" fill="#17181C" stroke="#2A2D36" />
+  <rect x="254" y="182" width="46" height="20" rx="4" fill="#1E6E44" />
+  <rect x="308" y="182" width="46" height="20" rx="4" fill="#258653" />
+  <rect x="362" y="182" width="46" height="20" rx="4" fill="#258653" stroke="#34D399" />
+  <rect x="416" y="182" width="46" height="20" rx="4" fill="#1E6E44" />
+  <!-- Row Mie -->
+  <rect x="92" y="208" width="46" height="20" rx="4" fill="#164734" fill-opacity="0.55" />
+  <rect x="146" y="208" width="46" height="20" rx="4" fill="#164734" />
+  <rect x="200" y="208" width="46" height="20" rx="4" fill="#164734" fill-opacity="0.55" />
+  <rect x="254" y="208" width="46" height="20" rx="4" fill="#1E6E44" />
+  <rect x="308" y="208" width="46" height="20" rx="4" fill="#258653" stroke="#34D399" />
+  <rect x="362" y="208" width="46" height="20" rx="4" fill="#258653" stroke="#34D399" />
+  <rect x="416" y="208" width="46" height="20" rx="4" fill="#258653" />
+  <!-- Row Jue -->
+  <rect x="92" y="234" width="46" height="20" rx="4" fill="#17181C" stroke="#2A2D36" />
+  <rect x="146" y="234" width="46" height="20" rx="4" fill="#164734" fill-opacity="0.55" />
+  <rect x="200" y="234" width="46" height="20" rx="4" fill="#164734" />
+  <rect x="254" y="234" width="46" height="20" rx="4" fill="#1E6E44" />
+  <rect x="308" y="234" width="46" height="20" rx="4" fill="#258653" />
+  <rect x="362" y="234" width="46" height="20" rx="4" fill="#258653" stroke="#34D399" />
+  <rect x="416" y="234" width="46" height="20" rx="4" fill="#1E6E44" />
+  <!-- Row Vie -->
+  <rect x="92" y="260" width="46" height="20" rx="4" fill="#164734" fill-opacity="0.65" />
+  <rect x="146" y="260" width="46" height="20" rx="4" fill="#164734" />
+  <rect x="200" y="260" width="46" height="20" rx="4" fill="#1E6E44" />
+  <rect x="254" y="260" width="46" height="20" rx="4" fill="#258653" />
+  <rect x="308" y="260" width="46" height="20" rx="4" fill="#258653" stroke="#34D399" />
+  <rect x="362" y="260" width="46" height="20" rx="4" fill="#258653" stroke="#34D399" />
+  <rect x="416" y="260" width="46" height="20" rx="4" fill="#258653" />
+  <!-- Row Sab -->
+  <rect x="92" y="286" width="46" height="20" rx="4" fill="#1E6E44" />
+  <rect x="146" y="286" width="46" height="20" rx="4" fill="#258653" stroke="#34D399" />
+  <rect x="200" y="286" width="46" height="20" rx="4" fill="#258653" />
+  <rect x="254" y="286" width="46" height="20" rx="4" fill="#258653" stroke="#34D399" />
+  <rect x="308" y="286" width="46" height="20" rx="4" fill="#1E6E44" />
+  <rect x="362" y="286" width="46" height="20" rx="4" fill="#1E6E44" />
+  <rect x="416" y="286" width="46" height="20" rx="4" fill="#164734" />
+
+  <!-- Right Panel: Revenue Breakdown -->
+  <rect x="536" y="80" width="398" height="252" rx="14" fill="#1E2027" stroke="#31343E" stroke-width="1.5" />
+  <text x="558" y="106" fill="#F2F3F5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="14" font-weight="700">Ingresos Unificados por Unidad</text>
+  <text x="558" y="124" fill="#9497A1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11.5">Conciliacion automatica de turnos, torneos y eventos</text>
+
+  <!-- Bar 1: Turnos -->
+  <text x="558" y="156" fill="#F2F3F5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="600">Turnos regulares y tandas fijas</text>
+  <text x="912" y="156" text-anchor="end" fill="#34D399" font-family="Consolas, monospace" font-size="12.5" font-weight="700">62%</text>
+  <rect x="558" y="164" width="354" height="14" rx="7" fill="#111215" />
+  <rect x="558" y="164" width="220" height="14" rx="7" fill="#258653" />
+
+  <!-- Bar 2: Torneos -->
+  <text x="558" y="204" fill="#F2F3F5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="600">Torneos (inscripciones y partidos)</text>
+  <text x="912" y="204" text-anchor="end" fill="#92D4B3" font-family="Consolas, monospace" font-size="12.5" font-weight="700">24%</text>
+  <rect x="558" y="212" width="354" height="14" rx="7" fill="#111215" />
+  <rect x="558" y="212" width="85" height="14" rx="7" fill="#327357" />
+
+  <!-- Bar 3: Eventos -->
+  <text x="558" y="252" fill="#F2F3F5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5" font-weight="600">Eventos especiales y cumpleanos</text>
+  <text x="912" y="252" text-anchor="end" fill="#A7B9A5" font-family="Consolas, monospace" font-size="12.5" font-weight="700">14%</text>
+  <rect x="558" y="260" width="354" height="14" rx="7" fill="#111215" />
+  <rect x="558" y="260" width="50" height="14" rx="7" fill="#529B76" />
+
+  <!-- Callout Box -->
+  <rect x="558" y="288" width="354" height="30" rx="8" fill="#164734" fill-opacity="0.45" stroke="#258653" stroke-width="1" />
+  <text x="735" y="307" text-anchor="middle" fill="#D1FAE5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12" font-weight="600">Caja inmutable: devoluciones y cupones siempre trazados</text>
+</svg>

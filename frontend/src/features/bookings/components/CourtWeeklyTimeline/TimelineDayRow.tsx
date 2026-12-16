@@ -93,7 +93,7 @@ export const TimelineDayRow: React.FC<TimelineDayRowProps> = ({
 
   return (
     <div
-      className={`flex h-28 relative group border-b border-[#31343E]/40 transition-colors ${
+      className={`flex h-32 relative group border-b border-[#31343E]/40 transition-colors ${
         dayData.isToday
           ? 'bg-[#17181C]/90'
           : dayIndex % 2 === 0
@@ -116,14 +116,14 @@ export const TimelineDayRow: React.FC<TimelineDayRowProps> = ({
               {dayData.dayName} {dayData.dayNumber}
             </span>
             {dayData.isToday && (
-              <span className="text-[10px] font-black uppercase bg-[#D46211] text-white px-1.5 py-0.2 rounded shadow-sm">
+              <span className="text-sm font-black uppercase bg-[#D46211] text-white px-1.5 py-0.2 rounded shadow-sm">
                 HOY
               </span>
             )}
           </div>
         </div>
 
-        <div className="flex items-center justify-between text-xs text-[#9497A1]">
+        <div className="flex items-center justify-between text-sm text-[#9497A1]">
           <span>{dayData.bookingsCount} {dayData.bookingsCount === 1 ? 'Turno' : 'Turnos'}</span>
           <span className="text-[#327357] font-bold">
             ${dayData.totalIncome.toLocaleString('es-AR')}
@@ -160,12 +160,12 @@ export const TimelineDayRow: React.FC<TimelineDayRowProps> = ({
               backgroundImage:
                 'repeating-linear-gradient(135deg, #111215, #111215 6px, #191B20 6px, #191B20 12px)',
             }}
-            className="absolute top-1 bottom-1 z-10 rounded-lg border border-[#31343E]/70 flex items-center justify-center cursor-not-allowed select-none text-[10px] font-bold text-[#6C707E] overflow-hidden"
+            className="absolute top-1 bottom-1 z-10 rounded-lg border border-[#31343E]/70 flex items-center justify-center cursor-not-allowed select-none text-sm font-bold text-[#6C707E] overflow-hidden"
             title={`Sin actividad operativa (${cw.label})`}
             onClick={(e) => e.stopPropagation()}
           >
             {cw.widthPx >= 72 && (
-              <span className="truncate px-2 py-0.5 rounded bg-[#111215]/90 border border-[#31343E]/60 text-[10px] text-[#9497A1] font-mono inline-flex items-center gap-1">
+              <span className="truncate px-2 py-0.5 rounded bg-[#111215]/90 border border-[#31343E]/60 text-sm text-[#9497A1] font-mono inline-flex items-center gap-1">
                 <Lock className="h-3 w-3 text-[#6C707E] shrink-0" strokeWidth={2} />
                 <span className="truncate">{cw.label}</span>
               </span>
@@ -184,12 +184,12 @@ export const TimelineDayRow: React.FC<TimelineDayRowProps> = ({
                 backgroundImage:
                   'repeating-linear-gradient(45deg, #17181C, #17181C 5px, #22242B 5px, #22242B 10px)',
               }}
-              className="absolute top-1 bottom-1 z-10 rounded-lg border border-[#31343E]/60 flex items-center justify-center cursor-not-allowed select-none text-[10px] font-bold text-[#9497A1] overflow-hidden shadow-inner"
+              className="absolute top-1 bottom-1 z-10 rounded-lg border border-[#31343E]/60 flex items-center justify-center cursor-not-allowed select-none text-sm font-bold text-[#9497A1] overflow-hidden shadow-inner"
               title={`Franja de ${gap.availableMinutes} min insuficiente. No admite turnos (mínimo ${minSportDuration} min).`}
               onClick={(e) => e.stopPropagation()}
             >
               {gap.widthPx >= 72 && (
-                <span className="truncate px-1.5 bg-[#17181C]/90 py-0.5 rounded border border-[#31343E]/50 text-[10px] text-[#9497A1] font-mono">
+                <span className="truncate px-1.5 bg-[#17181C]/90 py-0.5 rounded border border-[#31343E]/50 text-sm text-[#9497A1] font-mono">
                   Sin cupo ({gap.availableMinutes}m)
                 </span>
               )}
@@ -250,7 +250,7 @@ export const TimelineDayRow: React.FC<TimelineDayRowProps> = ({
                   title={`Crear turno: ${dayData.dayName} ${timeStr} hs (${availableMinutesFromS} min disponibles)`}
                 >
                   {/* Tooltip / Indicador sutil de horario al pasar el mouse */}
-                  <div className="hidden group-hover/slot:flex absolute -top-7 left-1/2 -translate-x-1/2 z-30 bg-[#D46211] text-white text-[10px] font-mono font-black px-1.5 py-0.5 rounded shadow-lg whitespace-nowrap items-center gap-1 pointer-events-none">
+                  <div className="hidden group-hover/slot:flex absolute -top-7 left-1/2 -translate-x-1/2 z-30 bg-[#D46211] text-white text-sm font-mono font-black px-1.5 py-0.5 rounded shadow-lg whitespace-nowrap items-center gap-1 pointer-events-none">
                     <span>{timeStr} +</span>
                   </div>
                 </div>
@@ -266,7 +266,7 @@ export const TimelineDayRow: React.FC<TimelineDayRowProps> = ({
               left: `${hoverSlotIndex * TIMELINE_CONFIG.slotWidthPx}px`,
               width: `${ghostWidthPx}px`,
             }}
-            className={`absolute top-2 bottom-2 z-20 rounded-lg border-2 border-dashed pointer-events-none flex items-center justify-center text-xs font-mono font-bold text-white shadow-lg animate-pulse ${
+            className={`absolute top-2 bottom-2 z-20 rounded-lg border-2 border-dashed pointer-events-none flex items-center justify-center text-sm font-mono font-bold text-white shadow-lg animate-pulse ${
               isHoverOverClosedOrInvalid
                 ? 'border-red-500 bg-red-500/25'
                 : 'border-[#D46211] bg-[#D46211]/20'

@@ -224,18 +224,18 @@ export const HeroInteractiveAgenda: React.FC<HeroInteractiveAgendaProps> = () =>
           <div className="flex items-center gap-2 bg-[#22242B] border border-[#31343E] px-3.5 py-2 rounded-lg shadow-sm">
             <span className="w-2.5 h-2.5 rounded-full bg-[#327357] animate-ping" />
             <span className="text-sm font-semibold text-[#F2F3F5]">Semana en Vivo</span>
-            <span className="text-xs text-[#9497A1]">| En directo</span>
+            <span className="text-sm text-[#9497A1]">| En directo</span>
           </div>
 
           {/* Label sutil en línea: Modo Demo (Anti-Popup / Anti-Toast) */}
           {hasInteracted && (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#D46211]/15 border border-[#D46211]/30 text-[#D46211] text-xs font-mono font-medium animate-in fade-in duration-300">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#D46211]/15 border border-[#D46211]/30 text-[#D46211] text-sm font-mono font-medium animate-in fade-in duration-300">
               <Sparkles className="w-3.5 h-3.5 shrink-0" strokeWidth={2} />
               <span>Modo Demo: cambios no persistidos</span>
               <button
                 type="button"
                 onClick={handleResetDemo}
-                className="ml-1 inline-flex items-center gap-1 text-[11px] underline text-[#D46211] hover:text-[#E37A24] cursor-pointer"
+                className="ml-1 inline-flex items-center gap-1 text-sm underline text-[#D46211] hover:text-[#E37A24] cursor-pointer"
                 title="Restablecer datos originales de la demostración"
               >
                 <RotateCcw className="w-3 h-3" />
@@ -245,7 +245,7 @@ export const HeroInteractiveAgenda: React.FC<HeroInteractiveAgendaProps> = () =>
           )}
 
           {/* Leyenda de estados */}
-          <div className="hidden xl:flex items-center gap-2 text-xs text-[#9497A1] font-mono">
+          <div className="hidden xl:flex items-center gap-2 text-sm text-[#9497A1] font-mono">
             <span className="w-2.5 h-2.5 rounded bg-[#327357] inline-block" /> Confirmado
             <span className="w-2.5 h-2.5 rounded bg-[#D46211] inline-block ml-2" /> Seña Pendiente
             <span className="w-2.5 h-2.5 rounded bg-[#111215] border border-[#31343E] inline-block ml-2" /> Libre
@@ -259,9 +259,9 @@ export const HeroInteractiveAgenda: React.FC<HeroInteractiveAgendaProps> = () =>
               <TrendingUp className="w-3.5 h-3.5" strokeWidth={2} />
             </div>
             <div>
-              <p className="text-[10px] font-mono text-[#9497A1] uppercase">Ocupación Hoy</p>
+              <p className="text-sm font-mono text-[#9497A1] uppercase">Ocupación Hoy</p>
               <p className="text-sm font-bold text-[#F2F3F5]">
-                {todayOccupancy}% <span className="text-[#327357] text-xs font-normal">▲ Activa</span>
+                {todayOccupancy}% <span className="text-[#327357] text-sm font-normal">▲ Activa</span>
               </p>
             </div>
           </div>
@@ -271,7 +271,7 @@ export const HeroInteractiveAgenda: React.FC<HeroInteractiveAgendaProps> = () =>
               <DollarSign className="w-3.5 h-3.5" strokeWidth={2} />
             </div>
             <div>
-              <p className="text-[10px] font-mono text-[#9497A1] uppercase">Señas Recibidas</p>
+              <p className="text-sm font-mono text-[#9497A1] uppercase">Señas Recibidas</p>
               <p className="text-sm font-bold text-[#F2F3F5] font-mono">
                 ${todayDeposits.toLocaleString('es-AR')}
               </p>
@@ -288,11 +288,11 @@ export const HeroInteractiveAgenda: React.FC<HeroInteractiveAgendaProps> = () =>
             <span className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
             <span className="w-2.5 h-2.5 rounded-full bg-[#D46211]" />
             <span className="w-2.5 h-2.5 rounded-full bg-[#327357]" />
-            <span className="ml-2 text-xs sm:text-sm font-medium text-[#F2F3F5]">
+            <span className="ml-2 text-sm font-medium text-[#F2F3F5]">
               Control Maestro • Sede Principal Las Lomas (Demostración)
             </span>
           </div>
-          <div className="flex items-center gap-2 text-xs font-mono text-[#9497A1]">
+          <div className="flex items-center gap-2 text-sm font-mono text-[#9497A1]">
             <span className="px-2 py-0.5 rounded bg-[#22242B] border border-[#31343E] text-[#F2F3F5]">
               Auto-Sync On
             </span>
@@ -336,12 +336,12 @@ export const HeroInteractiveAgenda: React.FC<HeroInteractiveAgendaProps> = () =>
         </div>
 
         {/* Pie Informativo de Interacción */}
-        <div className="pt-2 flex flex-col sm:flex-row items-center justify-between text-xs text-[#9497A1] font-mono gap-2 border-t border-[#31343E]/50">
+        <div className="pt-2 flex flex-col sm:flex-row items-center justify-between text-sm text-[#9497A1] font-mono gap-2 border-t border-[#31343E]/50">
           <div className="flex items-center gap-1.5">
             <CheckCircle2 className="w-3.5 h-3.5 text-[#327357]" strokeWidth={2} />
             <span>Haz clic en un turno o arrástralo para probar la reprogramación instantánea.</span>
           </div>
-          <span className="text-[11px] text-[#D46211]">
+          <span className="text-sm text-[#D46211]">
             Demostración en memoria · No requiere tarjeta de crédito
           </span>
         </div>

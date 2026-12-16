@@ -90,7 +90,7 @@ export const VerifyEmailPage: React.FC = () => {
 
         <Link
           to="/login"
-          className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-neutral-400 hover:text-white transition-colors py-2 px-3 rounded-lg hover:bg-neutral-900 border border-transparent hover:border-neutral-800"
+          className="inline-flex items-center gap-2 text-sm font-mono uppercase tracking-wider text-neutral-400 hover:text-white transition-colors py-2 px-3 rounded-lg hover:bg-neutral-900 border border-transparent hover:border-neutral-800"
         >
           <ArrowLeft className="h-4 w-4" strokeWidth={2} />
           <span>Volver al inicio</span>
@@ -186,7 +186,7 @@ export const VerifyEmailPage: React.FC = () => {
               </p>
 
               {resendSuccess ? (
-                <div className="w-full bg-brand-british/40 border border-brand-sport/40 rounded-xl p-4 text-xs text-brand-soft mb-6">
+                <div className="w-full bg-brand-british/40 border border-brand-sport/40 rounded-xl p-4 text-sm text-brand-soft mb-6">
                   Se ha despachado un nuevo enlace de activación a tu casilla. Revisá tu bandeja de entrada o spam.
                 </div>
               ) : (
@@ -230,7 +230,7 @@ export const VerifyEmailPage: React.FC = () => {
       </main>
 
       {/* Pie de Página */}
-      <footer className="relative z-10 py-6 px-4 text-center text-xs text-neutral-500 font-mono flex items-center justify-center gap-2">
+      <footer className="relative z-10 py-6 px-4 text-center text-sm text-neutral-500 font-mono flex items-center justify-center gap-2">
         <ShieldCheck className="h-3.5 w-3.5 text-neutral-600" strokeWidth={2} />
         <span>MultiSport 2026 &bull; Conexión segura TLS &bull; Todos los derechos reservados</span>
       </footer>

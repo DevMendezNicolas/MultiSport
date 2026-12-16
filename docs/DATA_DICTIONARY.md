@@ -269,3 +269,17 @@ Registro inmutable de transacciones monetarias asociadas a las reservas.
 | `created_by` | `UUID` | `NULL` | Usuario que asentó el pago en la caja. |
 
 *Regla:* Esta tabla no cuenta con `deleted_at` ni `deleted_by` (inmutabilidad financiera obligatoria).
+
+---
+
+## 4. Reporting & Statistics Indexes
+
+The following indexes support date-range financial and activity aggregations for the Statistics module while preserving multi-tenant isolation:
+
+| Index Name | Table | Definition | Migration |
+| :--- | :--- | :--- | :--- |
+| `idx_payments_created_at` | `payments` | `(status, created_at)` | `202612142101_AddCreatedAtIndexOnPayments` |
+| `idx_event_payments_created_at` | `event_payments` | `(status, created_at)` | `202612142102_AddCreatedAtIndexOnEventPayments` |
+| `idx_tournament_payments_tournament_created_at` | `tournament_payments` | `(tournament_id, created_at)` | `202612142103_AddCreatedAtIndexOnTournamentPayments` |
+| `idx_coupon_redemptions_complex_redeemed_at` | `coupon_redemptions` | `(complex_id, redeemed_at DESC) WHERE deleted_at IS NULL` | `202612142104_AddComplexRedeemedAtIndexOnCouponRedemptions` |
+| `idx_customers_complex_created_at` | `customers` | `(complex_id, created_at) WHERE deleted_at IS NULL` | `202612142105_AddComplexCreatedAtIndexOnCustomers` |

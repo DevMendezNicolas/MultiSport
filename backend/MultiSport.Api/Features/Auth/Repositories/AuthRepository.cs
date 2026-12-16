@@ -63,9 +63,9 @@ public sealed class AuthRepository : IAuthRepository
 
         const string insertUserSql = @"
             INSERT INTO users (
-                id, complex_id, email, password_hash, role, is_active, is_email_verified, email_verified_at_utc, failed_login_attempts, created_at, updated_at
+                id, complex_id, email, password_hash, role, is_active, is_email_verified, email_verified_at_utc, terms_accepted_at_utc, privacy_accepted_at_utc, terms_version, failed_login_attempts, created_at, updated_at
             ) VALUES (
-                @Id, @ComplexId, @Email, @PasswordHash, @Role, @IsActive, @IsEmailVerified, @EmailVerifiedAtUtc, @FailedLoginAttempts, @CreatedAt, @UpdatedAt
+                @Id, @ComplexId, @Email, @PasswordHash, @Role, @IsActive, @IsEmailVerified, @EmailVerifiedAtUtc, @TermsAcceptedAtUtc, @PrivacyAcceptedAtUtc, @TermsVersion, @FailedLoginAttempts, @CreatedAt, @UpdatedAt
             );";
 
         await connection.ExecuteAsync(new CommandDefinition(
@@ -80,9 +80,41 @@ public sealed class AuthRepository : IAuthRepository
                 user.IsActive,
                 user.IsEmailVerified,
                 user.EmailVerifiedAtUtc,
+                user.TermsAcceptedAtUtc,
+                user.PrivacyAcceptedAtUtc,
+                user.TermsVersion,
                 user.FailedLoginAttempts,
                 user.CreatedAt,
                 user.UpdatedAt
+            },
+            transaction: transaction,
+            cancellationToken: ct));
+
+        const string seedComplexSportsSql = @"
+            INSERT INTO complex_sports (
+                id, complex_id, sport_id, is_enabled, created_at, created_by, updated_at, updated_by
+            )
+            SELECT
+                gen_random_uuid(),
+                @ComplexId,
+                s.id,
+                TRUE,
+                @Now,
+                @UserId,
+                @Now,
+                @UserId
+            FROM sports s
+            WHERE s.complex_id IS NULL
+              AND s.is_active = TRUE
+              AND s.deleted_at IS NULL;";
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            seedComplexSportsSql,
+            new
+            {
+                ComplexId = complex.Id,
+                UserId = user.Id,
+                Now = complex.CreatedAt
             },
             transaction: transaction,
             cancellationToken: ct));
@@ -215,6 +247,37 @@ public sealed class AuthRepository : IAuthRepository
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
         await connection.ExecuteAsync(new CommandDefinition(sql, new { UserId = userId, NewPasswordHash = newPasswordHash }, cancellationToken: ct));
+    }
+
+    public async Task UpdatePasswordHashAndRevokeTokensAsync(Guid userId, string newPasswordHash, CancellationToken ct)
+    {
+        const string updatePasswordSql = @"
+            UPDATE users
+            SET password_hash = @NewPasswordHash,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = @UserId AND deleted_at IS NULL;";
+
+        const string revokeTokensSql = @"
+            UPDATE refresh_tokens
+            SET revoked_at_utc = CURRENT_TIMESTAMP
+            WHERE user_id = @UserId AND revoked_at_utc IS NULL;";
+
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            updatePasswordSql,
+            new { UserId = userId, NewPasswordHash = newPasswordHash },
+            transaction: transaction,
+            cancellationToken: ct));
+
+        await connection.ExecuteAsync(new CommandDefinition(
+            revokeTokensSql,
+            new { UserId = userId },
+            transaction: transaction,
+            cancellationToken: ct));
+
+        await transaction.CommitAsync(ct);
     }
 
     public async Task CreateEmailVerificationTokenAsync(EmailVerificationToken token, CancellationToken ct)

@@ -1,13 +1,19 @@
 import React, { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import {
+  BarChart3,
+  CalendarRange,
   Clock,
+  Dumbbell,
   LayoutDashboard,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  TicketPercent,
+  Trophy,
+  Users,
   X,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -30,10 +36,15 @@ export const AdminLayout: React.FC = () => {
     }
   }
 
-  // Exactamente 3 opciones en el Sidebar según requerimiento
   const navLinks = [
     { to: '/admin', label: 'Panel General', icon: LayoutDashboard, end: true },
     { to: '/admin/courts', label: 'Canchas e Instalaciones', icon: Clock },
+    { to: '/admin/sports', label: 'Deportes', icon: Dumbbell },
+    { to: '/admin/customers', label: 'Clientes', icon: Users },
+    { to: '/admin/events', label: 'Eventos', icon: CalendarRange },
+    { to: '/admin/tournaments', label: 'Torneos', icon: Trophy },
+    { to: '/admin/coupons', label: 'Cupones', icon: TicketPercent },
+    { to: '/admin/statistics', label: 'Estadísticas', icon: BarChart3 },
     { to: '/admin/settings', label: 'Configuración', icon: Settings },
   ]
 
@@ -52,8 +63,8 @@ export const AdminLayout: React.FC = () => {
             {mobileMenuOpen ? <X className="h-5 w-5" strokeWidth={2} /> : <Menu className="h-5 w-5" strokeWidth={2} />}
           </button>
 
-          <Link to="/admin" className="flex items-center gap-2">
-            <MultiSportLogo />
+          <Link to="/admin" className="flex items-center gap-2" aria-label="Inicio MultiSport">
+            <MultiSportLogo showText={false} />
           </Link>
         </div>
 
@@ -64,13 +75,16 @@ export const AdminLayout: React.FC = () => {
           </h1>
         </div>
 
-        {/* Derecha: Botón Cerrar sesión limpio */}
+        {/* Derecha: Acceso rápido a Seguridad y Cerrar sesión */}
         <div className="flex items-center gap-2 shrink-0">
+
+
           <button
             type="button"
             onClick={handleLogout}
-            className="min-h-[40px] px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E] flex items-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[44px] min-w-[44px] sm:min-h-[40px] sm:min-w-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-sm font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E] flex items-center justify-center gap-2 transition-colors cursor-pointer"
             title="Cerrar sesión"
+            aria-label="Cerrar sesión"
           >
             <LogOut className="h-4 w-4 text-[#D46211]" strokeWidth={1.75} />
             <span className="hidden sm:inline">Cerrar sesión</span>
@@ -99,7 +113,7 @@ export const AdminLayout: React.FC = () => {
                   title={isSidebarCollapsed ? item.label : undefined}
                   className={({ isActive }) =>
                     cn(
-                      'min-h-[44px] flex items-center rounded-xl text-xs font-semibold transition-all cursor-pointer',
+                      'min-h-[44px] flex items-center rounded-xl text-sm font-semibold transition-all cursor-pointer',
                       isSidebarCollapsed ? 'w-12 justify-center p-2 mx-auto' : 'w-full gap-3 px-3.5 py-2.5',
                       isActive
                         ? 'bg-[#258653] text-white shadow-sm font-bold'
@@ -120,7 +134,7 @@ export const AdminLayout: React.FC = () => {
               type="button"
               onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
               className={cn(
-                'min-h-[40px] flex items-center rounded-xl text-xs font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E]/60 transition-colors cursor-pointer',
+                'min-h-[40px] flex items-center rounded-xl text-sm font-semibold text-[#9497A1] hover:text-white hover:bg-[#22242B] border border-[#31343E]/60 transition-colors cursor-pointer',
                 isSidebarCollapsed ? 'w-12 justify-center p-2 mx-auto' : 'w-full gap-3 px-3.5 py-2'
               )}
               title={isSidebarCollapsed ? 'Expandir menú lateral' : 'Colapsar menú lateral'}
@@ -172,7 +186,7 @@ export const AdminLayout: React.FC = () => {
                       onClick={() => setMobileMenuOpen(false)}
                       className={({ isActive }) =>
                         cn(
-                          'min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors',
+                          'min-h-[44px] flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-colors',
                           isActive
                             ? 'bg-[#258653] text-white font-bold'
                             : 'text-[#9497A1] hover:bg-[#22242B] hover:text-white'
@@ -189,7 +203,7 @@ export const AdminLayout: React.FC = () => {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl text-xs font-semibold text-red-400 bg-red-950/20 border border-red-900/40 p-3 mt-auto cursor-pointer"
+                className="min-h-[44px] w-full flex items-center justify-center gap-2 rounded-xl text-sm font-semibold text-red-400 bg-red-950/20 border border-red-900/40 p-3 mt-auto cursor-pointer"
               >
                 <LogOut className="h-4 w-4" strokeWidth={1.75} />
                 <span>Cerrar sesión</span>
@@ -199,7 +213,7 @@ export const AdminLayout: React.FC = () => {
         )}
 
         {/* Área de Contenido Principal Full Canvas */}
-        <main className="flex-1 overflow-y-auto bg-[#17181C] text-[#F2F3F5]">
+        <main className="flex-1 overflow-y-auto bg-[#17181C] text-[#F2F3F5] p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>

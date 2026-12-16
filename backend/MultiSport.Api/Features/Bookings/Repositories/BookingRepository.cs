@@ -4,12 +4,14 @@ using Dapper;
 using MultiSport.Api.Common;
 using MultiSport.Api.Features.Bookings.Models.Dtos;
 using MultiSport.Api.Features.Bookings.Models.Entities;
+using MultiSport.Api.Features.Coupons.Repositories;
 
 namespace MultiSport.Api.Features.Bookings.Repositories;
 
 public sealed class BookingRepository : IBookingRepository
 {
     private readonly IDbConnectionFactory _connectionFactory;
+    private readonly ICouponRepository _couponRepository;
 
     private sealed record CourtOperatingSlotRow(
         Guid SportId,
@@ -20,9 +22,10 @@ public sealed class BookingRepository : IBookingRepository
         int DurationMinutes
     );
 
-    public BookingRepository(IDbConnectionFactory connectionFactory)
+    public BookingRepository(IDbConnectionFactory connectionFactory, ICouponRepository? couponRepository = null)
     {
         _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
+        _couponRepository = couponRepository ?? new CouponRepository(_connectionFactory);
     }
 
     private sealed record ComplexCourtOperatingSlotRow(
@@ -138,6 +141,33 @@ public sealed class BookingRepository : IBookingRepository
         CancellationToken ct)
     {
         const string sql = @"
+            WITH range_bookings AS (
+                SELECT id, recurring_group_id
+                FROM bookings
+                WHERE complex_id = @ComplexId
+                  AND start_time_utc < @EndUtc
+                  AND end_time_utc > @StartUtc
+                  AND deleted_at IS NULL
+                  AND status NOT IN ('cancelled', 'expired')
+            ),
+            series_stats AS (
+                SELECT
+                    b2.id,
+                    ROW_NUMBER() OVER (
+                        PARTITION BY b2.recurring_group_id
+                        ORDER BY b2.start_time_utc ASC, b2.created_at ASC, b2.id ASC
+                    )::int AS series_position,
+                    COUNT(*) OVER (PARTITION BY b2.recurring_group_id)::int AS series_total
+                FROM bookings b2
+                WHERE b2.complex_id = @ComplexId
+                  AND b2.deleted_at IS NULL
+                  AND b2.status NOT IN ('cancelled', 'expired')
+                  AND b2.recurring_group_id IN (
+                      SELECT DISTINCT recurring_group_id
+                      FROM range_bookings
+                      WHERE recurring_group_id IS NOT NULL
+                  )
+            )
             SELECT 
                 b.id AS Id,
                 b.court_id AS CourtId,
@@ -151,14 +181,26 @@ public sealed class BookingRepository : IBookingRepository
                 b.deposit_amount AS DepositAmount,
                 b.status AS Status,
                 b.is_recurring AS IsRecurring,
-                b.notes AS Notes
+                b.recurring_group_id AS RecurringGroupId,
+                ss.series_position AS SeriesPosition,
+                ss.series_total AS SeriesTotal,
+                COALESCE(ss.series_position = ss.series_total, FALSE) AS IsLastInSeries,
+                b.notes AS Notes,
+                b.tournament_match_id AS TournamentMatchId,
+                tm.tournament_id AS TournamentId,
+                t.name AS TournamentName,
+                b.event_id AS EventId,
+                ev.title AS EventTitle,
+                b.original_price AS OriginalPrice,
+                b.coupon_code_snapshot AS CouponCodeSnapshot,
+                b.coupon_discount_amount AS CouponDiscountAmount
             FROM bookings b
+            JOIN range_bookings rb ON rb.id = b.id
             JOIN sports s ON s.id = b.sport_id
-            WHERE b.complex_id = @ComplexId
-              AND b.start_time_utc < @EndUtc
-              AND b.end_time_utc > @StartUtc
-              AND b.deleted_at IS NULL
-              AND b.status NOT IN ('cancelled', 'expired')
+            LEFT JOIN series_stats ss ON ss.id = b.id
+            LEFT JOIN tournament_matches tm ON tm.id = b.tournament_match_id AND tm.deleted_at IS NULL
+            LEFT JOIN tournaments t ON t.id = tm.tournament_id AND t.deleted_at IS NULL
+            LEFT JOIN events ev ON ev.id = b.event_id AND ev.deleted_at IS NULL
             ORDER BY b.start_time_utc ASC;";
 
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
@@ -201,6 +243,7 @@ public sealed class BookingRepository : IBookingRepository
             FROM recurring_booking_rules
             WHERE complex_id = @ComplexId
               AND is_active = TRUE
+              AND generation_mode = 'legacy_infinite'
               AND deleted_at IS NULL
               AND (
                   day_of_week = @DayOfWeek
@@ -239,10 +282,23 @@ public sealed class BookingRepository : IBookingRepository
                 b.is_recurring AS IsRecurring,
                 b.recurring_group_id AS RecurringGroupId,
                 b.notes AS Notes,
-                b.created_at AS CreatedAt
+                b.created_at AS CreatedAt,
+                b.tournament_match_id AS TournamentMatchId,
+                tm.tournament_id AS TournamentId,
+                t.name AS TournamentName,
+                b.event_id AS EventId,
+                ev.title AS EventTitle,
+                b.original_price AS OriginalPrice,
+                b.quick_discount_percent AS QuickDiscountPercent,
+                b.coupon_id AS CouponId,
+                b.coupon_code_snapshot AS CouponCodeSnapshot,
+                b.coupon_discount_amount AS CouponDiscountAmount
             FROM bookings b
             JOIN courts c ON c.id = b.court_id
             JOIN sports s ON s.id = b.sport_id
+            LEFT JOIN tournament_matches tm ON tm.id = b.tournament_match_id AND tm.deleted_at IS NULL
+            LEFT JOIN tournaments t ON t.id = tm.tournament_id AND t.deleted_at IS NULL
+            LEFT JOIN events ev ON ev.id = b.event_id AND ev.deleted_at IS NULL
             WHERE b.id = @BookingId 
               AND b.complex_id = @ComplexId
               AND b.deleted_at IS NULL;";
@@ -259,6 +315,19 @@ public sealed class BookingRepository : IBookingRepository
         }
 
         var payments = await GetPaymentsByBookingIdInternalAsync(connection, bookingId, ct);
+        Guid? recurringGroupId = (Guid?)row.recurringgroupid;
+        RecurringSeriesInfoResponse? seriesInfo = null;
+        if (recurringGroupId.HasValue)
+        {
+            seriesInfo = await GetSeriesInfoInternalAsync(
+                connection,
+                complexId,
+                recurringGroupId.Value,
+                bookingId,
+                (DateTimeOffset)row.starttimeutc,
+                (string)row.status,
+                ct);
+        }
 
         return new BookingResponse(
             (Guid)row.id,
@@ -278,10 +347,22 @@ public sealed class BookingRepository : IBookingRepository
             (decimal)row.balance,
             (string)row.status,
             (bool)row.isrecurring,
-            (Guid?)row.recurringgroupid,
+            recurringGroupId,
             (string?)row.notes,
             (DateTimeOffset)row.createdat,
-            payments
+            payments,
+            (Guid?)row.tournamentmatchid,
+            (Guid?)row.tournamentid,
+            (string?)row.tournamentname,
+            (Guid?)row.eventid,
+            (string?)row.eventtitle,
+            seriesInfo,
+            null,
+            (decimal?)row.originalprice,
+            (int?)row.quickdiscountpercent,
+            (Guid?)row.couponid,
+            (string?)row.couponcodesnapshot,
+            (decimal)(row.coupondiscountamount ?? 0m)
         );
     }
 
@@ -305,6 +386,8 @@ public sealed class BookingRepository : IBookingRepository
                 expires_at_utc AS ExpiresAtUtc,
                 is_recurring AS IsRecurring,
                 recurring_group_id AS RecurringGroupId,
+                tournament_match_id AS TournamentMatchId,
+                event_id AS EventId,
                 notes AS Notes,
                 created_at AS CreatedAt,
                 created_by AS CreatedBy,
@@ -475,6 +558,7 @@ public sealed class BookingRepository : IBookingRepository
             WHERE complex_id = @ComplexId
               AND court_id = @CourtId
               AND is_active = TRUE
+              AND generation_mode = 'legacy_infinite'
               AND deleted_at IS NULL;";
 
         var rules = await connection.QueryAsync<RecurringBookingRule>(new CommandDefinition(
@@ -589,7 +673,8 @@ public sealed class BookingRepository : IBookingRepository
         Payment? payment,
         Customer? customer,
         RecurringBookingRule? recurringRule,
-        CancellationToken ct)
+        CancellationToken ct,
+        string? couponCode = null)
     {
         await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
@@ -651,8 +736,27 @@ public sealed class BookingRepository : IBookingRepository
                 return validationError;
             }
 
-            // 3. Resolver o registrar cliente si es reserva comercial
-            if (customer != null)
+            // 3. Resolver o registrar cliente si es reserva comercial (sin sobrescribir datos maestros existentes)
+            if (booking.CustomerId.HasValue)
+            {
+                const string verifyCustomerSql = @"
+                    SELECT id
+                    FROM customers
+                    WHERE id = @CustomerId
+                      AND complex_id = @ComplexId
+                      AND deleted_at IS NULL
+                    LIMIT 1;";
+
+                var validCustomerId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                    verifyCustomerSql,
+                    new { booking.CustomerId, booking.ComplexId },
+                    transaction,
+                    cancellationToken: ct));
+
+                booking.CustomerId = validCustomerId;
+            }
+
+            if (!booking.CustomerId.HasValue && customer != null)
             {
                 const string customerLookupSql = @"
                     SELECT id 
@@ -672,26 +776,29 @@ public sealed class BookingRepository : IBookingRepository
                 {
                     booking.CustomerId = existingCustomerId.Value;
 
-                    const string updateCustomerSql = @"
-                        UPDATE customers 
-                        SET name = @Name,
-                            email = COALESCE(@Email, email),
-                            updated_at = @UpdatedAt,
-                            updated_by = @UpdatedBy
-                        WHERE id = @Id;";
+                    // Completar email solo si estaba ausente; nunca sobrescribir el nombre maestro del cliente
+                    if (!string.IsNullOrWhiteSpace(customer.Email))
+                    {
+                        const string backfillEmailSql = @"
+                            UPDATE customers
+                            SET email = COALESCE(email, @Email),
+                                updated_at = @UpdatedAt,
+                                updated_by = @UpdatedBy
+                            WHERE id = @Id
+                              AND email IS NULL;";
 
-                    await connection.ExecuteAsync(new CommandDefinition(
-                        updateCustomerSql,
-                        new
-                        {
-                            Id = existingCustomerId.Value,
-                            customer.Name,
-                            customer.Email,
-                            UpdatedAt = DateTimeOffset.UtcNow,
-                            UpdatedBy = booking.CreatedBy
-                        },
-                        transaction,
-                        cancellationToken: ct));
+                        await connection.ExecuteAsync(new CommandDefinition(
+                            backfillEmailSql,
+                            new
+                            {
+                                Id = existingCustomerId.Value,
+                                customer.Email,
+                                UpdatedAt = DateTimeOffset.UtcNow,
+                                UpdatedBy = booking.CreatedBy
+                            },
+                            transaction,
+                            cancellationToken: ct));
+                    }
                 }
                 else
                 {
@@ -702,9 +809,9 @@ public sealed class BookingRepository : IBookingRepository
 
                     const string insertCustomerSql = @"
                         INSERT INTO customers (
-                            id, complex_id, name, phone, email, notes, created_at, created_by, updated_at
+                            id, complex_id, customer_type, name, phone, email, notes, is_active, created_at, created_by, updated_at
                         ) VALUES (
-                            @Id, @ComplexId, @Name, @Phone, @Email, @Notes, @CreatedAt, @CreatedBy, @UpdatedAt
+                            @Id, @ComplexId, 'individual', @Name, @Phone, @Email, @Notes, TRUE, @CreatedAt, @CreatedBy, @UpdatedAt
                         );";
 
                     await connection.ExecuteAsync(new CommandDefinition(
@@ -746,13 +853,15 @@ public sealed class BookingRepository : IBookingRepository
             const string insertBookingSql = @"
                 INSERT INTO bookings (
                     id, complex_id, court_id, sport_id, customer_id, customer_name, customer_phone,
-                    customer_email, start_time_utc, end_time_utc, total_price, deposit_amount,
-                    status, expires_at_utc, is_recurring, recurring_group_id, notes,
+                    customer_email, start_time_utc, end_time_utc, total_price, original_price,
+                    quick_discount_percent, coupon_id, coupon_code_snapshot, coupon_discount_amount,
+                    deposit_amount, status, expires_at_utc, is_recurring, recurring_group_id, notes,
                     created_at, created_by, updated_at, updated_by
                 ) VALUES (
                     @Id, @ComplexId, @CourtId, @SportId, @CustomerId, @CustomerName, @CustomerPhone,
-                    @CustomerEmail, @StartTimeUtc, @EndTimeUtc, @TotalPrice, @DepositAmount,
-                    @Status, @ExpiresAtUtc, @IsRecurring, @RecurringGroupId, @Notes,
+                    @CustomerEmail, @StartTimeUtc, @EndTimeUtc, @TotalPrice, @OriginalPrice,
+                    @QuickDiscountPercent, @CouponId, @CouponCodeSnapshot, @CouponDiscountAmount,
+                    @DepositAmount, @Status, @ExpiresAtUtc, @IsRecurring, @RecurringGroupId, @Notes,
                     @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
                 );";
 
@@ -761,6 +870,83 @@ public sealed class BookingRepository : IBookingRepository
                 booking,
                 transaction,
                 cancellationToken: ct));
+
+            // 5b. Si se indicó un cupón, validarlo y redimirlo atómicamente en la misma transacción
+            if (!string.IsNullOrWhiteSpace(couponCode))
+            {
+                if (!booking.CustomerId.HasValue)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: "No se pudo identificar el cliente del turno para aplicar el cupón.");
+                }
+
+                var redemption = await _couponRepository.RedeemInTransactionAsync(
+                    connection,
+                    transaction,
+                    booking.ComplexId,
+                    couponCode,
+                    booking.Id,
+                    booking.CustomerId.Value,
+                    booking.SportId,
+                    booking.TotalPrice,
+                    booking.CreatedBy ?? Guid.Empty,
+                    booking.CreatedAt,
+                    ct);
+
+                if (!redemption.Success || !redemption.CouponId.HasValue)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: redemption.ErrorMessage ?? "El cupón no pudo aplicarse al turno.");
+                }
+
+                if (booking.DepositAmount > redemption.FinalPrice)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: $"El monto de la seña (${booking.DepositAmount:N0}) supera el valor final con cupón (${redemption.FinalPrice:N0}).");
+                }
+
+                booking.CouponId = redemption.CouponId.Value;
+                booking.CouponCodeSnapshot = redemption.CouponCode;
+                booking.CouponDiscountAmount = redemption.DiscountApplied;
+                booking.TotalPrice = redemption.FinalPrice;
+                booking.Status = booking.DepositAmount >= booking.TotalPrice
+                    ? "confirmed"
+                    : (booking.DepositAmount > 0 ? "confirmed" : "pending");
+
+                const string applyCouponUpdateSql = @"
+                    UPDATE bookings
+                    SET coupon_id = @CouponId,
+                        coupon_code_snapshot = @CouponCodeSnapshot,
+                        coupon_discount_amount = @CouponDiscountAmount,
+                        total_price = @TotalPrice,
+                        status = @Status
+                    WHERE id = @Id;";
+
+                await connection.ExecuteAsync(new CommandDefinition(
+                    applyCouponUpdateSql,
+                    new
+                    {
+                        booking.Id,
+                        booking.CouponId,
+                        booking.CouponCodeSnapshot,
+                        booking.CouponDiscountAmount,
+                        booking.TotalPrice,
+                        booking.Status
+                    },
+                    transaction,
+                    cancellationToken: ct));
+
+                if (payment != null)
+                {
+                    payment.PaymentType = payment.Amount >= booking.TotalPrice ? "full" : "deposit";
+                }
+            }
 
             // 6. Registrar pago o seña inicial si corresponde
             if (payment != null)
@@ -913,6 +1099,17 @@ public sealed class BookingRepository : IBookingRepository
                     transaction,
                     cancellationToken: ct));
             }
+
+            // Q4-A: Restaurar automáticamente el uso de cupón si este turno tenía uno aplicado
+            await _couponRepository.ReleaseByBookingsInTransactionAsync(
+                connection,
+                transaction,
+                complexId,
+                [bookingId],
+                userId,
+                now,
+                reason,
+                ct);
 
             await transaction.CommitAsync(ct);
             return true;
@@ -1150,7 +1347,12 @@ public sealed class BookingRepository : IBookingRepository
             FROM customers
             WHERE complex_id = @ComplexId
               AND deleted_at IS NULL
-              AND (name ILIKE @SearchPattern OR phone ILIKE @SearchPattern)
+              AND is_active = TRUE
+              AND (
+                  name ILIKE @SearchPattern
+                  OR phone ILIKE @SearchPattern
+                  OR COALESCE(document_number, '') ILIKE @SearchPattern
+              )
             ORDER BY name ASC
             LIMIT 10;";
 
@@ -1218,5 +1420,1194 @@ public sealed class BookingRepository : IBookingRepository
             cancellationToken: ct));
 
         return (basePrice ?? 0m, "Tarifa Base", false);
+    }
+
+    private sealed class SeriesHeaderRow
+    {
+        public Guid Id { get; init; }
+        public Guid CourtId { get; init; }
+        public string CourtName { get; init; } = string.Empty;
+        public Guid SportId { get; init; }
+        public Guid? CustomerId { get; init; }
+        public string CustomerName { get; init; } = string.Empty;
+        public string CustomerPhone { get; init; } = string.Empty;
+        public int DayOfWeek { get; init; }
+        public TimeOnly StartTime { get; init; }
+        public TimeOnly EndTime { get; init; }
+        public decimal Price { get; init; }
+        public int PlannedOccurrences { get; init; }
+        public string? Notes { get; init; }
+    }
+
+    private sealed class SeriesBookingSlotRow
+    {
+        public Guid Id { get; init; }
+        public DateTimeOffset StartTimeUtc { get; init; }
+        public string Status { get; init; } = string.Empty;
+    }
+
+    private sealed class OverlappingBookingRow
+    {
+        public DateTimeOffset StartTimeUtc { get; init; }
+        public DateTimeOffset EndTimeUtc { get; init; }
+        public string Status { get; init; } = string.Empty;
+        public string CustomerName { get; init; } = string.Empty;
+        public Guid? TournamentMatchId { get; init; }
+        public Guid? EventId { get; init; }
+        public string? EventTitle { get; init; }
+        public string? Notes { get; init; }
+    }
+
+    private sealed class CancelableSeriesBookingRow
+    {
+        public Guid Id { get; init; }
+        public decimal DepositAmount { get; init; }
+    }
+
+    private static async Task<RecurringSeriesInfoResponse?> GetSeriesInfoInternalAsync(
+        DbConnection connection,
+        Guid complexId,
+        Guid groupId,
+        Guid bookingId,
+        DateTimeOffset bookingStartTimeUtc,
+        string bookingStatus,
+        CancellationToken ct)
+    {
+        const string headerSql = @"
+            SELECT
+                r.id AS Id,
+                r.court_id AS CourtId,
+                c.name AS CourtName,
+                r.sport_id AS SportId,
+                r.customer_id AS CustomerId,
+                r.customer_name AS CustomerName,
+                r.customer_phone AS CustomerPhone,
+                r.day_of_week AS DayOfWeek,
+                r.start_time AS StartTime,
+                r.end_time AS EndTime,
+                r.price AS Price,
+                r.planned_occurrences AS PlannedOccurrences,
+                r.notes AS Notes
+            FROM recurring_booking_rules r
+            JOIN courts c ON c.id = r.court_id
+            WHERE r.id = @GroupId
+              AND r.complex_id = @ComplexId
+              AND r.deleted_at IS NULL;";
+
+        var header = await connection.QuerySingleOrDefaultAsync<SeriesHeaderRow>(new CommandDefinition(
+            headerSql,
+            new { GroupId = groupId, ComplexId = complexId },
+            cancellationToken: ct));
+
+        if (header is null)
+        {
+            return null;
+        }
+
+        const string slotsSql = @"
+            SELECT id AS Id, start_time_utc AS StartTimeUtc, status AS Status
+            FROM bookings
+            WHERE complex_id = @ComplexId
+              AND recurring_group_id = @GroupId
+              AND deleted_at IS NULL
+              AND status NOT IN ('cancelled', 'expired')
+            ORDER BY start_time_utc ASC, created_at ASC, id ASC;";
+
+        var activeSlots = (await connection.QueryAsync<SeriesBookingSlotRow>(new CommandDefinition(
+            slotsSql,
+            new { ComplexId = complexId, GroupId = groupId },
+            cancellationToken: ct))).AsList();
+
+        var index = activeSlots.FindIndex(s => s.Id == bookingId);
+        var position = index >= 0 ? index + 1 : 0;
+        var activeTotal = activeSlots.Count;
+        var isLast = index >= 0 && position == activeTotal && bookingStatus != "cancelled" && bookingStatus != "expired";
+        var futureActiveCount = activeSlots.Count(s => s.StartTimeUtc >= bookingStartTimeUtc && s.Status != "completed");
+
+        var startLabel = header.StartTime.ToString("HH:mm");
+        var endLabel = header.EndTime == TimeOnly.MinValue && header.StartTime > TimeOnly.MinValue
+            ? "24:00"
+            : header.EndTime.ToString("HH:mm");
+
+        return new RecurringSeriesInfoResponse(
+            GroupId: header.Id,
+            Position: position,
+            ActiveTotal: activeTotal,
+            PlannedOccurrences: header.PlannedOccurrences,
+            IsLastInSeries: isLast,
+            OriginalCourtId: header.CourtId,
+            OriginalCourtName: header.CourtName,
+            DayOfWeek: header.DayOfWeek,
+            StartTime: startLabel,
+            EndTime: endLabel,
+            DefaultPrice: header.Price,
+            FutureActiveCount: futureActiveCount);
+    }
+
+    private static async Task<string?> FindOverlappingBookingReasonInternalAsync(
+        DbConnection connection,
+        DbTransaction transaction,
+        Guid complexId,
+        Guid courtId,
+        DateTimeOffset startUtc,
+        DateTimeOffset endUtc,
+        CancellationToken ct)
+    {
+        const string overlapSql = @"
+            SELECT
+                b.start_time_utc AS StartTimeUtc,
+                b.end_time_utc AS EndTimeUtc,
+                b.status AS Status,
+                b.customer_name AS CustomerName,
+                b.tournament_match_id AS TournamentMatchId,
+                b.event_id AS EventId,
+                ev.title AS EventTitle,
+                b.notes AS Notes
+            FROM bookings b
+            LEFT JOIN events ev ON ev.id = b.event_id AND ev.deleted_at IS NULL
+            WHERE b.complex_id = @ComplexId
+              AND b.court_id = @CourtId
+              AND b.deleted_at IS NULL
+              AND b.status NOT IN ('cancelled', 'expired')
+              AND b.start_time_utc < @EndUtc
+              AND b.end_time_utc > @StartUtc
+            ORDER BY b.start_time_utc ASC
+            LIMIT 1;";
+
+        var overlap = await connection.QuerySingleOrDefaultAsync<OverlappingBookingRow>(new CommandDefinition(
+            overlapSql,
+            new { ComplexId = complexId, CourtId = courtId, StartUtc = startUtc, EndUtc = endUtc },
+            transaction,
+            cancellationToken: ct));
+
+        if (overlap is null)
+        {
+            return null;
+        }
+
+        var localStart = ComplexTimeHelper.ToComplexLocal(overlap.StartTimeUtc);
+        var localEnd = ComplexTimeHelper.ToComplexLocal(overlap.EndTimeUtc);
+        var range = $"{localStart:HH:mm} a {localEnd:HH:mm} hs";
+
+        return overlap switch
+        {
+            { EventId: not null } => $"Ocupado por evento '{overlap.EventTitle ?? overlap.CustomerName}' ({range})",
+            { TournamentMatchId: not null } => $"Ocupado por partido de torneo ({range})",
+            { Status: "blocked" } => $"Bloqueo operativo ({overlap.Notes ?? "Mantenimiento"}) de {range}",
+            _ => $"Ya reservado a nombre de {overlap.CustomerName} ({range})"
+        };
+    }
+
+    public async Task<BookingWriteResult> CreateRecurringSeriesWithBookingsAsync(
+        Booking primaryBooking,
+        IReadOnlyList<(DateTimeOffset StartTimeUtc, DateTimeOffset EndTimeUtc)> candidateSlots,
+        Payment? initialPayment,
+        Customer? customer,
+        RecurringBookingRule recurringRule,
+        bool skipConflicts,
+        CancellationToken ct,
+        string? couponCode = null)
+    {
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        try
+        {
+            var courtLocked = await LockCourtsInDeterministicOrderAsync(
+                connection,
+                transaction,
+                primaryBooking.ComplexId,
+                [primaryBooking.CourtId],
+                ct);
+
+            if (!courtLocked)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CourtNotFound,
+                    "La cancha especificada no existe o no se encuentra activa en el complejo.");
+            }
+
+            var courtSportIds = await GetCourtSportIdsInternalAsync(connection, transaction, primaryBooking.CourtId, ct);
+            if (!courtSportIds.Contains(primaryBooking.SportId))
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.SportNotAvailableOnCourt,
+                    "La disciplina seleccionada no se encuentra habilitada en esta cancha.");
+            }
+
+            var operatingRules = await GetCourtOperatingRulesInternalAsync(connection, transaction, primaryBooking.CourtId, ct);
+            var activeLegacyRules = await GetActiveRecurringRulesForCourtInternalAsync(
+                connection,
+                transaction,
+                primaryBooking.ComplexId,
+                primaryBooking.CourtId,
+                ct);
+
+            var validSlots = new List<(DateTimeOffset StartTimeUtc, DateTimeOffset EndTimeUtc)>();
+            var conflicts = new List<RecurringConflictItem>();
+
+            for (var i = 0; i < candidateSlots.Count; i++)
+            {
+                var (slotStartUtc, slotEndUtc) = candidateSlots[i];
+                var localStart = ComplexTimeHelper.ToComplexLocal(slotStartUtc);
+                var localEnd = ComplexTimeHelper.ToComplexLocal(slotEndUtc);
+                var localDate = DateOnly.FromDateTime(localStart.DateTime);
+
+                var ruleError = ValidateOperatingScheduleAndRecurringRules(
+                    slotStartUtc,
+                    slotEndUtc,
+                    isBlock: false,
+                    primaryBooking.SportId,
+                    courtSportIds,
+                    operatingRules,
+                    activeLegacyRules);
+
+                if (ruleError is not null)
+                {
+                    if (i == 0)
+                    {
+                        await transaction.RollbackAsync(ct);
+                        return ruleError;
+                    }
+
+                    conflicts.Add(new RecurringConflictItem(
+                        localDate,
+                        localStart.ToString("HH:mm"),
+                        localEnd.ToString("HH:mm"),
+                        ruleError.ErrorMessage ?? "Horario no disponible."));
+                    continue;
+                }
+
+                var overlapReason = await FindOverlappingBookingReasonInternalAsync(
+                    connection,
+                    transaction,
+                    primaryBooking.ComplexId,
+                    primaryBooking.CourtId,
+                    slotStartUtc,
+                    slotEndUtc,
+                    ct);
+
+                if (overlapReason is not null)
+                {
+                    if (i == 0)
+                    {
+                        await transaction.RollbackAsync(ct);
+                        return new BookingWriteResult(
+                            BookingWriteStatus.RecurringScheduleConflict,
+                            $"El turno inicial del {localDate:dd/MM/yyyy} no está disponible: {overlapReason}.",
+                            Conflicts: [new RecurringConflictItem(localDate, localStart.ToString("HH:mm"), localEnd.ToString("HH:mm"), overlapReason)]);
+                    }
+
+                    conflicts.Add(new RecurringConflictItem(
+                        localDate,
+                        localStart.ToString("HH:mm"),
+                        localEnd.ToString("HH:mm"),
+                        overlapReason));
+                    continue;
+                }
+
+                validSlots.Add((slotStartUtc, slotEndUtc));
+            }
+
+            if (conflicts.Count > 0 && !skipConflicts)
+            {
+                await transaction.RollbackAsync(ct);
+                var dateSummary = string.Join(", ", conflicts.Select(c => c.Date.ToString("dd/MM/yyyy")));
+                return new BookingWriteResult(
+                    BookingWriteStatus.RecurringScheduleConflict,
+                    $"No se pudo generar la tanda completa porque {conflicts.Count} fecha(s) presentan conflictos ({dateSummary}). Podés activar 'Omitir fechas ocupadas' para reservar las {validSlots.Count} fechas libres.",
+                    Conflicts: conflicts);
+            }
+
+            // Resolver o crear cliente
+            if (primaryBooking.CustomerId.HasValue)
+            {
+                const string verifyCustomerSql = @"
+                    SELECT id
+                    FROM customers
+                    WHERE id = @CustomerId
+                      AND complex_id = @ComplexId
+                      AND deleted_at IS NULL
+                    LIMIT 1;";
+
+                primaryBooking.CustomerId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                    verifyCustomerSql,
+                    new { primaryBooking.CustomerId, primaryBooking.ComplexId },
+                    transaction,
+                    cancellationToken: ct));
+            }
+
+            if (!primaryBooking.CustomerId.HasValue && customer != null)
+            {
+                const string customerLookupSql = @"
+                    SELECT id
+                    FROM customers
+                    WHERE complex_id = @ComplexId
+                      AND phone = @Phone
+                      AND deleted_at IS NULL
+                    LIMIT 1;";
+
+                var existingCustomerId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                    customerLookupSql,
+                    new { customer.ComplexId, customer.Phone },
+                    transaction,
+                    cancellationToken: ct));
+
+                if (existingCustomerId.HasValue)
+                {
+                    primaryBooking.CustomerId = existingCustomerId.Value;
+                    if (!string.IsNullOrWhiteSpace(customer.Email))
+                    {
+                        const string backfillEmailSql = @"
+                            UPDATE customers
+                            SET email = COALESCE(email, @Email),
+                                updated_at = @UpdatedAt,
+                                updated_by = @UpdatedBy
+                            WHERE id = @Id AND email IS NULL;";
+
+                        await connection.ExecuteAsync(new CommandDefinition(
+                            backfillEmailSql,
+                            new
+                            {
+                                Id = existingCustomerId.Value,
+                                customer.Email,
+                                UpdatedAt = DateTimeOffset.UtcNow,
+                                UpdatedBy = primaryBooking.CreatedBy
+                            },
+                            transaction,
+                            cancellationToken: ct));
+                    }
+                }
+                else
+                {
+                    customer.Id = Guid.NewGuid();
+                    customer.CreatedAt = DateTimeOffset.UtcNow;
+                    customer.UpdatedAt = DateTimeOffset.UtcNow;
+                    customer.CreatedBy = primaryBooking.CreatedBy;
+
+                    const string insertCustomerSql = @"
+                        INSERT INTO customers (
+                            id, complex_id, customer_type, name, phone, email, notes, is_active, created_at, created_by, updated_at
+                        ) VALUES (
+                            @Id, @ComplexId, 'individual', @Name, @Phone, @Email, @Notes, TRUE, @CreatedAt, @CreatedBy, @UpdatedAt
+                        );";
+
+                    await connection.ExecuteAsync(new CommandDefinition(
+                        insertCustomerSql,
+                        customer,
+                        transaction,
+                        cancellationToken: ct));
+
+                    primaryBooking.CustomerId = customer.Id;
+                }
+            }
+
+            // Insertar cabecera de serie semanal finita
+            recurringRule.CustomerId = primaryBooking.CustomerId;
+            recurringRule.GenerationMode = "finite_materialized";
+            recurringRule.PlannedOccurrences = validSlots.Count;
+
+            const string insertRecurringRuleSql = @"
+                INSERT INTO recurring_booking_rules (
+                    id, complex_id, court_id, sport_id, customer_id, customer_name, customer_phone,
+                    day_of_week, start_time, end_time, price, is_active, generation_mode, planned_occurrences,
+                    notes, created_at, created_by, updated_at, updated_by
+                ) VALUES (
+                    @Id, @ComplexId, @CourtId, @SportId, @CustomerId, @CustomerName, @CustomerPhone,
+                    @DayOfWeek, @StartTime, @EndTime, @Price, @IsActive, @GenerationMode, @PlannedOccurrences,
+                    @Notes, @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
+                );";
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                insertRecurringRuleSql,
+                recurringRule,
+                transaction,
+                cancellationToken: ct));
+
+            primaryBooking.RecurringGroupId = recurringRule.Id;
+            primaryBooking.IsRecurring = true;
+
+            const string insertBookingSql = @"
+                INSERT INTO bookings (
+                    id, complex_id, court_id, sport_id, customer_id, customer_name, customer_phone,
+                    customer_email, start_time_utc, end_time_utc, total_price, original_price,
+                    quick_discount_percent, coupon_id, coupon_code_snapshot, coupon_discount_amount,
+                    deposit_amount, status, expires_at_utc, is_recurring, recurring_group_id, notes,
+                    created_at, created_by, updated_at, updated_by
+                ) VALUES (
+                    @Id, @ComplexId, @CourtId, @SportId, @CustomerId, @CustomerName, @CustomerPhone,
+                    @CustomerEmail, @StartTimeUtc, @EndTimeUtc, @TotalPrice, @OriginalPrice,
+                    @QuickDiscountPercent, @CouponId, @CouponCodeSnapshot, @CouponDiscountAmount,
+                    @DepositAmount, @Status, @ExpiresAtUtc, @IsRecurring, @RecurringGroupId, @Notes,
+                    @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
+                );";
+
+            // Insertar turno 1 (con seña/pago inicial si corresponde)
+            await connection.ExecuteAsync(new CommandDefinition(
+                insertBookingSql,
+                primaryBooking,
+                transaction,
+                cancellationToken: ct));
+
+            // Q9: Si la tanda semanal incluye cupón, se aplica únicamente al primer turno (k = 0)
+            if (!string.IsNullOrWhiteSpace(couponCode))
+            {
+                if (!primaryBooking.CustomerId.HasValue)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: "No se pudo identificar el cliente del turno para aplicar el cupón.");
+                }
+
+                var redemption = await _couponRepository.RedeemInTransactionAsync(
+                    connection,
+                    transaction,
+                    primaryBooking.ComplexId,
+                    couponCode,
+                    primaryBooking.Id,
+                    primaryBooking.CustomerId.Value,
+                    primaryBooking.SportId,
+                    primaryBooking.TotalPrice,
+                    primaryBooking.CreatedBy ?? Guid.Empty,
+                    primaryBooking.CreatedAt,
+                    ct);
+
+                if (!redemption.Success || !redemption.CouponId.HasValue)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: redemption.ErrorMessage ?? "El cupón no pudo aplicarse al primer turno de la tanda.");
+                }
+
+                if (primaryBooking.DepositAmount > redemption.FinalPrice)
+                {
+                    await transaction.RollbackAsync(ct);
+                    return new BookingWriteResult(
+                        BookingWriteStatus.CouponInvalid,
+                        ErrorMessage: $"El monto de la seña (${primaryBooking.DepositAmount:N0}) supera el valor final con cupón (${redemption.FinalPrice:N0}).");
+                }
+
+                primaryBooking.CouponId = redemption.CouponId.Value;
+                primaryBooking.CouponCodeSnapshot = redemption.CouponCode;
+                primaryBooking.CouponDiscountAmount = redemption.DiscountApplied;
+                primaryBooking.TotalPrice = redemption.FinalPrice;
+                primaryBooking.Status = primaryBooking.DepositAmount >= primaryBooking.TotalPrice
+                    ? "confirmed"
+                    : (primaryBooking.DepositAmount > 0 ? "confirmed" : "pending");
+
+                const string updatePrimaryCouponSql = @"
+                    UPDATE bookings
+                    SET coupon_id = @CouponId,
+                        coupon_code_snapshot = @CouponCodeSnapshot,
+                        coupon_discount_amount = @CouponDiscountAmount,
+                        total_price = @TotalPrice,
+                        status = @Status
+                    WHERE id = @Id;";
+
+                await connection.ExecuteAsync(new CommandDefinition(
+                    updatePrimaryCouponSql,
+                    new
+                    {
+                        primaryBooking.Id,
+                        primaryBooking.CouponId,
+                        primaryBooking.CouponCodeSnapshot,
+                        primaryBooking.CouponDiscountAmount,
+                        primaryBooking.TotalPrice,
+                        primaryBooking.Status
+                    },
+                    transaction,
+                    cancellationToken: ct));
+
+                if (initialPayment != null)
+                {
+                    initialPayment.PaymentType = initialPayment.Amount >= primaryBooking.TotalPrice ? "full" : "deposit";
+                }
+            }
+
+            if (initialPayment != null)
+            {
+                initialPayment.BookingId = primaryBooking.Id;
+                initialPayment.CreatedAt = primaryBooking.CreatedAt;
+                initialPayment.CreatedBy = primaryBooking.CreatedBy;
+
+                const string insertPaymentSql = @"
+                    INSERT INTO payments (
+                        id, booking_id, amount, payment_method, payment_type, status, receipt_url, notes, created_at, created_by
+                    ) VALUES (
+                        @Id, @BookingId, @Amount, @PaymentMethod, @PaymentType, @Status, @ReceiptUrl, @Notes, @CreatedAt, @CreatedBy
+                    );";
+
+                await connection.ExecuteAsync(new CommandDefinition(
+                    insertPaymentSql,
+                    initialPayment,
+                    transaction,
+                    cancellationToken: ct));
+            }
+
+            // Insertar turnos 2..N como reservas reales independientes (sin cupón ni seña inicial; Q9)
+            var followUpStatus = recurringRule.Price <= 0m ? "confirmed" : "pending";
+            for (var i = 1; i < validSlots.Count; i++)
+            {
+                var followUp = new Booking
+                {
+                    Id = Guid.NewGuid(),
+                    ComplexId = primaryBooking.ComplexId,
+                    CourtId = primaryBooking.CourtId,
+                    SportId = primaryBooking.SportId,
+                    CustomerId = primaryBooking.CustomerId,
+                    CustomerName = primaryBooking.CustomerName,
+                    CustomerPhone = primaryBooking.CustomerPhone,
+                    CustomerEmail = primaryBooking.CustomerEmail,
+                    StartTimeUtc = validSlots[i].StartTimeUtc,
+                    EndTimeUtc = validSlots[i].EndTimeUtc,
+                    TotalPrice = recurringRule.Price,
+                    OriginalPrice = primaryBooking.QuickDiscountPercent.HasValue ? primaryBooking.OriginalPrice : null,
+                    QuickDiscountPercent = primaryBooking.QuickDiscountPercent,
+                    CouponId = null,
+                    CouponCodeSnapshot = null,
+                    CouponDiscountAmount = 0m,
+                    DepositAmount = 0m,
+                    Status = followUpStatus,
+                    IsRecurring = true,
+                    RecurringGroupId = recurringRule.Id,
+                    Notes = primaryBooking.Notes,
+                    CreatedAt = primaryBooking.CreatedAt,
+                    CreatedBy = primaryBooking.CreatedBy,
+                    UpdatedAt = primaryBooking.UpdatedAt,
+                    UpdatedBy = primaryBooking.UpdatedBy
+                };
+
+                await connection.ExecuteAsync(new CommandDefinition(
+                    insertBookingSql,
+                    followUp,
+                    transaction,
+                    cancellationToken: ct));
+            }
+
+            await transaction.CommitAsync(ct);
+
+            var skippedDates = conflicts.Select(c => c.Date).ToList();
+            return new BookingWriteResult(
+                BookingWriteStatus.Success,
+                Booking: primaryBooking,
+                SkippedDates: skippedDates);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<ExtendSeriesWriteResult> ExtendRecurringSeriesAsync(
+        Guid groupId,
+        Guid complexId,
+        Guid userId,
+        int weeks,
+        decimal? priceOverride,
+        bool skipConflicts,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        try
+        {
+            const string headerSql = @"
+                SELECT
+                    r.id AS Id,
+                    r.court_id AS CourtId,
+                    c.name AS CourtName,
+                    r.sport_id AS SportId,
+                    r.customer_id AS CustomerId,
+                    r.customer_name AS CustomerName,
+                    r.customer_phone AS CustomerPhone,
+                    r.day_of_week AS DayOfWeek,
+                    r.start_time AS StartTime,
+                    r.end_time AS EndTime,
+                    r.price AS Price,
+                    r.planned_occurrences AS PlannedOccurrences,
+                    r.notes AS Notes
+                FROM recurring_booking_rules r
+                JOIN courts c ON c.id = r.court_id
+                WHERE r.id = @GroupId
+                  AND r.complex_id = @ComplexId
+                  AND r.deleted_at IS NULL;";
+
+            var header = await connection.QuerySingleOrDefaultAsync<SeriesHeaderRow>(new CommandDefinition(
+                headerSql,
+                new { GroupId = groupId, ComplexId = complexId },
+                transaction,
+                cancellationToken: ct));
+
+            if (header is null)
+            {
+                await transaction.RollbackAsync(ct);
+                return new ExtendSeriesWriteResult(BookingWriteStatus.NotFound, "No se encontró la tanda semanal solicitada.");
+            }
+
+            var courtLocked = await LockCourtsInDeterministicOrderAsync(
+                connection,
+                transaction,
+                complexId,
+                [header.CourtId],
+                ct);
+
+            if (!courtLocked)
+            {
+                await transaction.RollbackAsync(ct);
+                return new ExtendSeriesWriteResult(
+                    BookingWriteStatus.CourtNotFound,
+                    "La cancha original de la tanda semanal ya no se encuentra activa en el complejo.");
+            }
+
+            var courtSportIds = await GetCourtSportIdsInternalAsync(connection, transaction, header.CourtId, ct);
+            if (!courtSportIds.Contains(header.SportId))
+            {
+                await transaction.RollbackAsync(ct);
+                return new ExtendSeriesWriteResult(
+                    BookingWriteStatus.SportNotAvailableOnCourt,
+                    "La disciplina original de la tanda ya no está habilitada en la cancha.");
+            }
+
+            // Buscar última fecha activa de la serie (o última creada si se cancelaron todas)
+            const string lastStartSql = @"
+                SELECT COALESCE(
+                    MAX(start_time_utc) FILTER (WHERE status NOT IN ('cancelled', 'expired')),
+                    MAX(start_time_utc)
+                )
+                FROM bookings
+                WHERE complex_id = @ComplexId
+                  AND recurring_group_id = @GroupId
+                  AND deleted_at IS NULL;";
+
+            var anchorStartDt = await connection.ExecuteScalarAsync<DateTime?>(new CommandDefinition(
+                lastStartSql,
+                new { ComplexId = complexId, GroupId = groupId },
+                transaction,
+                cancellationToken: ct));
+
+            var anchorStartUtc = anchorStartDt.HasValue
+                ? new DateTimeOffset(DateTime.SpecifyKind(anchorStartDt.Value, DateTimeKind.Utc))
+                : (DateTimeOffset?)null;
+
+            var anchorLocalDate = anchorStartUtc.HasValue
+                ? DateOnly.FromDateTime(ComplexTimeHelper.ToComplexLocal(anchorStartUtc.Value).DateTime)
+                : DateOnly.FromDateTime(ComplexTimeHelper.ToComplexLocal(now).DateTime);
+
+            var deltaDays = ((header.DayOfWeek - (int)anchorLocalDate.DayOfWeek) + 7) % 7;
+            if (deltaDays == 0)
+            {
+                deltaDays = 7;
+            }
+            var firstExtensionDate = anchorLocalDate.AddDays(deltaDays);
+
+            var startSpan = header.StartTime.ToTimeSpan();
+            var rawEndSpan = header.EndTime.ToTimeSpan();
+            var duration = rawEndSpan <= startSpan
+                ? rawEndSpan.Add(TimeSpan.FromDays(1)) - startSpan
+                : rawEndSpan - startSpan;
+
+            var operatingRules = await GetCourtOperatingRulesInternalAsync(connection, transaction, header.CourtId, ct);
+            var activeLegacyRules = await GetActiveRecurringRulesForCourtInternalAsync(
+                connection,
+                transaction,
+                complexId,
+                header.CourtId,
+                ct);
+
+            var validSlots = new List<(DateTimeOffset StartTimeUtc, DateTimeOffset EndTimeUtc)>();
+            var conflicts = new List<RecurringConflictItem>();
+
+            for (var k = 0; k < weeks; k++)
+            {
+                var targetDate = firstExtensionDate.AddDays(7 * k);
+                var slotStartUtc = ComplexTimeHelper.CombineComplexLocalToUtc(targetDate, startSpan);
+                var slotEndUtc = slotStartUtc.Add(duration);
+                var localStart = ComplexTimeHelper.ToComplexLocal(slotStartUtc);
+                var localEnd = ComplexTimeHelper.ToComplexLocal(slotEndUtc);
+
+                var ruleError = ValidateOperatingScheduleAndRecurringRules(
+                    slotStartUtc,
+                    slotEndUtc,
+                    isBlock: false,
+                    header.SportId,
+                    courtSportIds,
+                    operatingRules,
+                    activeLegacyRules);
+
+                if (ruleError is not null)
+                {
+                    conflicts.Add(new RecurringConflictItem(
+                        targetDate,
+                        localStart.ToString("HH:mm"),
+                        localEnd.ToString("HH:mm"),
+                        ruleError.ErrorMessage ?? "Horario fuera de franja operativa."));
+                    continue;
+                }
+
+                var overlapReason = await FindOverlappingBookingReasonInternalAsync(
+                    connection,
+                    transaction,
+                    complexId,
+                    header.CourtId,
+                    slotStartUtc,
+                    slotEndUtc,
+                    ct);
+
+                if (overlapReason is not null)
+                {
+                    conflicts.Add(new RecurringConflictItem(
+                        targetDate,
+                        localStart.ToString("HH:mm"),
+                        localEnd.ToString("HH:mm"),
+                        overlapReason));
+                    continue;
+                }
+
+                validSlots.Add((slotStartUtc, slotEndUtc));
+            }
+
+            if (conflicts.Count > 0 && !skipConflicts)
+            {
+                await transaction.RollbackAsync(ct);
+                var dateSummary = string.Join(", ", conflicts.Select(c => c.Date.ToString("dd/MM/yyyy")));
+                return new ExtendSeriesWriteResult(
+                    BookingWriteStatus.RecurringScheduleConflict,
+                    $"No se pudo extender la tanda completa porque {conflicts.Count} fecha(s) presentan conflictos ({dateSummary}). Podés activar 'Omitir fechas ocupadas' para generar las {validSlots.Count} disponibles.",
+                    Conflicts: conflicts);
+            }
+
+            if (validSlots.Count == 0)
+            {
+                await transaction.RollbackAsync(ct);
+                return new ExtendSeriesWriteResult(
+                    BookingWriteStatus.RecurringScheduleConflict,
+                    "Todas las fechas propuestas para extender esta tanda semanal presentan conflictos o están fuera de horario operativo.",
+                    Conflicts: conflicts);
+            }
+
+            string? customerEmail = null;
+            if (header.CustomerId.HasValue)
+            {
+                customerEmail = await connection.ExecuteScalarAsync<string?>(new CommandDefinition(
+                    "SELECT email FROM customers WHERE id = @Id AND deleted_at IS NULL LIMIT 1;",
+                    new { Id = header.CustomerId.Value },
+                    transaction,
+                    cancellationToken: ct));
+            }
+
+            var effectivePrice = priceOverride ?? header.Price;
+            var status = effectivePrice <= 0m ? "confirmed" : "pending";
+
+            const string insertBookingSql = @"
+                INSERT INTO bookings (
+                    id, complex_id, court_id, sport_id, customer_id, customer_name, customer_phone,
+                    customer_email, start_time_utc, end_time_utc, total_price, deposit_amount,
+                    status, expires_at_utc, is_recurring, recurring_group_id, notes,
+                    created_at, created_by, updated_at, updated_by
+                ) VALUES (
+                    @Id, @ComplexId, @CourtId, @SportId, @CustomerId, @CustomerName, @CustomerPhone,
+                    @CustomerEmail, @StartTimeUtc, @EndTimeUtc, @TotalPrice, @DepositAmount,
+                    @Status, @ExpiresAtUtc, @IsRecurring, @RecurringGroupId, @Notes,
+                    @CreatedAt, @CreatedBy, @UpdatedAt, @UpdatedBy
+                );";
+
+            foreach (var (slotStartUtc, slotEndUtc) in validSlots)
+            {
+                var booking = new Booking
+                {
+                    Id = Guid.NewGuid(),
+                    ComplexId = complexId,
+                    CourtId = header.CourtId,
+                    SportId = header.SportId,
+                    CustomerId = header.CustomerId,
+                    CustomerName = header.CustomerName,
+                    CustomerPhone = header.CustomerPhone,
+                    CustomerEmail = customerEmail,
+                    StartTimeUtc = slotStartUtc,
+                    EndTimeUtc = slotEndUtc,
+                    TotalPrice = effectivePrice,
+                    DepositAmount = 0m,
+                    Status = status,
+                    IsRecurring = true,
+                    RecurringGroupId = header.Id,
+                    Notes = header.Notes,
+                    CreatedAt = now,
+                    CreatedBy = userId,
+                    UpdatedAt = now,
+                    UpdatedBy = userId
+                };
+
+                await connection.ExecuteAsync(new CommandDefinition(
+                    insertBookingSql,
+                    booking,
+                    transaction,
+                    cancellationToken: ct));
+            }
+
+            const string updateHeaderSql = @"
+                UPDATE recurring_booking_rules
+                SET planned_occurrences = planned_occurrences + @AddedCount,
+                    price = @EffectivePrice,
+                    generation_mode = 'finite_materialized',
+                    is_active = TRUE,
+                    updated_at = @Now,
+                    updated_by = @UserId
+                WHERE id = @GroupId;";
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                updateHeaderSql,
+                new
+                {
+                    AddedCount = validSlots.Count,
+                    EffectivePrice = effectivePrice,
+                    Now = now,
+                    UserId = userId,
+                    GroupId = header.Id
+                },
+                transaction,
+                cancellationToken: ct));
+
+            const string countActiveSql = @"
+                SELECT COUNT(*)::int
+                FROM bookings
+                WHERE complex_id = @ComplexId
+                  AND recurring_group_id = @GroupId
+                  AND deleted_at IS NULL
+                  AND status NOT IN ('cancelled', 'expired');";
+
+            var newActiveTotal = await connection.ExecuteScalarAsync<int>(new CommandDefinition(
+                countActiveSql,
+                new { ComplexId = complexId, GroupId = header.Id },
+                transaction,
+                cancellationToken: ct));
+
+            await transaction.CommitAsync(ct);
+
+            var response = new ExtendRecurringSeriesResponse(
+                GroupId: header.Id,
+                CreatedCount: validSlots.Count,
+                RequestedCount: weeks,
+                SkippedDates: conflicts.Select(c => c.Date).ToList(),
+                NewActiveTotal: newActiveTotal);
+
+            return new ExtendSeriesWriteResult(BookingWriteStatus.Success, Response: response);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<int> CancelFutureSeriesBookingsAsync(
+        Guid groupId,
+        Guid complexId,
+        DateTimeOffset fromStartTimeUtc,
+        string reason,
+        bool refundDeposits,
+        string? refundMethod,
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        try
+        {
+            const string selectSql = @"
+                SELECT id AS Id, deposit_amount AS DepositAmount
+                FROM bookings
+                WHERE complex_id = @ComplexId
+                  AND recurring_group_id = @GroupId
+                  AND deleted_at IS NULL
+                  AND status NOT IN ('cancelled', 'completed', 'expired')
+                  AND start_time_utc >= @FromStartTimeUtc
+                ORDER BY start_time_utc ASC
+                FOR UPDATE;";
+
+            var targets = (await connection.QueryAsync<CancelableSeriesBookingRow>(new CommandDefinition(
+                selectSql,
+                new { ComplexId = complexId, GroupId = groupId, FromStartTimeUtc = fromStartTimeUtc },
+                transaction,
+                cancellationToken: ct))).AsList();
+
+            if (targets.Count == 0)
+            {
+                await transaction.RollbackAsync(ct);
+                return 0;
+            }
+
+            var targetIds = targets.Select(t => t.Id).ToArray();
+            var cancelNote = $"[Cancelado en tanda: {reason.Trim()}]";
+
+            const string cancelSql = @"
+                UPDATE bookings
+                SET status = 'cancelled',
+                    notes = CASE
+                        WHEN notes IS NULL OR notes = '' THEN @CancelNote
+                        ELSE CONCAT(notes, ' | ', @CancelNote)
+                    END,
+                    updated_at = @Now,
+                    updated_by = @UserId
+                WHERE id = ANY(@Ids)
+                  AND complex_id = @ComplexId;";
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                cancelSql,
+                new { Ids = targetIds, ComplexId = complexId, CancelNote = cancelNote, Now = now, UserId = userId },
+                transaction,
+                cancellationToken: ct));
+
+            if (refundDeposits)
+            {
+                var method = string.IsNullOrWhiteSpace(refundMethod) ? "cash" : refundMethod.Trim().ToLowerInvariant();
+                const string insertRefundSql = @"
+                    INSERT INTO payments (
+                        id, booking_id, amount, payment_method, payment_type, status, receipt_url, notes, created_at, created_by
+                    ) VALUES (
+                        @Id, @BookingId, @Amount, @PaymentMethod, 'refund', 'approved', NULL, @Notes, @CreatedAt, @CreatedBy
+                    );";
+
+                foreach (var target in targets.Where(t => t.DepositAmount > 0m))
+                {
+                    await connection.ExecuteAsync(new CommandDefinition(
+                        insertRefundSql,
+                        new
+                        {
+                            Id = Guid.NewGuid(),
+                            BookingId = target.Id,
+                            Amount = -target.DepositAmount,
+                            PaymentMethod = method,
+                            Notes = $"Reembolso por cancelación de tanda: {reason.Trim()}",
+                            CreatedAt = now,
+                            CreatedBy = userId
+                        },
+                        transaction,
+                        cancellationToken: ct));
+                }
+            }
+
+            // Q4-A: Liberar cupones aplicados en los turnos futuros cancelados de la tanda
+            await _couponRepository.ReleaseByBookingsInTransactionAsync(
+                connection,
+                transaction,
+                complexId,
+                targetIds,
+                userId,
+                now,
+                reason,
+                ct);
+
+            await transaction.CommitAsync(ct);
+            return targets.Count;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(ct);
+            throw;
+        }
+    }
+
+    public async Task<BookingWriteResult> ApplyCouponToBookingAsync(
+        Guid bookingId,
+        Guid complexId,
+        string couponCode,
+        Guid userId,
+        DateTimeOffset now,
+        CancellationToken ct)
+    {
+        await using var connection = await _connectionFactory.CreateConnectionAsync(ct);
+        await using var transaction = await connection.BeginTransactionAsync(ct);
+
+        try
+        {
+            const string lockBookingSql = @"
+                SELECT
+                    id AS Id,
+                    complex_id AS ComplexId,
+                    court_id AS CourtId,
+                    sport_id AS SportId,
+                    customer_id AS CustomerId,
+                    customer_name AS CustomerName,
+                    customer_phone AS CustomerPhone,
+                    customer_email AS CustomerEmail,
+                    total_price AS TotalPrice,
+                    original_price AS OriginalPrice,
+                    quick_discount_percent AS QuickDiscountPercent,
+                    coupon_id AS CouponId,
+                    coupon_code_snapshot AS CouponCodeSnapshot,
+                    coupon_discount_amount AS CouponDiscountAmount,
+                    deposit_amount AS DepositAmount,
+                    status AS Status,
+                    tournament_match_id AS TournamentMatchId,
+                    event_id AS EventId
+                FROM bookings
+                WHERE id = @BookingId
+                  AND complex_id = @ComplexId
+                  AND deleted_at IS NULL
+                FOR UPDATE;";
+
+            var booking = await connection.QueryFirstOrDefaultAsync<Booking>(new CommandDefinition(
+                lockBookingSql,
+                new { BookingId = bookingId, ComplexId = complexId },
+                transaction,
+                cancellationToken: ct));
+
+            if (booking is null)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(BookingWriteStatus.NotFound);
+            }
+
+            if (booking.Status is "cancelled" or "blocked" or "expired" or "completed")
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: "No se puede aplicar un cupón a un turno completado, cancelado, vencido o a un bloqueo operativo.");
+            }
+
+            if (booking.TournamentMatchId.HasValue || booking.EventId.HasValue)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: "Los cupones solo aplican a turnos individuales o fechas de tandas semanales, no a partidos de torneo ni eventos.");
+            }
+
+            if (booking.CouponId.HasValue)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: "Este turno ya posee un cupón de descuento aplicado.");
+            }
+
+            // Resolver o crear el cliente si es una reserva histórica sin customer_id vinculado
+            var resolvedCustomerId = booking.CustomerId;
+            if (!resolvedCustomerId.HasValue)
+            {
+                const string lookupCustomerSql = @"
+                    SELECT id
+                    FROM customers
+                    WHERE complex_id = @ComplexId
+                      AND phone = @Phone
+                      AND deleted_at IS NULL
+                    LIMIT 1;";
+
+                resolvedCustomerId = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition(
+                    lookupCustomerSql,
+                    new { ComplexId = complexId, Phone = booking.CustomerPhone },
+                    transaction,
+                    cancellationToken: ct));
+
+                if (!resolvedCustomerId.HasValue)
+                {
+                    var newCustomerId = Guid.NewGuid();
+                    const string insertCustomerSql = @"
+                        INSERT INTO customers (
+                            id, complex_id, customer_type, name, phone, email, is_active,
+                            created_at, created_by, updated_at, updated_by
+                        ) VALUES (
+                            @Id, @ComplexId, 'individual', @Name, @Phone, @Email, TRUE,
+                            @Now, @UserId, @Now, @UserId
+                        );";
+
+                    await connection.ExecuteAsync(new CommandDefinition(
+                        insertCustomerSql,
+                        new
+                        {
+                            Id = newCustomerId,
+                            ComplexId = complexId,
+                            Name = booking.CustomerName,
+                            Phone = booking.CustomerPhone,
+                            Email = booking.CustomerEmail,
+                            Now = now,
+                            UserId = userId
+                        },
+                        transaction,
+                        cancellationToken: ct));
+
+                    resolvedCustomerId = newCustomerId;
+                }
+            }
+
+            var redemption = await _couponRepository.RedeemInTransactionAsync(
+                connection,
+                transaction,
+                complexId,
+                couponCode,
+                booking.Id,
+                resolvedCustomerId.Value,
+                booking.SportId,
+                booking.TotalPrice,
+                userId,
+                now,
+                ct);
+
+            if (!redemption.Success || !redemption.CouponId.HasValue)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: redemption.ErrorMessage ?? "El cupón no pudo aplicarse al turno.");
+            }
+
+            if (booking.DepositAmount > redemption.FinalPrice)
+            {
+                await transaction.RollbackAsync(ct);
+                return new BookingWriteResult(
+                    BookingWriteStatus.CouponInvalid,
+                    ErrorMessage: $"No se puede aplicar el cupón porque el valor final (${redemption.FinalPrice:N0}) resultaría menor a lo ya abonado (${booking.DepositAmount:N0}).");
+            }
+
+            var nextStatus = booking.DepositAmount >= redemption.FinalPrice ? "confirmed" : booking.Status;
+
+            const string updateBookingSql = @"
+                UPDATE bookings
+                SET customer_id = @CustomerId,
+                    original_price = COALESCE(original_price, total_price),
+                    coupon_id = @CouponId,
+                    coupon_code_snapshot = @CouponCodeSnapshot,
+                    coupon_discount_amount = @CouponDiscountAmount,
+                    total_price = @FinalPrice,
+                    status = @NextStatus,
+                    updated_at = @Now,
+                    updated_by = @UserId
+                WHERE id = @BookingId;";
+
+            await connection.ExecuteAsync(new CommandDefinition(
+                updateBookingSql,
+                new
+                {
+                    BookingId = booking.Id,
+                    CustomerId = resolvedCustomerId.Value,
+                    CouponId = redemption.CouponId.Value,
+                    CouponCodeSnapshot = redemption.CouponCode,
+                    CouponDiscountAmount = redemption.DiscountApplied,
+                    redemption.FinalPrice,
+                    NextStatus = nextStatus,
+                    Now = now,
+                    UserId = userId
+                },
+                transaction,
+                cancellationToken: ct));
+
+            await transaction.CommitAsync(ct);
+            return new BookingWriteResult(BookingWriteStatus.Success);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(ct);
+            throw;
+        }
     }
 }

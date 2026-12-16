@@ -13,11 +13,18 @@ public class Booking
     public DateTimeOffset StartTimeUtc { get; set; }
     public DateTimeOffset EndTimeUtc { get; set; }
     public decimal TotalPrice { get; set; }
+    public decimal? OriginalPrice { get; set; }
+    public int? QuickDiscountPercent { get; set; }
+    public Guid? CouponId { get; set; }
+    public string? CouponCodeSnapshot { get; set; }
+    public decimal CouponDiscountAmount { get; set; }
     public decimal DepositAmount { get; set; }
     public string Status { get; set; } = "pending";
     public DateTimeOffset? ExpiresAtUtc { get; set; }
     public bool IsRecurring { get; set; }
     public Guid? RecurringGroupId { get; set; }
+    public Guid? TournamentMatchId { get; set; }
+    public Guid? EventId { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }

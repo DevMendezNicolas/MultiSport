@@ -18,6 +18,7 @@ export interface RegisterComplexPayload {
   email: string
   password: string
   confirmPassword: string
+  acceptedTerms: boolean
 }
 
 export interface RegisterSuccessResponse {

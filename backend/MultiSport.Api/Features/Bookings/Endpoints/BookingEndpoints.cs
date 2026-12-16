@@ -55,6 +55,7 @@ public static class BookingEndpoints
              .ProducesValidationProblem()
              .Produces(StatusCodes.Status401Unauthorized)
              .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
              .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id:guid}/payments", RecordPayment)
@@ -73,6 +74,7 @@ public static class BookingEndpoints
              .ProducesValidationProblem()
              .Produces(StatusCodes.Status401Unauthorized)
              .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
              .ProducesProblem(StatusCodes.Status409Conflict);
 
         group.MapPost("/{id:guid}/reschedule", RescheduleBooking)
@@ -82,7 +84,36 @@ public static class BookingEndpoints
              .ProducesValidationProblem()
              .Produces(StatusCodes.Status401Unauthorized)
              .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
              .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/{id:guid}/coupon", ApplyCouponToBooking)
+             .WithName("ApplyCouponToBooking")
+             .WithSummary("Aplica un cupón de descuento de manera individual sobre un turno existente")
+             .Produces<BookingResponse>(StatusCodes.Status200OK)
+             .ProducesValidationProblem()
+             .Produces(StatusCodes.Status401Unauthorized)
+             .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        group.MapPost("/recurring/{groupId:guid}/extend", ExtendRecurringSeries)
+             .WithName("ExtendRecurringSeries")
+             .WithSummary("Extiende una tanda semanal generando 4, 8 o 12 reservas reales consecutivas")
+             .Produces<ExtendRecurringSeriesResponse>(StatusCodes.Status200OK)
+             .ProducesValidationProblem()
+             .Produces(StatusCodes.Status401Unauthorized)
+             .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest)
+             .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPost("/recurring/{groupId:guid}/cancel-future", CancelFutureSeries)
+             .WithName("CancelFutureSeries")
+             .WithSummary("Cancela los turnos futuros pendientes de una tanda semanal a partir de una fecha")
+             .Produces<CancelFutureSeriesResponse>(StatusCodes.Status200OK)
+             .ProducesValidationProblem()
+             .Produces(StatusCodes.Status401Unauthorized)
+             .Produces(StatusCodes.Status404NotFound)
+             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         group.MapPost("/quote", GetPriceQuote)
              .WithName("GetPriceQuote")
@@ -265,7 +296,7 @@ public static class BookingEndpoints
         };
     }
 
-    private static async Task<Results<NoContent, ValidationProblem, NotFound, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBooking(
+    private static async Task<Results<NoContent, ValidationProblem, NotFound, BadRequest<ProblemDetails>, Conflict<ProblemDetails>, UnauthorizedHttpResult>> CancelBooking(
         Guid id,
         [FromBody] CancelBookingRequest request,
         IValidator<CancelBookingRequest> validator,
@@ -293,6 +324,7 @@ public static class BookingEndpoints
         {
             NoContent noContent => noContent,
             NotFound notFound => notFound,
+            BadRequest<ProblemDetails> badRequest => badRequest,
             Conflict<ProblemDetails> conflict => conflict,
             UnauthorizedHttpResult unauthorized => unauthorized,
             _ => throw new InvalidOperationException("Respuesta inesperada del servicio de reservas.")
@@ -362,5 +394,108 @@ public static class BookingEndpoints
         }
 
         return await service.SearchCustomersAsync(complexId, query ?? string.Empty, ct);
+    }
+
+    private static async Task<Results<Ok<ExtendRecurringSeriesResponse>, ValidationProblem, NotFound, Conflict<ProblemDetails>, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ExtendRecurringSeries(
+        Guid groupId,
+        [FromBody] ExtendRecurringSeriesRequest request,
+        IValidator<ExtendRecurringSeriesRequest> validator,
+        IBookingService service,
+        ClaimsPrincipal claimsPrincipal,
+        CancellationToken ct)
+    {
+        var validationResult = await validator.ValidateAsync(request, ct);
+        if (!validationResult.IsValid)
+        {
+            return TypedResults.ValidationProblem(validationResult.ToDictionary());
+        }
+
+        var complexIdClaim = claimsPrincipal.FindFirst("complex_id")?.Value;
+        var subClaim = claimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                       ?? claimsPrincipal.FindFirst("sub")?.Value;
+
+        if (!Guid.TryParse(complexIdClaim, out var complexId) || !Guid.TryParse(subClaim, out var userId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var result = await service.ExtendRecurringSeriesAsync(groupId, complexId, userId, request, ct);
+        return result.Result switch
+        {
+            Ok<ExtendRecurringSeriesResponse> ok => ok,
+            NotFound notFound => notFound,
+            Conflict<ProblemDetails> conflict => conflict,
+            BadRequest<ProblemDetails> badRequest => badRequest,
+            UnauthorizedHttpResult unauthorized => unauthorized,
+            _ => throw new InvalidOperationException("Respuesta inesperada del servicio de reservas.")
+        };
+    }
+
+    private static async Task<Results<Ok<CancelFutureSeriesResponse>, ValidationProblem, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> CancelFutureSeries(
+        Guid groupId,
+        [FromBody] CancelFutureSeriesRequest request,
+        IValidator<CancelFutureSeriesRequest> validator,
+        IBookingService service,
+        ClaimsPrincipal claimsPrincipal,
+        CancellationToken ct)
+    {
+        var validationResult = await validator.ValidateAsync(request, ct);
+        if (!validationResult.IsValid)
+        {
+            return TypedResults.ValidationProblem(validationResult.ToDictionary());
+        }
+
+        var complexIdClaim = claimsPrincipal.FindFirst("complex_id")?.Value;
+        var subClaim = claimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                       ?? claimsPrincipal.FindFirst("sub")?.Value;
+
+        if (!Guid.TryParse(complexIdClaim, out var complexId) || !Guid.TryParse(subClaim, out var userId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var result = await service.CancelFutureSeriesAsync(groupId, complexId, userId, request, ct);
+        return result.Result switch
+        {
+            Ok<CancelFutureSeriesResponse> ok => ok,
+            NotFound notFound => notFound,
+            BadRequest<ProblemDetails> badRequest => badRequest,
+            UnauthorizedHttpResult unauthorized => unauthorized,
+            _ => throw new InvalidOperationException("Respuesta inesperada del servicio de reservas.")
+        };
+    }
+
+    private static async Task<Results<Ok<BookingResponse>, ValidationProblem, NotFound, BadRequest<ProblemDetails>, UnauthorizedHttpResult>> ApplyCouponToBooking(
+        Guid id,
+        [FromBody] ApplyCouponToBookingRequest request,
+        IValidator<ApplyCouponToBookingRequest> validator,
+        IBookingService service,
+        ClaimsPrincipal claimsPrincipal,
+        CancellationToken ct)
+    {
+        var validationResult = await validator.ValidateAsync(request, ct);
+        if (!validationResult.IsValid)
+        {
+            return TypedResults.ValidationProblem(validationResult.ToDictionary());
+        }
+
+        var complexIdClaim = claimsPrincipal.FindFirst("complex_id")?.Value;
+        var subClaim = claimsPrincipal.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                       ?? claimsPrincipal.FindFirst("sub")?.Value;
+
+        if (!Guid.TryParse(complexIdClaim, out var complexId) || !Guid.TryParse(subClaim, out var userId))
+        {
+            return TypedResults.Unauthorized();
+        }
+
+        var result = await service.ApplyCouponToBookingAsync(id, complexId, userId, request, ct);
+        return result.Result switch
+        {
+            Ok<BookingResponse> ok => ok,
+            NotFound notFound => notFound,
+            BadRequest<ProblemDetails> badRequest => badRequest,
+            UnauthorizedHttpResult unauthorized => unauthorized,
+            _ => throw new InvalidOperationException("Respuesta inesperada del servicio de reservas.")
+        };
     }
 }

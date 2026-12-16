@@ -21,7 +21,67 @@ public record BookingResponse(
     Guid? RecurringGroupId,
     string? Notes,
     DateTimeOffset CreatedAt,
-    IReadOnlyList<PaymentResponse> Payments
+    IReadOnlyList<PaymentResponse> Payments,
+    Guid? TournamentMatchId = null,
+    Guid? TournamentId = null,
+    string? TournamentName = null,
+    Guid? EventId = null,
+    string? EventTitle = null,
+    RecurringSeriesInfoResponse? SeriesInfo = null,
+    IReadOnlyList<DateOnly>? SkippedDates = null,
+    decimal? OriginalPrice = null,
+    int? QuickDiscountPercent = null,
+    Guid? CouponId = null,
+    string? CouponCodeSnapshot = null,
+    decimal CouponDiscountAmount = 0
+);
+
+public record RecurringSeriesInfoResponse(
+    Guid GroupId,
+    int Position,
+    int ActiveTotal,
+    int PlannedOccurrences,
+    bool IsLastInSeries,
+    Guid OriginalCourtId,
+    string OriginalCourtName,
+    int DayOfWeek,
+    string StartTime,
+    string EndTime,
+    decimal DefaultPrice,
+    int FutureActiveCount
+);
+
+public record RecurringConflictItem(
+    DateOnly Date,
+    string StartTime,
+    string EndTime,
+    string Reason
+);
+
+public record ExtendRecurringSeriesRequest(
+    int Weeks,
+    decimal? PricePerBooking = null,
+    bool SkipConflicts = false
+);
+
+public record ExtendRecurringSeriesResponse(
+    Guid GroupId,
+    int CreatedCount,
+    int RequestedCount,
+    IReadOnlyList<DateOnly> SkippedDates,
+    int NewActiveTotal
+);
+
+public record CancelFutureSeriesRequest(
+    DateTimeOffset FromStartTimeUtc,
+    string Reason,
+    bool RefundDeposits = false,
+    string? RefundMethod = null
+);
+
+public record CancelFutureSeriesResponse(
+    Guid GroupId,
+    int CancelledCount
 );
 
 public record PaymentResponse
@@ -73,7 +133,16 @@ public record CreateBookingRequest(
     decimal DepositAmount,
     string? PaymentMethod,
     bool IsRecurring,
-    string? Notes
+    string? Notes,
+    Guid? CustomerId = null,
+    int? RecurringWeeks = null,
+    bool SkipConflicts = false,
+    int? QuickDiscountPercent = null,
+    string? CouponCode = null
+);
+
+public record ApplyCouponToBookingRequest(
+    string CouponCode
 );
 
 public record CreateBlockRequest(
@@ -168,7 +237,19 @@ public record GridBookingItem
     public decimal DepositAmount { get; init; }
     public string Status { get; init; } = string.Empty;
     public bool IsRecurring { get; init; }
+    public Guid? RecurringGroupId { get; init; }
+    public int? SeriesPosition { get; init; }
+    public int? SeriesTotal { get; init; }
+    public bool IsLastInSeries { get; init; }
     public string? Notes { get; init; }
+    public Guid? TournamentMatchId { get; init; }
+    public Guid? TournamentId { get; init; }
+    public string? TournamentName { get; init; }
+    public Guid? EventId { get; init; }
+    public string? EventTitle { get; init; }
+    public decimal? OriginalPrice { get; init; }
+    public string? CouponCodeSnapshot { get; init; }
+    public decimal CouponDiscountAmount { get; init; }
 
     public GridBookingItem() { }
 
@@ -185,7 +266,19 @@ public record GridBookingItem
         decimal DepositAmount,
         string Status,
         bool IsRecurring,
-        string? Notes)
+        string? Notes,
+        Guid? TournamentMatchId = null,
+        Guid? TournamentId = null,
+        string? TournamentName = null,
+        Guid? EventId = null,
+        string? EventTitle = null,
+        Guid? RecurringGroupId = null,
+        int? SeriesPosition = null,
+        int? SeriesTotal = null,
+        bool IsLastInSeries = false,
+        decimal? OriginalPrice = null,
+        string? CouponCodeSnapshot = null,
+        decimal CouponDiscountAmount = 0m)
     {
         this.Id = Id;
         this.CourtId = CourtId;
@@ -199,7 +292,19 @@ public record GridBookingItem
         this.DepositAmount = DepositAmount;
         this.Status = Status;
         this.IsRecurring = IsRecurring;
+        this.RecurringGroupId = RecurringGroupId;
+        this.SeriesPosition = SeriesPosition;
+        this.SeriesTotal = SeriesTotal;
+        this.IsLastInSeries = IsLastInSeries;
         this.Notes = Notes;
+        this.TournamentMatchId = TournamentMatchId;
+        this.TournamentId = TournamentId;
+        this.TournamentName = TournamentName;
+        this.EventId = EventId;
+        this.EventTitle = EventTitle;
+        this.OriginalPrice = OriginalPrice;
+        this.CouponCodeSnapshot = CouponCodeSnapshot;
+        this.CouponDiscountAmount = CouponDiscountAmount;
     }
 }
 

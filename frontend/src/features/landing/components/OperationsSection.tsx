@@ -8,7 +8,7 @@ export const OperationsSection: React.FC = () => {
         
         {/* Encabezado de la Sección */}
         <div className="max-w-3xl mb-12">
-          <span className="text-xs font-mono font-bold tracking-wider text-[#D46211] uppercase">
+          <span className="text-sm font-mono font-bold tracking-wider text-[#D46211] uppercase">
             Infraestructura Central
           </span>
           <h2 className="mt-2 font-headline text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#F2F3F5] tracking-tight">
@@ -38,33 +38,33 @@ export const OperationsSection: React.FC = () => {
 
             {/* Mini Diagrama Visual de Solapamientos */}
             <div className="mt-6 bg-[#17181C] border border-[#31343E] p-4 rounded-lg">
-              <div className="flex items-center justify-between text-xs font-mono text-[#9497A1] mb-2.5">
+              <div className="flex items-center justify-between text-sm font-mono text-[#9497A1] mb-2.5">
                 <span>Resolución de Conflicto</span>
                 <span className="text-[#327357] font-semibold">0.0s Bloqueo</span>
               </div>
               <div className="space-y-2">
-                <div className="flex items-center justify-between p-2 rounded bg-[#22242B] border border-[#31343E]/50 text-xs">
+                <div className="flex items-center justify-between p-2 rounded bg-[#22242B] border border-[#31343E]/50 text-sm">
                   <div className="flex items-center gap-2 truncate">
                     <span className="w-2 h-2 rounded-full bg-[#327357] shrink-0" />
                     <span className="font-medium text-[#F2F3F5] truncate">Pista 3 • Turno Fijo Mensual</span>
                   </div>
-                  <span className="text-[10px] text-[#9497A1] font-mono shrink-0">Sincronizado</span>
+                  <span className="text-sm text-[#9497A1] font-mono shrink-0">Sincronizado</span>
                 </div>
 
-                <div className="flex items-center justify-between p-2 rounded bg-[#D46211]/10 border border-[#D46211]/30 text-xs">
+                <div className="flex items-center justify-between p-2 rounded bg-[#D46211]/10 border border-[#D46211]/30 text-sm">
                   <div className="flex items-center gap-2 truncate">
                     <span className="w-2 h-2 rounded-full bg-[#D46211] shrink-0" />
                     <span className="font-medium text-[#D46211] truncate">18:00 - Cepillado y Riego</span>
                   </div>
-                  <span className="text-[10px] font-semibold text-[#D46211] uppercase shrink-0">Mantenimiento</span>
+                  <span className="text-sm font-semibold text-[#D46211] uppercase shrink-0">Mantenimiento</span>
                 </div>
 
-                <div className="flex items-center justify-between p-2 rounded bg-[#22242B] border border-[#31343E]/50 text-xs">
+                <div className="flex items-center justify-between p-2 rounded bg-[#22242B] border border-[#31343E]/50 text-sm">
                   <div className="flex items-center gap-2 truncate">
                     <span className="w-2 h-2 rounded-full bg-[#327357] shrink-0" />
                     <span className="font-medium text-[#F2F3F5] truncate">Pista 4 • Solicitud WhatsApp</span>
                   </div>
-                  <span className="text-[10px] text-[#327357] font-semibold shrink-0">Auto-Asignado</span>
+                  <span className="text-sm text-[#327357] font-semibold shrink-0">Auto-Asignado</span>
                 </div>
               </div>
             </div>
@@ -86,11 +86,11 @@ export const OperationsSection: React.FC = () => {
 
             {/* Preview Bracket Pádel Open */}
             <div className="mt-6 bg-[#17181C] border border-[#31343E] p-4 rounded-lg">
-              <div className="flex items-center justify-between text-xs font-mono text-[#9497A1] mb-2.5">
+              <div className="flex items-center justify-between text-sm font-mono text-[#9497A1] mb-2.5">
                 <span className="uppercase">Pádel Open • Cat. 5ta</span>
                 <span className="text-[#F2F3F5] font-semibold">Semifinales</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
+              <div className="grid grid-cols-2 gap-2 text-sm">
                 {/* Match 1 */}
                 <div className="bg-[#22242B] border border-[#31343E]/60 p-2 rounded flex flex-col justify-between">
                   <div className="flex items-center justify-between">
@@ -105,13 +105,13 @@ export const OperationsSection: React.FC = () => {
 
                 {/* Final Node */}
                 <div className="bg-[#22242B] border border-[#31343E]/60 p-2 rounded flex flex-col justify-center border-l-2 border-l-[#D46211]">
-                  <div className="text-[10px] text-[#9497A1] uppercase font-mono">Final Pista Central</div>
-                  <div className="font-semibold text-[#F2F3F5] truncate text-xs">Fernández/Paz</div>
-                  <div className="text-[10px] text-[#9497A1]">vs Ganador SF-2</div>
+                  <div className="text-sm text-[#9497A1] uppercase font-mono">Final Pista Central</div>
+                  <div className="font-semibold text-[#F2F3F5] truncate text-sm">Fernández/Paz</div>
+                  <div className="text-sm text-[#9497A1]">vs Ganador SF-2</div>
                 </div>
               </div>
               <div className="mt-2.5 text-right">
-                <span className="text-[11px] text-[#D46211] font-semibold">
+                <span className="text-sm text-[#D46211] font-semibold">
                   Actualización simultánea en pistas →
                 </span>
               </div>
@@ -134,7 +134,7 @@ export const OperationsSection: React.FC = () => {
 
             {/* Mini Gráfico de Barras */}
             <div className="mt-6 bg-[#17181C] border border-[#31343E] p-4 rounded-lg">
-              <div className="flex items-center justify-between text-xs text-[#9497A1] mb-3">
+              <div className="flex items-center justify-between text-sm text-[#9497A1] mb-3">
                 <span className="font-mono">Recaudación Semanal</span>
                 <span className="font-bold text-[#F2F3F5] font-mono text-sm">$2.480.000</span>
               </div>
@@ -156,11 +156,11 @@ export const OperationsSection: React.FC = () => {
                         item.highlight ? 'bg-[#D46211]' : 'bg-[#31343E] hover:bg-[#327357]'
                       }`}
                     />
-                    <span className="text-[10px] text-[#9497A1] mt-1 font-mono">{item.day}</span>
+                    <span className="text-sm text-[#9497A1] mt-1 font-mono">{item.day}</span>
                   </div>
                 ))}
               </div>
-              <div className="mt-2.5 flex items-center justify-between text-[11px]">
+              <div className="mt-2.5 flex items-center justify-between text-sm">
                 <span className="text-[#9497A1]">Cierre de hoy</span>
                 <span className="text-[#327357] font-semibold font-mono">▲ +18.4% vs semana anterior</span>
               </div>

@@ -41,10 +41,10 @@ export const FloatingTrashZone: React.FC<FloatingTrashZoneProps> = ({
       </div>
 
       <div className="flex flex-col">
-        <span className="font-headline text-xs uppercase tracking-wider font-extrabold text-white">
+        <span className="font-headline text-sm uppercase tracking-wider font-extrabold text-white">
           Zona de Descarte & Anulación
         </span>
-        <span className="text-[11px] opacity-90">
+        <span className="text-sm opacity-90">
           Arrastre el turno aquí para solicitar cancelación y liberar horario
         </span>
       </div>

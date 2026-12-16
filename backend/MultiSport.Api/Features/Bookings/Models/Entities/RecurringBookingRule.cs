@@ -14,6 +14,8 @@ public class RecurringBookingRule
     public TimeOnly EndTime { get; set; }
     public decimal Price { get; set; }
     public bool IsActive { get; set; } = true;
+    public string GenerationMode { get; set; } = "finite_materialized";
+    public int PlannedOccurrences { get; set; } = 4;
     public string? Notes { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public Guid? CreatedBy { get; set; }

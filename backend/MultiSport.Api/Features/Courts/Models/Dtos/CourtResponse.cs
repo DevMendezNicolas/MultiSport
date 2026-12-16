@@ -1,3 +1,5 @@
+using MultiSport.Api.Features.Courts.Models.Entities;
+
 namespace MultiSport.Api.Features.Courts.Models.Dtos;
 
 public sealed record CourtResponse(
@@ -11,5 +13,6 @@ public sealed record CourtResponse(
     int DurationMinutes,
     bool IsActive,
     IReadOnlyList<CourtSportResponse> Sports,
-    DateTimeOffset CreatedAt
+    DateTimeOffset CreatedAt,
+    string ImageKey = CourtImageCatalog.DefaultImageKey
 );

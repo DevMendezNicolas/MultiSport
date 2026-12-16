@@ -44,7 +44,7 @@ export const DemoContactSection: React.FC = () => {
         <div className="bg-[#22242B] border border-[#31343E] p-8 sm:p-12 lg:p-16 rounded-2xl shadow-2xl">
           
           <div className="max-w-2xl mb-10">
-            <span className="text-xs font-mono uppercase tracking-widest text-[#D46211] font-bold block mb-2">
+            <span className="text-sm font-mono uppercase tracking-widest text-[#D46211] font-bold block mb-2">
               Demostración Guiada
             </span>
             <h2 className="font-headline text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#F2F3F5] leading-tight">
@@ -67,7 +67,7 @@ export const DemoContactSection: React.FC = () => {
               <button
                 type="button"
                 onClick={handleReset}
-                className="mt-4 px-6 py-2.5 rounded-lg bg-[#D46211] hover:bg-[#E37A24] text-white font-semibold text-xs uppercase tracking-wider transition-colors cursor-pointer"
+                className="mt-4 px-6 py-2.5 rounded-lg bg-[#D46211] hover:bg-[#E37A24] text-white font-semibold text-sm uppercase tracking-wider transition-colors cursor-pointer"
               >
                 Enviar otra consulta
               </button>
@@ -76,7 +76,7 @@ export const DemoContactSection: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                  <label htmlFor="demoFullName" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-2">
+                  <label htmlFor="demoFullName" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-2">
                     Tu nombre y apellido *
                   </label>
                   <input
@@ -91,7 +91,7 @@ export const DemoContactSection: React.FC = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="demoComplexName" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-2">
+                  <label htmlFor="demoComplexName" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-2">
                     Nombre del Complejo *
                   </label>
                   <input
@@ -108,7 +108,7 @@ export const DemoContactSection: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
-                  <label htmlFor="demoPhone" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-2">
+                  <label htmlFor="demoPhone" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-2">
                     WhatsApp o Teléfono *
                   </label>
                   <input
@@ -123,7 +123,7 @@ export const DemoContactSection: React.FC = () => {
                 </div>
 
                 <div>
-                  <label htmlFor="demoCourtsCount" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-2">
+                  <label htmlFor="demoCourtsCount" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-2">
                     Cantidad de Canchas
                   </label>
                   <select
@@ -147,7 +147,7 @@ export const DemoContactSection: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="demoNotes" className="block text-xs font-medium uppercase tracking-wider text-[#9497A1] mb-2">
+                <label htmlFor="demoNotes" className="block text-sm font-medium uppercase tracking-wider text-[#9497A1] mb-2">
                   Disciplinas o necesidades particulares (opcional)
                 </label>
                 <textarea
@@ -161,7 +161,7 @@ export const DemoContactSection: React.FC = () => {
               </div>
 
               <div className="pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <p className="text-xs text-[#9497A1]">
+                <p className="text-sm text-[#9497A1]">
                   Respuesta habitual en menos de 2 horas en horario comercial.
                 </p>
 
