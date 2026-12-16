@@ -13,6 +13,20 @@ jobs:
   backend:
     name: Backend Build & Test (.NET 8)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: multisport_dev
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgrespassword
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d multisport_dev"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -32,8 +46,10 @@ jobs:
         run: dotnet build --no-restore --configuration Release
         if: hashFiles('backend/**/*.sln', 'backend/**/*.csproj') != ''
 
-      - name: Run Unit Tests
+      - name: Run Unit & Integration Tests
         working-directory: backend
+        env:
+          MULTISPORT_TEST_CONNECTION: Host=127.0.0.1;Port=5433;Database=multisport_dev;Username=postgres;Password=postgrespassword;Include Error Detail=true
         run: dotnet test --no-build --configuration Release --verbosity normal
         if: hashFiles('backend/**/*Tests.csproj') != ''
 

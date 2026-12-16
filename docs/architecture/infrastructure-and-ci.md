@@ -58,9 +58,10 @@ El workflow **Continuous Integration** se dispara en cada `pull_request` hacia `
 
 ```mermaid
 flowchart LR
-    PR["Pull Request -> develop / main"] --> BE["Job Backend (.NET 8.0.x)\ndotnet restore -> build Release -> dotnet test"]
+    PR["Pull Request -> develop / main"] --> BE["Job Backend (.NET 8.0.x + Service postgres:16-alpine)\ndotnet restore -> build Release -> unit & integration tests"]
     PR --> FE["Job Frontend (Node 20)\nnpm ci -> npm run typecheck -> npm run lint"]
 ```
 
+- **Servicio PostgreSQL en CI (`backend`):** El job levanta un contenedor efímero `postgres:16-alpine` (`multisport_dev`, puerto `5433 -> 5432`) con healthcheck `pg_isready` antes de iniciar los pasos. El paso `Run Unit & Integration Tests` inyecta `MULTISPORT_TEST_CONNECTION` apuntando a `127.0.0.1:5433`, aplicando automáticamente todas las migraciones `FluentMigrator` (incluidas `uuid-ossp`, `btree_gist` y `unaccent`) para validar tanto los tests unitarios como los de integración reales.
 - En `backend` y `frontend` las advertencias de compilación en `Release` (`TreatWarningsAsErrors`) y errores de tipos/linter bloquean el merge del PR.
 - Para convenciones de ramas (`feature/*`, `bugfix/*`, `hotfix/*`) y commits en español, consultar [CONTRIBUTING.md](../../CONTRIBUTING.md).
