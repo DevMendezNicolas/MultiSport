@@ -19,6 +19,10 @@ const ORDERED_DAYS: Array<{ dow: number; short: string; full: string }> = [
   { dow: 0, short: 'Dom', full: 'Domingo' },
 ]
 
+function formatHourLabel(hour: number): string {
+  return `${String(hour).padStart(2, '0')}:00`
+}
+
 function getIntensityClass(ratio: number): string {
   if (ratio <= 0) return 'bg-[#17181C] border-[#2A2D36] text-[#6E7280]'
   if (ratio <= 0.25) return 'bg-[#164734]/45 border-[#164734] text-[#D1FAE5]'
@@ -58,6 +62,9 @@ export const DemandHeatmap: React.FC<DemandHeatmapProps> = ({ cells }) => {
     return { cellMap: map, hours: hourList, maxMinutes: peak }
   }, [cells])
 
+  const gridTemplateColumns = `56px repeat(${hours.length}, minmax(48px, 1fr))`
+  const gridMinWidthPx = Math.max(720, 56 + hours.length * 52)
+
   return (
     <section className="bg-[#22242B] border border-[#31343E] rounded-xl p-4 sm:p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -94,21 +101,19 @@ export const DemandHeatmap: React.FC<DemandHeatmapProps> = ({ cells }) => {
       ) : (
         <>
           <div className="overflow-x-auto pb-2">
-            <div className="min-w-[680px] space-y-1.5">
+            <div className="space-y-1.5" style={{ minWidth: `${gridMinWidthPx}px` }}>
               {/* Cabecera de horas */}
               <div
                 className="grid gap-1 items-center"
-                style={{
-                  gridTemplateColumns: `56px repeat(${hours.length}, minmax(34px, 1fr))`,
-                }}
+                style={{ gridTemplateColumns }}
               >
                 <div className="text-sm font-semibold text-[#9497A1]">Día</div>
                 {hours.map((hour) => (
                   <div
                     key={hour}
-                    className="text-center text-sm font-semibold text-[#9497A1] tabular-nums"
+                    className="text-center text-sm font-semibold text-[#9497A1] tabular-nums whitespace-nowrap"
                   >
-                    {String(hour).padStart(2, '0')}
+                    {formatHourLabel(hour)}
                   </div>
                 ))}
               </div>
@@ -118,9 +123,7 @@ export const DemandHeatmap: React.FC<DemandHeatmapProps> = ({ cells }) => {
                 <div
                   key={day.dow}
                   className="grid gap-1 items-center"
-                  style={{
-                    gridTemplateColumns: `56px repeat(${hours.length}, minmax(34px, 1fr))`,
-                  }}
+                  style={{ gridTemplateColumns }}
                 >
                   <div className="text-sm font-bold text-[#C5C8D1]">{day.short}</div>
                   {hours.map((hour) => {
@@ -128,7 +131,7 @@ export const DemandHeatmap: React.FC<DemandHeatmapProps> = ({ cells }) => {
                     const count = cell?.activitiesCount ?? 0
                     const minutes = cell?.occupiedMinutes ?? 0
                     const ratio = maxMinutes > 0 ? minutes / maxMinutes : 0
-                    const hourLabel = `${String(hour).padStart(2, '0')}:00`
+                    const hourLabel = formatHourLabel(hour)
 
                     return (
                       <button
@@ -170,8 +173,8 @@ export const DemandHeatmap: React.FC<DemandHeatmapProps> = ({ cells }) => {
             {selectedCell ? (
               <>
                 <span className="font-semibold text-[#F2F3F5]">
-                  {selectedCell.dayLabel} {String(selectedCell.hour).padStart(2, '0')}:00 –{' '}
-                  {String((selectedCell.hour + 1) % 24).padStart(2, '0')}:00
+                  {selectedCell.dayLabel} {formatHourLabel(selectedCell.hour)} –{' '}
+                  {formatHourLabel((selectedCell.hour + 1) % 24)}
                 </span>
                 <span>
                   {selectedCell.activitiesCount}{' '}

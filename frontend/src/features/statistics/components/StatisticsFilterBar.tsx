@@ -195,7 +195,7 @@ export const StatisticsFilterBar: React.FC<StatisticsFilterBarProps> = ({
       </div>
 
       {/* Nota clara del criterio único por fecha de actividad */}
-      <div className="flex items-center gap-2 text-sm text-[#9497A1] pt-1">
+      <div className="flex items-center gap-2 text-md text-[#9497A1] pt-1">
         <Info className="h-4 w-4 shrink-0 text-[#4ADE80]" strokeWidth={1.75} />
         <span>
           Los datos corresponden a las actividades programadas o realizadas dentro del rango de
