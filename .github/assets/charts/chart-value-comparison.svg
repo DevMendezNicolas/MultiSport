@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 430" width="960" height="430" role="img" aria-label="Comparativa entre gestion manual y gestion con MultiSport">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#17181C" />
+      <stop offset="100%" stop-color="#111215" />
+    </linearGradient>
+    <linearGradient id="greenCard" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#164734" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#1E2027" stop-opacity="0.95" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Frame -->
+  <rect x="2" y="2" width="956" height="426" rx="18" fill="url(#bgGrad)" stroke="#31343E" stroke-width="2" />
+
+  <!-- Header -->
+  <text x="480" y="42" text-anchor="middle" fill="#F2F3F5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="20" font-weight="700">Del desorden diario al control total de tu complejo</text>
+  <text x="480" y="66" text-anchor="middle" fill="#9497A1" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">Comparativa operativa real entre administrar con chats y planillas frente a MultiSport</text>
+
+  <!-- Left Column: Manual -->
+  <rect x="28" y="88" width="440" height="314" rx="14" fill="#1E2027" stroke="#3B2A2D" stroke-width="1.5" />
+  <rect x="44" y="104" width="12" height="12" rx="6" fill="#EF4444" />
+  <text x="66" y="115" fill="#FCA5A5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Operacion manual (WhatsApp y planillas)</text>
+  <line x1="44" y1="130" x2="452" y2="130" stroke="#31343E" stroke-width="1" />
+
+  <!-- Left Rows -->
+  <g font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">
+    <circle cx="54" cy="158" r="5" fill="#EF4444" />
+    <text x="70" y="155" fill="#F2F3F5" font-weight="600">Turnos superpuestos y conflictos en cancha</text>
+    <text x="70" y="172" fill="#9497A1" font-size="12">Dos operadores anotan la misma hora en el mismo predio.</text>
+
+    <circle cx="54" cy="210" r="5" fill="#EF4444" />
+    <text x="70" y="207" fill="#F2F3F5" font-weight="600">Senas perdidas y caja sin conciliacion</text>
+    <text x="70" y="224" fill="#9497A1" font-size="12">Pagos borrados, descuentos sin registro y diferencias al cierre.</text>
+
+    <circle cx="54" cy="262" r="5" fill="#EF4444" />
+    <text x="70" y="259" fill="#F2F3F5" font-weight="600">Turnos fijos dificiles de seguir semana a semana</text>
+    <text x="70" y="276" fill="#9497A1" font-size="12">Cancelar una fecha puntual desarma toda la serie mensual.</text>
+
+    <circle cx="54" cy="314" r="5" fill="#EF4444" />
+    <text x="70" y="311" fill="#F2F3F5" font-weight="600">Torneos y eventos desconectados de la agenda</text>
+    <text x="70" y="328" fill="#9497A1" font-size="12">Fixtures en Excel que chocan con reservas habituales.</text>
+
+    <circle cx="54" cy="366" r="5" fill="#EF4444" />
+    <text x="70" y="363" fill="#F2F3F5" font-weight="600">Decisiones a ciegas sobre horarios y precios</text>
+    <text x="70" y="380" fill="#9497A1" font-size="12">Sin datos claros de ocupacion pico ni rentabilidad por cancha.</text>
+  </g>
+
+  <!-- Right Column: MultiSport -->
+  <rect x="492" y="88" width="440" height="314" rx="14" fill="url(#greenCard)" stroke="#258653" stroke-width="1.5" />
+  <rect x="508" y="104" width="12" height="12" rx="6" fill="#34D399" />
+  <text x="530" y="115" fill="#A7F3D0" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">Operacion integral con MultiSport</text>
+  <line x1="508" y1="130" x2="916" y2="130" stroke="#258653" stroke-opacity="0.45" stroke-width="1" />
+
+  <!-- Right Rows -->
+  <g font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">
+    <circle cx="518" cy="158" r="5" fill="#34D399" />
+    <text x="534" y="155" fill="#F2F3F5" font-weight="600">Cero solapamientos garantizados</text>
+    <text x="534" y="172" fill="#C9CCD4" font-size="12">Turnos, eventos y torneos conviven en una sola agenda blindada.</text>
+
+    <circle cx="518" cy="210" r="5" fill="#34D399" />
+    <text x="534" y="207" fill="#F2F3F5" font-weight="600">Caja trazable e historial financiero inmutable</text>
+    <text x="534" y="224" fill="#C9CCD4" font-size="12">Senas, cobros, descuentos, cupones y devoluciones siempre visibles.</text>
+
+    <circle cx="518" cy="262" r="5" fill="#34D399" />
+    <text x="534" y="259" fill="#F2F3F5" font-weight="600">Tandas semanales flexibles con aviso de renovacion</text>
+    <text x="534" y="276" fill="#C9CCD4" font-size="12">Reprograma o cancela una fecha individual y extiende con un clic.</text>
+
+    <circle cx="518" cy="314" r="5" fill="#34D399" />
+    <text x="534" y="311" fill="#F2F3F5" font-weight="600">Torneos profesionales integrados a tus canchas</text>
+    <text x="534" y="328" fill="#C9CCD4" font-size="12">Fixture automatico o manual, tablas, llaves, sanciones y caja propia.</text>
+
+    <circle cx="518" cy="366" r="5" fill="#34D399" />
+    <text x="534" y="363" fill="#F2F3F5" font-weight="600">Estadisticas en vivo y mapa de demanda por hora</text>
+    <text x="534" y="380" fill="#C9CCD4" font-size="12">Detecta franjas calientes (08:00 a 23:00) e ingresos por disciplina.</text>
+  </g>
+</svg>
