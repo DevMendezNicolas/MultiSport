@@ -69,8 +69,8 @@ export const AdminLayout: React.FC = () => {
         </div>
 
         {/* Centro: Título destacado del Nombre del Complejo */}
-        <div className="flex-1 flex justify-center text-center px-2">
-          <h1 className="font-headline text-base sm:text-xl lg:text-2xl font-black text-[#F2F3F5] tracking-tight uppercase truncate max-w-[480px]">
+        <div className="flex-1 min-w-0 flex justify-center text-center px-2">
+          <h1 className="font-headline text-base sm:text-xl lg:text-2xl font-black text-[#F2F3F5] tracking-tight uppercase truncate max-w-full sm:max-w-[480px]">
             {user?.complexName || 'MultiSport'}
           </h1>
         </div>
@@ -213,7 +213,7 @@ export const AdminLayout: React.FC = () => {
         )}
 
         {/* Área de Contenido Principal Full Canvas */}
-        <main className="flex-1 overflow-y-auto bg-[#17181C] text-[#F2F3F5] p-4 sm:p-6 lg:p-8">
+        <main className="flex-1 min-w-0 overflow-y-auto bg-[#17181C] text-[#F2F3F5] p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
       </div>
