@@ -27,3 +27,15 @@ backend/
 - Soft delete traceability (deleted_at, created_by, updated_by, deleted_by)
 - RFC 7807 ProblemDetails error handling via IExceptionHandler
 - Comprehensive guidelines in docs/BACKEND_CONVENTIONS.md and AGENTS.md
+
+## Local Demo Account Seeder (Development Only)
+
+Con PostgreSQL corriendo (`docker compose up -d`), podés poblar o regenerar en segundos una cuenta demo con 2 meses de operación realista (`demo@elpredio.com` / `DemoElPredio2026!`):
+
+```bash
+# Cargar escenario demo (idempotente: no duplica si ya existe)
+dotnet run --project MultiSport.Api -- --seed-demo
+
+# Reiniciar únicamente el complejo demo desde cero sin afectar otros complejos
+dotnet run --project MultiSport.Api -- --reset-demo
+```

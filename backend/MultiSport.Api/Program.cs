@@ -36,6 +36,8 @@ using MultiSport.Api.Features.Statistics.Endpoints;
 using MultiSport.Api.Features.Statistics.Repositories;
 using MultiSport.Api.Features.Statistics.Services;
 using MultiSport.Api.Features.System;
+using MultiSport.Api.Features.System.Seed.Repositories;
+using MultiSport.Api.Features.System.Seed.Services;
 using MultiSport.Api.Features.Tournaments.Endpoints;
 using MultiSport.Api.Features.Tournaments.Repositories;
 using MultiSport.Api.Features.Tournaments.Services;
@@ -101,6 +103,11 @@ builder.Services.AddScoped<IEventRepository, EventRepository>();
 builder.Services.AddScoped<IEventService, EventService>();
 builder.Services.AddScoped<IStatisticsRepository, StatisticsRepository>();
 builder.Services.AddScoped<IStatisticsService, StatisticsService>();
+builder.Services.AddScoped<IDemoSeedRepository, DemoSeedRepository>();
+builder.Services.AddScoped<DemoCatalogSeeder>();
+builder.Services.AddScoped<DemoEventsAndTournamentsSeeder>();
+builder.Services.AddScoped<DemoBookingsSeeder>();
+builder.Services.AddScoped<IDemoSeedRunner, DemoSeedRunner>();
 builder.Services.AddHostedService<EventCompletionBackgroundService>();
 
 // Configuración de Autenticación con JWT Bearer
@@ -263,6 +270,31 @@ if (app.Environment.IsDevelopment())
 
     // Ejecutar migraciones automáticamente en entorno de desarrollo
     app.Services.ApplyDatabaseMigrations();
+}
+
+var hasSeedDemoFlag = args.Any(a => string.Equals(a, "--seed-demo", StringComparison.OrdinalIgnoreCase));
+var hasResetDemoFlag = args.Any(a => string.Equals(a, "--reset-demo", StringComparison.OrdinalIgnoreCase));
+
+if (hasSeedDemoFlag || hasResetDemoFlag)
+{
+    if (!app.Environment.IsDevelopment())
+    {
+        Log.Error("Los comandos --seed-demo y --reset-demo están restringidos estrictamente al entorno Development.");
+        Environment.ExitCode = 1;
+        return;
+    }
+
+    using var seedScope = app.Services.CreateScope();
+    var demoSeedRunner = seedScope.ServiceProvider.GetRequiredService<IDemoSeedRunner>();
+    var seedSummary = await demoSeedRunner.SeedAsync(resetExisting: hasResetDemoFlag);
+
+    Log.Information(
+        "Comando demo finalizado -> Complejo: {ComplexName} | Correo: {Email} | AlreadyExisted: {AlreadyExisted} | WasReset: {WasReset}",
+        seedSummary.ComplexName,
+        seedSummary.LoginEmail,
+        seedSummary.AlreadyExisted,
+        seedSummary.WasReset);
+    return;
 }
 
 // Endpoint de Salud Operativa

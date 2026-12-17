@@ -40,6 +40,12 @@ MultiSport valida en el arranque (`Program.cs`) que no existan placeholders inse
 - **Frontend:** `VITE_API_URL` (por defecto `/api/v1`; en desarrollo Vite proxea `/api` hacia `http://localhost:5000` según `frontend/vite.config.ts`).
 - **Tests de Integración:** `MULTISPORT_TEST_CONNECTION` permite sobrescribir la cadena de conexión de `PostgresTestFixture.cs` (útil para apuntar al puerto `5432` local o a una instancia aislada en CI).
 
+### Seeder Demo Idempotente para Demostraciones (`--seed-demo` / `--reset-demo`)
+En entorno `Development`, `MultiSport.Api` expone dos flags de línea de comandos ejecutables sin levantar el servidor web (`DemoSeedRunner`):
+- `dotnet run --project backend/MultiSport.Api -- --seed-demo`: aplica migraciones pendientes y siembra el complejo demo *"Complejo Deportivo El Predio"* (`demo@elpredio.com` / `DemoElPredio2026!`) con 2 meses continuos de operación realista (6 canchas, 1 deporte propio + 1 base deshabilitado, 42 clientes, 8 cupones en todos los estados, turnos comunes y tandas semanales de 4/8/12 semanas con cierre `4/4` en el día, 5 eventos multi-cancha y 3 torneos en paralelo). Es **100% idempotente**: si la cuenta ya existe, finaliza sin duplicar datos.
+- `dotnet run --project backend/MultiSport.Api -- --reset-demo`: elimina de forma segura **únicamente** el complejo asociado a `demo@elpredio.com` (preservando cualquier otro complejo de la base) y reconstruye el escenario desde cero.
+- Ambos comandos están bloqueados explícitamente cuando `IHostEnvironment.IsDevelopment()` es `false`.
+
 ---
 
 ## 4. Procesos en Segundo Plano y Salud Operativa
