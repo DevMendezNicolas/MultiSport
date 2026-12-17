@@ -261,22 +261,6 @@ Fidelizar jugadores y llenar los horarios valle deja de depender de acuerdos inf
 
 ---
 
-## Cómo se Conecta Todo en la Operación Diaria
-
-En MultiSport no existen módulos aislados que haya que sincronizar a mano: cada reserva, partido o evento impacta en el acto sobre la disponibilidad de canchas, la ficha del cliente y los números de caja.
-
-```mermaid
-flowchart LR
-    A["Turnos Individuales y Tandas Semanales"] --> D["Agenda Maestra sin Solapamientos"]
-    B["Partidos de Torneos y Playoffs"] --> D
-    C["Eventos Multi-Cancha y Bloqueos"] --> D
-    D --> E["Control de Señas, Descuentos y Cupones"]
-    E --> F["Caja Trazable e Historial de Clientes"]
-    F --> G["Estadísticas y Mapa de Demanda en Vivo"]
-```
-
----
-
 ## Confianza, Seguridad Operativa y Respaldo
 
 MultiSport está construido pensando en la tranquilidad diaria de quienes administran dinero, agenda y clientes reales:
@@ -307,15 +291,3 @@ MultiSport está construido pensando en la tranquilidad diaria de quienes admini
   <h3>Menos tiempo apagando incendios en la planilla. Más tiempo haciendo crecer tu complejo.</h3>
   <p><strong>MultiSport</strong> — Gestión integral para predios deportivos de nueva generación.</p>
 </div>
-
----
-
-## Documentación Técnica y Contribución
-
-Para el equipo de ingeniería, arquitectura, configuración de entorno local y reglas de contribución del repositorio, consultá la documentación técnica dedicada:
-
-- **[Índice Maestro de Documentación Técnica](docs/README.md)** — mapa completo de arquitectura, decisiones técnicas y guía flujo por flujo de cada módulo.
-- **[Stack Tecnológico](docs/architecture/tech-stack.md)** — tecnologías, librerías y herramientas del sistema.
-- **[Estructura de Carpetas](docs/architecture/folder-structure.md)** — organización del código fuente por módulos verticales.
-- **[Arquitectura de Seguridad](docs/architecture/security-architecture.md)** — controles de acceso, cifrado y resguardo de datos.
-- **[Guía de Contribución](CONTRIBUTING.md)** — flujo de ramas, convenciones de commits y estándares de calidad.
